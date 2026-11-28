@@ -16,6 +16,7 @@ const routeFiles = new Map([
   ["/flip-finder", "app/(app)/flip-finder/page.tsx"],
   ["/facebook-watcher", "app/(app)/facebook-watcher/page.tsx"],
   ["/price-radar", "app/(app)/price-radar/page.tsx"],
+  ["/calendar", "app/(app)/calendar/page.tsx"],
   ["/settings", "app/(app)/settings/page.tsx"],
 ]);
 
@@ -35,6 +36,7 @@ test("placeholder modules are hidden from active navigation", () => {
     assert.equal(activeTitles.has(title), false);
   }
   assert.ok(activeTitles.has("Radar transakcji RCN"));
+  assert.ok(activeTitles.has("Kalendarz"));
 });
 
 test("desktop navigation and mobile navigation use the same active item list", () => {
@@ -49,6 +51,7 @@ test("active state matches exact and nested routes without activating Dashboard 
   assert.equal(isNavigationItemActive("/properties/new", "/properties"), true);
   assert.equal(isNavigationItemActive("/facebook-watcher/groups", "/facebook-watcher"), true);
   assert.equal(isNavigationItemActive("/price-radar", "/price-radar"), true);
+  assert.equal(isNavigationItemActive("/calendar", "/calendar"), true);
   assert.equal(isNavigationItemActive("/settings/alerts", "/settings"), true);
   assert.equal(isNavigationItemActive("/properties", "/dashboard"), false);
 });
@@ -60,4 +63,5 @@ test("nested pages receive the correct top navigation title", () => {
   assert.equal(getModuleTitle("/facebook-watcher/groups"), "Facebook Watcher");
   assert.equal(getModuleTitle("/flip-finder/filters/new"), "Flip Finder");
   assert.equal(getModuleTitle("/price-radar"), "Radar transakcji RCN");
+  assert.equal(getModuleTitle("/calendar"), "Kalendarz");
 });

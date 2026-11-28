@@ -1,6 +1,7 @@
 import {
   Brain,
   Building2,
+  CalendarDays,
   FileText,
   Flame,
   Gauge,
@@ -56,6 +57,12 @@ export const modules: ModuleDefinition[] = [
     title: "Radar transakcji RCN",
     href: "/price-radar",
     icon: Gauge,
+  },
+  {
+    id: "calendar",
+    title: "Kalendarz",
+    href: "/calendar",
+    icon: CalendarDays,
   },
   {
     id: "renovations",
