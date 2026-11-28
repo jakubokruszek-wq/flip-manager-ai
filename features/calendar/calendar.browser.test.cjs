@@ -45,7 +45,8 @@ test('private calendar: Warsaw appointment create/reschedule/cancel, pending Goo
       if (syncError) return route.fulfill({ status: 503, json: { message: 'Google chwilowo niedostępne — test.' } });
       for (const [id, event] of events) events.set(id, { ...event, syncPending: false }); lastSyncedAt = '2026-11-28T12:30:00Z'; return route.fulfill({ json: { status: 'synced' } });
     });
-    await page.goto(`${base}/calendar`); await page.getByRole('heading', { name: 'Kalendarz', exact: true }).waitFor();
+    await page.goto(`${base}/calendar?google=failed`); await page.getByRole('heading', { name: 'Kalendarz', exact: true }).waitFor();
+    await page.getByRole('alert').filter({hasText:'Nie udało się dokończyć połączenia z Google.'}).waitFor();
     await page.getByText('Połączenie Google jest jeszcze niedostępne.', { exact: false }).waitFor();
     const mobileNav = page.getByRole('navigation', { name: 'Nawigacja mobilna', exact: true });
     assert.equal(await mobileNav.getByRole('link').count(), 6); const calendarLink = mobileNav.getByRole('link', { name: 'Kalendarz', exact: true }); await calendarLink.waitFor();

@@ -22,7 +22,19 @@ function dateTime(iso: string): string { return new Intl.DateTimeFormat("pl-PL",
 function emptyDraft(day: string): Draft { return { title: "", description: "", location: "", kind: "meeting", start: `${day}T17:00`, end: `${day}T18:00`, propertyId: "" }; }
 async function bodyOf(response: Response) { const payload = await response.json(); if (!response.ok) throw new Error(payload.message || (response.status === 409 ? "Wydarzenie ma nowszą wersję. Odśwież kalendarz i otwórz je ponownie, aby zachować aktualne zmiany." : "Nie udało się wykonać operacji.")); return payload; }
 
-export function CalendarPage() {
+const connectionResults: Record<string,string> = {
+ connected: "Google zapisało zgodę. Sprawdzamy połączenie i pierwszą synchronizację poniżej.",
+ invalid: "Próba połączenia wygasła lub była już użyta. Kliknij ponownie Połącz z Google.",
+ cancelled: "Google nie udzieliło zgody. Połączenie nie zostało zapisane.",
+ scope: "Nie udzielono dostępu do kalendarza Managera. Połącz ponownie i zaznacz zgodę na tworzenie kalendarzy.",
+ refresh: "Google nie zwróciło zgody na synchronizację w tle. Połącz konto ponownie i zaakceptuj dostęp.",
+ failed: "Nie udało się dokończyć połączenia z Google. Połączenie nie zostało zapisane. Spróbuj ponownie.",
+ client: "Google odrzuciło dane klienta OAuth. Administrator musi sprawdzić identyfikator i tajny klucz klienta.",
+ token: "Nie udało się wymienić kodu Google na zgodę. Kliknij ponownie Połącz z Google.",
+ profile: "Nie udało się potwierdzić konta Google. Połącz ponownie i zaakceptuj dostęp do adresu e-mail.",
+ storage: "Nie udało się zapisać połączenia. Terminy w Managerze pozostają bez zmian."
+};
+export function CalendarPage({connectionResult}:{connectionResult?:string} = {}) {
   const [month, setMonth] = useState(() => localDay().slice(0, 7));
   const [day, setDay] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -98,6 +110,7 @@ export function CalendarPage() {
   }
   return <main className="mx-auto w-full min-w-0 max-w-6xl space-y-5 p-4 pb-24 sm:p-6">
     <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold">Kalendarz</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Twoje wizyty, notariusz, telefony i pozostałe terminy. Godziny według czasu w Polsce.</p></div><button type="button" className={primary} disabled={saving} onClick={newEvent}>Dodaj wydarzenie</button></header>
+    {connectionResult && connectionResults[connectionResult] ? <p role={connectionResult === "connected" ? "status" : "alert"} className="rounded-xl border border-primary/40 p-3 text-sm">{connectionResults[connectionResult]}</p> : null}
     <section aria-label="Połączenie z kalendarzem telefonu" className="space-y-3 rounded-2xl border bg-card p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Kalendarz w telefonie</h2><p className="mt-1 text-sm text-muted-foreground">Osobny kalendarz Managera na Twoim koncie Google, widoczny także w Kalendarzu Samsung. Pozostałe prywatne kalendarze pozostają poza tą listą.</p></div>{connection?.configured ? <div className="flex flex-wrap gap-2">{connection.connected ? <><button className={button} type="button" disabled={connectionBusy} onClick={() => void google("sync")}>Synchronizuj teraz</button><button className={button} type="button" disabled={connectionBusy} onClick={() => void google("disconnect")}>Rozłącz Google</button></> : <button className={primary} type="button" disabled={connectionBusy} onClick={() => void google("connect")}>Połącz z Google</button>}</div> : null}</div>
       {connection?.connected ? <p className="text-sm text-emerald-500">Połączono{connection.calendarName ? `: ${connection.calendarName}` : " z Google"}.{connection.lastSyncedAt ? ` Ostatnia synchronizacja: ${dateTime(connection.lastSyncedAt)}.` : " Oczekiwanie na pierwszą synchronizację."}</p> : connection && !connection.configured ? <p className="text-sm text-muted-foreground">Połączenie Google jest jeszcze niedostępne. Możesz już zapisywać i zmieniać terminy w Managerze.</p> : connection ? <p className="text-sm text-muted-foreground">Aby wysyłać terminy do telefonu, połącz konto Google i włącz kalendarz Managera w aplikacji Samsung.</p> : !connectionError ? <p className="text-sm text-muted-foreground">Sprawdzanie połączenia…</p> : null}
       {connectionError || connection?.lastError ? <p role="alert" className="text-sm text-amber-500">{connectionError ?? connection?.lastError}</p> : null}
