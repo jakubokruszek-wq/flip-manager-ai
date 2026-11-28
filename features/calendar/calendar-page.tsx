@@ -76,7 +76,7 @@ export function CalendarPage({connectionResult}:{connectionResult?:string} = {})
   const firstWeekday = (new Date(`${month}-01T12:00:00Z`).getUTCDay() + 6) % 7;
   const dayCount = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
   function newEvent() { setEditor({ event: null, requestId: crypto.randomUUID(), draft: emptyDraft(day ?? (localDay().startsWith(month) ? localDay() : `${month}-01`)) }); setSaveError(null); setMessage(null); setCancelId(null); }
-  function editEvent(event: CalendarEvent) { setEditor({ event, requestId: event.id, draft: { title: event.title, description: event.description, location: event.location, kind: event.kind as Kind, start: utcToLocal(event.startsAt, ZONE), end: utcToLocal(event.endsAt, ZONE), propertyId: event.propertyId ?? "" } }); setSaveError(null); setMessage(null); setCancelId(null); }
+  function editEvent(event: CalendarEvent) { setEditor({ event, requestId: crypto.randomUUID(), draft: { title: event.title, description: event.description, location: event.location, kind: event.kind as Kind, start: utcToLocal(event.startsAt, ZONE), end: utcToLocal(event.endsAt, ZONE), propertyId: event.propertyId ?? "" } }); setSaveError(null); setMessage(null); setCancelId(null); }
   function patchDraft(patch: Partial<Draft>) { setEditor(value => value ? { ...value, draft: { ...value.draft, ...patch } } : null); }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!editor || saving) return; setSaving(true); setSaveError(null); setMessage(null);

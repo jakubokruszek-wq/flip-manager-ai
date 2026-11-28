@@ -71,6 +71,9 @@ test('private calendar: Warsaw appointment create/reschedule/cancel, pending Goo
       const rect=element.getBoundingClientRect();
       return rect.top>=0&&rect.top<window.innerHeight/2&&document.activeElement===element;
     }));
+    // Reopening the same appointment must work even with its draft still open.
+    await list.getByRole('button', {name:'Edytuj',exact:true}).click();
+    await until(async()=>edit.evaluate(element=>element.getBoundingClientRect().top>=0&&element.getBoundingClientRect().top<window.innerHeight/2&&document.activeElement===element));
 
     await edit.getByLabel('Tytuł', { exact: true }).fill('Notariusz'); await edit.getByLabel('Rodzaj', { exact: true }).selectOption('notary');
     await edit.getByLabel('Początek', { exact: true }).fill('2026-12-17T17:30'); await edit.getByLabel('Koniec', { exact: true }).fill('2026-12-17T18:30'); await edit.getByRole('button', { name: 'Zapisz wydarzenie', exact: true }).click();
