@@ -65,6 +65,13 @@ test('private calendar: Warsaw appointment create/reschedule/cancel, pending Goo
     await page.getByRole('button', { name: 'Poprzedni miesiąc', exact: true }).click(); await list.getByText('Brak zapisanych wydarzeń w tym terminie.', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Następny miesiąc', exact: true }).click(); await list.getByRole('heading', { name: 'Wizyta — Tatrzańska 66', exact: true }).waitFor();
     await list.getByRole('button', { name: 'Edytuj', exact: true }).click(); const edit = page.getByRole('region', { name: 'Edytuj wydarzenie', exact: true });
+    // Do not use fill/scrollIntoView before this assertion: those auto-scroll
+    // in Playwright and previously hid the real phone failure.
+    await until(async()=>edit.evaluate(element=>{
+      const rect=element.getBoundingClientRect();
+      return rect.top>=0&&rect.top<window.innerHeight/2&&document.activeElement===element;
+    }));
+
     await edit.getByLabel('Tytuł', { exact: true }).fill('Notariusz'); await edit.getByLabel('Rodzaj', { exact: true }).selectOption('notary');
     await edit.getByLabel('Początek', { exact: true }).fill('2026-12-17T17:30'); await edit.getByLabel('Koniec', { exact: true }).fill('2026-12-17T18:30'); await edit.getByRole('button', { name: 'Zapisz wydarzenie', exact: true }).click();
     await list.getByRole('heading', { name: 'Notariusz', exact: true }).waitFor(); assert.equal(events.size, 1); assert.equal(events.get(created.id).version, 2); assert.equal(new Date(events.get(created.id).startsAt).toISOString(), '2026-12-17T16:30:00.000Z');
