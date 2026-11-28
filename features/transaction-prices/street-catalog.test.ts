@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import catalog from './data/lodz-streets.json' with { type:'json' };
 import points from './data/rcn-addresses.json' with { type:'json' };
-import { searchLodzStreets, findLodzStreet, streetCatalogMetadata } from './street-catalog.ts';
+import { searchLodzStreets, findLodzStreet, streetCatalogMetadata, sameLodzStreet } from './street-catalog.ts';
 import { locateRcnAddress } from './geocode.ts';
 import { validCenter } from './geo.ts';
 test('official full-name and alias search handles fragments and missing Polish accents',()=>{
@@ -23,4 +23,9 @@ test('house number remains exact: unknown building never silently becomes a stre
  const street=locateRcnAddress('Tatrzańska');const house=locateRcnAddress('Tatrzańska 94');assert(street&&house);assert.equal(house.precision,'address');
  assert.equal(locateRcnAddress('Tatrzańska 999999'),null);
  assert.equal(locateRcnAddress('Nieistniejąca ulica bez danych'),null);
+});
+
+test('Opalowa and Opałowa are distinct streets even though accent-free suggestions match both',()=>{
+ const opalowa=findLodzStreet('Opalowa');const opal=findLodzStreet('Opałowa');assert(opalowa&&opal);assert.equal(opalowa.name,'Opalowa');assert.equal(opal.name,'Opałowa');assert(!sameLodzStreet('Opalowa','Opałowa'));assert(opalowa.latitude!==opal.latitude||opalowa.longitude!==opal.longitude);
+ assert(searchLodzStreets('opalowa').some(s=>s.name==='Opałowa'));
 });

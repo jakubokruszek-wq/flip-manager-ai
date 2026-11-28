@@ -1,14 +1,18 @@
 import catalog from './data/lodz-streets.json' with { type: 'json' };
-import { normalizeRcnLocation } from './model.ts';
+import { normalizeRcnLocation, normalizeRcnStreet } from './model.ts';
 export type LodzStreet = { name: string; aliases: string[]; latitude: number; longitude: number };
 export function streetKey(value: string): string { return normalizeRcnLocation(value).replace(/^(?:ulica|aleja|al\.|plac|pl\.)\s+/u, '').replace(/[.,]/g, '').replace(/\s+/g, ' ').trim(); }
 const streets = catalog.streets as LodzStreet[];
+const exactKey=(value:string)=>normalizeRcnStreet(value).toLocaleLowerCase('pl').replace(/[.,]/g,'').replace(/\s+/g,' ').trim();
 const direct = new Map<string,LodzStreet[]>(); const aliases = new Map<string,LodzStreet[]>();
-for(const street of streets){const key=streetKey(street.name);direct.set(key,[...(direct.get(key)??[]),street]);for(const alias of street.aliases){const key=streetKey(alias);aliases.set(key,[...(aliases.get(key)??[]),street]);}}
+const folded = new Map<string,LodzStreet[]>(); const foldedAliases = new Map<string,LodzStreet[]>();
+function add(map:Map<string,LodzStreet[]>,key:string,street:LodzStreet){const values=map.get(key)??[];if(!values.includes(street))map.set(key,[...values,street]);}
+for(const street of streets){add(direct,exactKey(street.name),street);add(folded,streetKey(street.name),street);for(const alias of street.aliases){add(aliases,exactKey(alias),street);add(foldedAliases,streetKey(alias),street);}}
 export function findLodzStreet(value: string): LodzStreet | null {
-  const key=streetKey(value);const exact=direct.get(key);if(exact?.length===1)return exact[0];const found=aliases.get(key);return found?.length===1?found[0]:null;
+  for(const [map,key]of [[direct,exactKey(value)],[aliases,exactKey(value)],[folded,streetKey(value)],[foldedAliases,streetKey(value)]] as const){const found=map.get(key);if(found?.length===1)return found[0];if(found&&found.length>1)return null;}
+  return null;
 }
-export function sameLodzStreet(a:string,b:string):boolean {return streetKey(findLodzStreet(a)?.name??a)===streetKey(findLodzStreet(b)?.name??b);}
+export function sameLodzStreet(a:string,b:string):boolean {return exactKey(findLodzStreet(a)?.name??a)===exactKey(findLodzStreet(b)?.name??b);}
 export function searchLodzStreets(query: string): Array<Pick<LodzStreet, 'name' | 'latitude' | 'longitude'>> {
   const key = streetKey(query); if (key.length < 2 || key.length > 100) return [];
   return (catalog.streets as LodzStreet[]).map(street => {
