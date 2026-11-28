@@ -1,0 +1,8 @@
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+function key(): Buffer { const value=process.env.MANAGER_CALENDAR_TOKEN_KEY??'';if(!/^[a-f0-9]{64}$/i.test(value))throw new Error('CALENDAR_KEY_UNAVAILABLE');return Buffer.from(value,'hex'); }
+export function calendarKeyConfigured(): boolean {return /^[a-f0-9]{64}$/i.test(process.env.MANAGER_CALENDAR_TOKEN_KEY??'');}
+export function sealCalendarSecret(value:string):string {if(!value||value.length>32768)throw Error('INVALID_CALENDAR_SECRET');const nonce=randomBytes(12);const cipher=createCipheriv('aes-256-gcm',key(),nonce);const encrypted=Buffer.concat([cipher.update(value,'utf8'),cipher.final()]);return ['v1',nonce.toString('base64url'),cipher.getAuthTag().toString('base64url'),encrypted.toString('base64url')].join('.');}
+export function openCalendarSecret(value:string):string {const [version,n,t,data,...rest]=value.split('.');if(version!=='v1'||!n||!t||!data||rest.length||value.length>50000)throw Error('INVALID_CALENDAR_SECRET');const nonce=Buffer.from(n,'base64url'),tag=Buffer.from(t,'base64url');if(nonce.length!==12||tag.length!==16)throw Error('INVALID_CALENDAR_SECRET');const decipher=createDecipheriv('aes-256-gcm',key(),nonce);decipher.setAuthTag(tag);return Buffer.concat([decipher.update(Buffer.from(data,'base64url')),decipher.final()]).toString('utf8');}
+export function calendarNonce():string {return randomBytes(32).toString('base64url');}
+export function calendarDigest(value:string):string {return createHash('sha256').update(value).digest('hex');}
+export function calendarPkceChallenge(value:string):string {return createHash('sha256').update(value).digest('base64url');}

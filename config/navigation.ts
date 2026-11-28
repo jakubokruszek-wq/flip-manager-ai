@@ -8,6 +8,7 @@ export const workingNavigationIds = [
   "deals",
   "facebookWatcher",
   "priceRadar",
+  "calendar",
   "settings",
 ] as const satisfies readonly FeatureId[];
 

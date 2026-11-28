@@ -1,0 +1,36 @@
+name: Manager calendar
+on:
+  pull_request:
+    paths: ['features/calendar/**', 'app/(app)/calendar/**', 'app/api/calendar/**', 'app/api/jobs/manager-calendar-sync/**', 'config/**', 'components/layout/mobile-bottom-nav.tsx', 'supabase/migrations/*manager_private_calendar.sql', '.github/workflows/manager-calendar.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/calendar/model.test.ts features/calendar/google-client.test.ts features/calendar/google-crypto.test.ts features/calendar/database.test.ts features/auth/route-authorization.test.ts config/navigation.test.ts
+      - run: npx tsc --noEmit --incremental false
+      - run: npx eslint features/calendar app/api/calendar app/api/jobs/manager-calendar-sync config/navigation.ts config/modules.ts components/layout/mobile-bottom-nav.tsx
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - run: NODE_OPTIONS=--require=./features/test-support/offline-next.cjs node --test features/calendar/calendar.browser.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: calendar-browser
+          path: test-artifacts/
