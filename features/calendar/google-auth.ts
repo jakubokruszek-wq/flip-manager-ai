@@ -8,7 +8,7 @@ export function calendarCallbackUrl():string {return 'https://flip-manager-ai.ve
 export async function googleCalendarTokenRequest(parameters:Record<string,string>):Promise<Record<string,unknown>> {
  if(!calendarConfigured())throw new CalendarGoogleAuthorizationError('NOT_CONFIGURED','Połączenie Google wymaga jednorazowej konfiguracji aplikacji.');
  const response=await fetch('https://oauth2.googleapis.com/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...parameters,client_id:process.env.GOOGLE_CALENDAR_CLIENT_ID!,client_secret:process.env.GOOGLE_CALENDAR_CLIENT_SECRET!})});
- const body=await response.json();if(!response.ok)throw new CalendarGoogleAuthorizationError(body.error==='invalid_grant'?'REAUTHORIZE':'TOKEN_UNAVAILABLE');
+ const body=await response.json();if(!response.ok)throw new CalendarGoogleAuthorizationError(body.error==='invalid_grant'?'REAUTHORIZE':body.error==='invalid_client'?'CLIENT_CONFIGURATION':'TOKEN_UNAVAILABLE');
  if(typeof body.access_token!=='string'||!Number.isFinite(Number(body.expires_in)))throw new CalendarGoogleAuthorizationError('INVALID_TOKEN_RESPONSE');
  return body;
 }
