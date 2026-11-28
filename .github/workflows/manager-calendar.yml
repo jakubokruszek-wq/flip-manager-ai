@@ -14,7 +14,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/calendar/model.test.ts features/calendar/google-client.test.ts features/calendar/google-crypto.test.ts features/calendar/database.test.ts features/auth/route-authorization.test.ts config/navigation.test.ts
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/calendar/model.test.ts features/calendar/google-client.test.ts features/calendar/google-crypto.test.ts features/calendar/database.test.ts features/calendar/routes.test.ts features/auth/route-authorization.test.ts config/navigation.test.ts
       - run: npx tsc --noEmit --incremental false
       - run: npx eslint features/calendar app/api/calendar app/api/jobs/manager-calendar-sync config/navigation.ts config/modules.ts components/layout/mobile-bottom-nav.tsx
   browser:

@@ -2,7 +2,7 @@ import 'server-only';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {calendarRow,calendarDatabaseFields,parseCalendarFields,type CalendarFields,type CalendarEvent,CALENDAR_UUID}from './model';
-export class CalendarError extends Error {constructor(public status:number,message:string,public current?:CalendarEvent){super(message);}}
+export class CalendarError extends Error {status:number;current?:CalendarEvent;constructor(status:number,message:string,current?:CalendarEvent){super(message);this.status=status;this.current=current;}}
 const projection='id,title,description,location,kind,starts_at,ends_at,time_zone,property_id,status,version,created_at,updated_at,google_synced_version,google_last_error,google_conflict';
 async function current(owner:string,id:string){const result=await createAdminClient().from('manager_calendar_events').select(projection).eq('owner_id',owner).eq('id',id).maybeSingle();if(result.error)throw new CalendarError(503,'Nie udało się odczytać kalendarza.');return result.data?calendarRow(result.data):null;}
 async function propertyAccess(owner:string,fields:CalendarFields){if(!fields.propertyId)return;const db=createAdminClient();const [workspace,property]=await Promise.all([db.from('property_workspaces').select('owner_id').eq('property_id',fields.propertyId).maybeSingle(),(await createClient()).from('properties').select('id').eq('id',fields.propertyId).maybeSingle()]);if(workspace.error||property.error)throw new CalendarError(503,'Nie udało się sprawdzić nieruchomości.');if(!property.data||(workspace.data&&workspace.data.owner_id!==owner))throw new CalendarError(404,'Nie znaleziono nieruchomości.');}

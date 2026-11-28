@@ -2,7 +2,7 @@ import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { calendarKeyConfigured, openCalendarSecret, sealCalendarSecret } from './google-crypto';
 export const GOOGLE_CALENDAR_SCOPE='https://www.googleapis.com/auth/calendar.app.created';
-export class CalendarGoogleAuthorizationError extends Error {constructor(public readonly code:string,message='Połącz ponownie Kalendarz Google.'){super(message);}}
+export class CalendarGoogleAuthorizationError extends Error {readonly code:string;constructor(code:string,message='Połącz ponownie Kalendarz Google.'){super(message);this.code=code;}}
 export function calendarConfigured():boolean {return calendarKeyConfigured()&&!!process.env.GOOGLE_CALENDAR_CLIENT_ID&&!!process.env.GOOGLE_CALENDAR_CLIENT_SECRET;}
 export function calendarCallbackUrl():string {return 'https://flip-manager-ai.vercel.app/api/calendar/connection/callback';}
 export async function googleCalendarTokenRequest(parameters:Record<string,string>):Promise<Record<string,unknown>> {
