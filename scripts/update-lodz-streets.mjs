@@ -1,0 +1,14 @@
+import fs from 'node:fs/promises';
+import {distanceMeters,pointInPolygon} from '../features/transaction-prices/geo.ts';
+const endpoint='https://www.mapa.lodz.pl/3/rest/services/SMM/MapServer/7/query';
+async function query(params){const url=new URL(endpoint);for(const[k,v]of Object.entries({...params,f:'json'}))url.searchParams.set(k,String(v));const response=await fetch(url,{signal:AbortSignal.timeout(30000),redirect:'error'});if(!response.ok)throw Error('Street source unavailable: '+response.status);const body=await response.json();if(body.error)throw Error('Invalid street response');return body;}
+const ids=(await query({where:'1=1',returnIdsOnly:true})).objectIds;
+if(!Array.isArray(ids)||ids.length<1000||ids.length>10000)throw Error('Incomplete street inventory');
+const boundaries=JSON.parse(await fs.readFile('scripts/data/lodz-districts.geojson','utf8'));
+const inside=(x,y)=>boundaries.features.some(f=>pointInPolygon(x,y,f.geometry.coordinates));
+const grouped=new Map();
+for(let start=0;start<ids.length;start+=100){const batch=ids.slice(start,start+100);const data=await query({objectIds:batch.join(','),outFields:'OBJECTID,NAZWA,NAZWA_PELN',outSR:4326,returnGeometry:true});if(data.exceededTransferLimit||data.features?.length!==batch.length)throw Error('Truncated street inventory');for(const f of data.features){const name=(f.attributes.NAZWA_PELN||f.attributes.NAZWA||'').trim();if(!name)continue;const existing=grouped.get(name)||{name,aliases:new Set(),segments:[]};if(f.attributes.NAZWA)existing.aliases.add(f.attributes.NAZWA.trim());for(const path of f.geometry?.paths||[])for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];if(![...a,...b].every(Number.isFinite)||!inside((a[0]+b[0])/2,(a[1]+b[1])/2))continue;const length=distanceMeters({latitude:a[1],longitude:a[0]},{latitude:b[1],longitude:b[0]});if(length>0)existing.segments.push({a,b,length});}grouped.set(name,existing);}}
+const streets=[];for(const street of grouped.values()){const total=street.segments.reduce((n,s)=>n+s.length,0);if(!total)continue;let remaining=total/2;for(const segment of street.segments){if(remaining>segment.length){remaining-=segment.length;continue;}const t=remaining/segment.length;streets.push({name:street.name,aliases:[...street.aliases].filter(a=>a!==street.name),latitude:segment.a[1]+(segment.b[1]-segment.a[1])*t,longitude:segment.a[0]+(segment.b[0]-segment.a[0])*t});break;}}
+streets.sort((a,b)=>a.name.localeCompare(b.name,'pl'));
+if(streets.length<1000)throw Error('Insufficient located streets');
+await fs.writeFile('features/transaction-prices/data/lodz-streets.json',JSON.stringify({sourceUrl:endpoint.replace('/query',''),importedAt:new Date().toISOString(),sourceFeatureCount:ids.length,streets},null,2)+'\n');console.log(JSON.stringify({sourceFeatures:ids.length,locatedStreets:streets.length}));

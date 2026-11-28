@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/api-fetch";
+import { StreetSearchInput } from "./street-search-input";
 import { StreetResalesPanel } from "./resales-panel";
 import { DistrictRadarPanel } from "./district-radar-panel";
 import { NearbyRadarPanel } from "./nearby-radar-panel";
@@ -50,8 +51,7 @@ export function RcnRadarPage({ defaultStreet = "Tatrzańska" }: { defaultStreet?
     {tab === "districts" ? <DistrictRadarPanel /> : tab === "nearby" ? <NearbyRadarPanel /> : <>
     <form onSubmit={submit} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-end">
       <div className="min-w-0 flex-1">
-        <label htmlFor="rcn-radar-street" className="text-sm font-medium">Ulica w Łodzi</label>
-        <input id="rcn-radar-street" name="street" value={street} onChange={(event) => setStreet(event.target.value)} minLength={2} maxLength={100} required placeholder="np. Tatrzańska" className="mt-2 block min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm" aria-describedby="rcn-radar-street-help" />
+        <StreetSearchInput id="rcn-radar-street" value={street} onChange={setStreet} label="Ulica w Łodzi" placeholder="Zacznij wpisywać nazwę ulicy" maxLength={100} describedBy="rcn-radar-street-help" />
         <p id="rcn-radar-street-help" className="mt-2 text-xs text-muted-foreground">Podaj nazwę ulicy bez numeru mieszkania. Analiza obejmuje wszystkie metraże.</p>
       </div>
       <button type="submit" disabled={!valid} className="min-h-11 shrink-0 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">Analizuj ulicę</button>

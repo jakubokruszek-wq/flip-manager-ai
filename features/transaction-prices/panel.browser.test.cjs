@@ -142,6 +142,10 @@ test('real RCN panels: street resales, mobile/desktop, isolated loading and retr
       assert.equal(await resales.locator('div.rounded-lg').first().locator('p.text-2xl').innerText(), '3', 'main count is the 30% group, not all4 resales');
       assert.match(await resales.innerText(), /Wszystkie szybkie odsprzedaże ze wzrostem ceny:\s*4/);
       assert.equal(await page.getByLabel('Ulica w Łodzi', { exact: true }).inputValue(), 'Tatrzańska');
+      await page.getByLabel('Ulica w Łodzi',{exact:true}).fill('Miar');
+      const miarki=page.getByRole('option').filter({hasText:'Karola Miarki'});await miarki.waitFor();if(width===390)await miarki.click();else{await page.getByLabel('Ulica w Łodzi',{exact:true}).press('ArrowDown');await page.getByLabel('Ulica w Łodzi',{exact:true}).press('Enter');}
+      assert.equal(await page.getByLabel('Ulica w Łodzi',{exact:true}).inputValue(),'Karola Miarki');
+
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${width}px RCN radar overflow`);
       await page.screenshot({ path: path.join(proof, `rcn-radar-${width}.png`), fullPage: true });
     }
@@ -178,7 +182,10 @@ test('real RCN panels: street resales, mobile/desktop, isolated loading and retr
     await pairs.locator('article').first().waitFor();
     assert.match(await nearby.innerText(),/Tatrzańska 94, Łódź/);
     assert.equal(await nearby.getByLabel('Promień wyszukiwania',{exact:true}).inputValue(),'500');
-    await nearby.getByLabel('Ulica lub adres w Łodzi',{exact:true}).fill('Tatrzańska');
+    await nearby.getByLabel('Ulica lub adres w Łodzi',{exact:true}).fill('tatrz');
+    const streetChoice=page.getByRole('option').filter({hasText:'Tatrzańska'});await streetChoice.waitFor();await streetChoice.click();
+    assert.equal(await nearby.getByLabel('Ulica lub adres w Łodzi',{exact:true}).inputValue(),'Tatrzańska');
+
     await nearby.getByRole('button',{name:'Ustaw punkt',exact:true}).click();
     await nearby.getByText(/Promień liczony od wskazanego punktu ulicy/).waitFor();
     for(const width of [390,1440]){await page.setViewportSize({width,height:960});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:path.join(proof,`rcn-nearby-${width}.png`),fullPage:true});}

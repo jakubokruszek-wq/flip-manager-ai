@@ -26,12 +26,15 @@ jobs:
           restore-keys: rcn-official-archives-
       - run: npm ci --no-audit --no-fund
       - name: Validate matching, coordinates and district calculations
-        run: node --test-isolation=none --test features/transaction-prices/resales.test.ts features/transaction-prices/spatial.test.ts
+        run: node --test-isolation=none --test features/transaction-prices/resales.test.ts features/transaction-prices/spatial.test.ts features/transaction-prices/street-catalog.test.ts
+      - name: Refresh official street catalogue
+        continue-on-error: true
+        run: node scripts/update-lodz-streets.mjs
       - name: Refresh published files and rebuild safe transaction pairs
         run: node scripts/update-rcn-snapshot.mjs /tmp/rcn-archives
       - name: Publish refreshed public summaries
         run: |
-          git add features/transaction-prices/data/rcn-snapshot.json features/transaction-prices/data/rcn-addresses.json
+          git add features/transaction-prices/data/rcn-snapshot.json features/transaction-prices/data/rcn-addresses.json features/transaction-prices/data/lodz-streets.json
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
