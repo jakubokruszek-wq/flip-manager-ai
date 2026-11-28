@@ -2,7 +2,7 @@ import { operatorAuthorizationResponse, requireOperator } from "@/features/auth/
 import { buildResaleCandidates } from "@/features/transaction-prices/resales";
 import { normalizeRcnStreet } from "@/features/transaction-prices/model";
 import { rcnSnapshot } from "@/features/transaction-prices/snapshot";
-import { normalizeRcnLocation } from "@/features/transaction-prices/model";
+import { sameLodzStreet } from "@/features/transaction-prices/street-catalog";
 import { fetchRcnStreet, validQueryStreet } from "@/features/transaction-prices/wfs";
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   try {
     if (new URL(request.url).searchParams.get("dataset") === "city") {
       const snapshot = rcnSnapshot();
-      const rows = snapshot.candidates.filter(row => normalizeRcnLocation(row.street) === normalizeRcnLocation(street));
+      const rows = snapshot.candidates.filter(row => sameLodzStreet(row.street, street));
       return Response.json({ status: rows.length ? "ready" : "no_candidates", source: { title: "Rejestr Cen Nieruchomości — Łódź", url: snapshot.sourceUrl }, street, candidateCount: rows.length, strongCandidateCount: rows.length, rows, fetchedAt: snapshot.importedAt, truncated: false }, { headers });
     }
     const source = await fetchRcnStreet(street);

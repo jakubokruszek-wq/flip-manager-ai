@@ -5,10 +5,11 @@ mock.module('@/features/auth/operator', { namedExports: { requireOperator: async
 const districts = await import('./districts/route.ts');
 const nearby = await import('./nearby/route.ts');
 const geocode = await import('./geocode/route.ts');
+const streets = await import('./streets/route.ts');
 const request = (path: string) => new Request('https://localhost/api/price-radar/rcn/'+path);
 test('districts, radius and geocode authorize before exposing validation or data',async()=>{
  denied=true;
- try { for(const handler of [districts.GET,nearby.GET,geocode.GET])assert.equal((await handler(request('invalid'))).status,401); }
+ try { for(const handler of [districts.GET,nearby.GET,geocode.GET,streets.GET])assert.equal((await handler(request('invalid'))).status,401); }
  finally {denied=false;}
 });
 test('district API serves five real geographic groups, private-cache and metrage filtering',async()=>{
@@ -22,4 +23,9 @@ test('typed Tatrzańska center and radius use actual city dataset; unknown addre
  assert.equal((await nearby.GET(request('nearby?latitude=52.2&longitude=21&radius=1000'))).status,400);
  assert.equal((await geocode.GET(request('geocode?address=Nieistniejaca999999999'))).status,404);
  assert(!JSON.stringify(body).includes('LOK_ID_LOKALU'));
+});
+
+test('street suggestions are bounded and return official coordinates, not only transacted addresses',async()=>{
+ const response=await streets.GET(request('streets?q=Miarki'));assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'private, no-store');const data=await response.json();assert(data.count>2000);assert(data.streets.some((s:{name:string;latitude:number})=>s.name==='Karola Miarki'&&Number.isFinite(s.latitude)));
+ assert.equal((await streets.GET(request('streets?q='+encodeURIComponent('<bad>')))).status,400);
 });

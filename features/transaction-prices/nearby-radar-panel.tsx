@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/api-fetch";
+import { StreetSearchInput } from "./street-search-input";
 import { StreetResalesPanel } from "./resales-panel";
 import type { RcnNearbyResult } from "./nearby";
 
@@ -91,7 +92,7 @@ export function NearbyRadarPanel() {
       <button type="button" aria-pressed={mode === "address"} onClick={() => switchMode("address")} className="min-h-11 rounded-lg border px-3 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground">Podaj adres</button>
     </div>
     {mode === "address" ? <form onSubmit={setAddressCenter} className="flex min-w-0 flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-end">
-      <div className="min-w-0 flex-1"><label htmlFor="rcn-nearby-address" className="text-sm font-medium">Ulica lub adres w Łodzi</label><input id="rcn-nearby-address" value={address} onChange={event => setAddress(event.target.value)} required minLength={2} maxLength={200} placeholder="np. Tatrzańska 66" className="mt-2 block min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm" /></div>
+      <div className="min-w-0 flex-1"><StreetSearchInput id="rcn-nearby-address" value={address} onChange={setAddress} label="Ulica lub adres w Łodzi" placeholder="Zacznij wpisywać, np. Tatrzańska" preserveBuilding /></div>
       <button type="submit" disabled={locating || address.trim().length < 2} className="min-h-11 rounded-lg border px-4 text-sm font-semibold disabled:opacity-50">{locating ? "Wyszukiwanie adresu…" : "Ustaw punkt"}</button>
     </form> : null}
     <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-end">
