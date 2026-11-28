@@ -54,11 +54,18 @@ test('manual property, viewing, direct private documents, acquisition, costs, co
   await page.getByRole('tab',{name:'Oglądanie',exact:true}).click();await page.getByLabel('Notatki z oglądania, ustalenia i negocjacje').fill('Instalacja do wymiany');for(const name of ['Instalacja elektryczna','Piony i instalacja wodna','Wilgoć i wentylacja','Okna','Ogrzewanie','Budynek i części wspólne','Stan prawny i opłaty','Układ pomieszczeń'])await page.getByRole('group',{name,exact:true}).getByRole('button',{name:['Budynek i części wspólne','Stan prawny i opłaty'].includes(name)?'Bez zastrzeżeń':name==='Układ pomieszczeń'?'Układ zostaje':'OK',exact:true}).click();await save();await page.reload();await page.getByRole('tab',{name:'Oglądanie',exact:true}).click();assert.equal(await page.getByLabel('Notatki z oglądania, ustalenia i negocjacje').inputValue(),'Instalacja do wymiany');
   assert.equal(await page.getByRole('group',{name:'Stan prawny i opłaty',exact:true}).getByRole('button',{name:'Do wymiany / naprawy',exact:true}).count(),0);
   await page.getByRole('tab',{name:'Kosztorys i opłacalność',exact:true}).click();
+  const decision=page.getByRole('region',{name:'Decyzja o zakupie',exact:true});
+  const summaryMetric=label=>decision.getByText(label,{exact:true}).locator('..');
+  assert.match(await summaryMetric('Cena z ogłoszenia').innerText(),/320\s*000,00/);
+  assert.match(await summaryMetric('Cena z ogłoszenia za m²').innerText(),/7\s*111,11/);
+  assert.match(await summaryMetric('Metraż mieszkania').innerText(),/45 m²/);
   // Every monetary assumption uses thousands; persisted values stay in grosz.
   await page.getByLabel('Rozważana cena zakupu, tys. zł',{exact:true}).fill('360,12345');
   assert.equal(await page.getByRole('button',{name:'Wpisz pełną kwotę w zł',exact:true}).count(),0);
   assert.equal(await page.locator('[role="tabpanel"] input[aria-label$=", zł"]').count(),0);
   await save();assert.equal(workspace.data.offerPrice,36012345);
+  assert.match(await summaryMetric('Cena z ogłoszenia').innerText(),/320\s*000,00/);
+  assert.match(await summaryMetric('Cena z ogłoszenia za m²').innerText(),/7\s*111,11/);
   await page.getByLabel('Rozważana cena zakupu, tys. zł',{exact:true}).fill('');
   await page.getByRole('group',{name:'Stan: Instalacja elektryczna',exact:true}).getByRole('button',{name:'Do wymiany / naprawy',exact:true}).click();
   await page.getByLabel('Całkowity koszt: Instalacja elektryczna, tys. zł',{exact:true}).fill('4,5');
@@ -82,6 +89,12 @@ test('manual property, viewing, direct private documents, acquisition, costs, co
   await page.getByRole('group',{name:'Jak liczyć notariusza i formalności?',exact:true}).getByRole('button',{name:'Mam kwotę z kancelarii',exact:true}).click();
   for(const [name,value] of [['Szacowana cena sprzedaży, tys. zł','400'],['Minimalny zysk do zachowania po wpisanych kosztach, tys. zł','50'],['Wykończenie za m², tys. zł','1'],['Meble, AGD i pozostałe wyposażenie — łącznie, tys. zł','10'],['Czynsz administracyjny / miesiąc, tys. zł','0,4'],['Prąd / miesiąc, tys. zł','0,05'],['Ogrzewanie poza czynszem / miesiąc, tys. zł','0,05'],['Pozostałe opłaty / miesiąc, tys. zł','0'],['Pozostałe wydatki jednorazowe i planowane podatki, tys. zł','0'],['Notariusz, wypisy i opłaty sądowe — bez PCC, tys. zł','5'],['Zdjęcia, ogłoszenia i dokumenty do sprzedaży — łącznie, tys. zł','2']])await page.getByLabel(name,{exact:true}).fill(value);
   await page.getByLabel('Planowany czas flipa, miesiące',{exact:true}).fill('4');await page.getByLabel('Powierzchnia wykończenia, m²',{exact:true}).fill('50');await page.getByLabel('Pośrednik przy sprzedaży — prowizja brutto, %',{exact:true}).fill('3');
+  const limitText=await page.getByTestId('max-purchase').innerText();
+  const limitZloty=Number(limitText.replace(/[^\d,]/g,'').replace(',','.'));
+  const expectedLimitPerM2=new Intl.NumberFormat('pl-PL',{style:'currency',currency:'PLN'}).format(Math.round(limitZloty*100/45)/100);
+  assert((await summaryMetric('Maksymalna cena zakupu za m²').innerText()).includes(expectedLimitPerM2));
+  assert.match(await decision.innerText(),/Potrzebna obniżka/);
+  assert.match(await decision.innerText(),/Prognoza zysku przy rozważanej cenie/);
   const firstLimit=await page.getByTestId('max-purchase').innerText();await page.getByLabel('Planowany czas flipa, miesiące',{exact:true}).fill('8');assert.notEqual(await page.getByTestId('max-purchase').innerText(),firstLimit);await page.getByLabel('Planowany czas flipa, miesiące',{exact:true}).fill('4');
   await page.getByRole('group',{name:'Wariant podatku przy zakupie',exact:true}).getByRole('button',{name:'Zakup opodatkowany VAT — PCC 0%',exact:true}).click();assert.match(await page.getByTestId('max-purchase').innerText(),/264/);await page.getByRole('group',{name:'Wariant podatku przy zakupie',exact:true}).getByRole('button',{name:'Rynek wtórny — PCC 2%',exact:true}).click();
   await page.getByRole('group',{name:'Sposób finansowania',exact:true}).getByRole('button',{name:'Pożyczka / kredyt — oblicz',exact:true}).click();await page.getByLabel('Pożyczony kapitał, tys. zł',{exact:true}).fill('100');await page.getByLabel('Oprocentowanie roczne, %',{exact:true}).fill('12');await page.getByLabel('Prowizja i opłaty finansowania — jednorazowo, tys. zł',{exact:true}).fill('1');assert.notEqual(await page.getByTestId('max-purchase').innerText(),firstLimit);await page.getByRole('group',{name:'Sposób finansowania',exact:true}).getByRole('button',{name:'Własne środki — bez odsetek',exact:true}).click();
