@@ -69,6 +69,11 @@ export const CLASSIFIED_MUTATION_ROUTES: readonly ClassifiedMutationRoute[] = [
     ["POST", "/api/facebook-watcher/orphans", /^\/api\/facebook-watcher\/orphans$/],
   ]),
   ...routes("HUMAN_OPERATOR", [
+    ["POST", "/api/rentals", /^\/api\/rentals$/],
+    ["PUT", "/api/rentals/[id]", /^\/api\/rentals\/[^/]+$/],
+    ["POST", "/api/rentals/[id]/files", /^\/api\/rentals\/[^/]+\/files$/],
+    ["PATCH", "/api/rentals/[id]/files", /^\/api\/rentals\/[^/]+\/files$/],
+    ["DELETE", "/api/rentals/[id]/files", /^\/api\/rentals\/[^/]+\/files$/],
     ["POST", "/api/calendar/events", /^\/api\/calendar\/events$/],
     ["PATCH", "/api/calendar/events/[eventId]", /^\/api\/calendar\/events\/[^/]+$/],
     ["DELETE", "/api/calendar/events/[eventId]", /^\/api\/calendar\/events\/[^/]+$/],

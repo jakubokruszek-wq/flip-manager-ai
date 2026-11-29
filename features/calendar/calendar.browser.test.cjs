@@ -49,7 +49,7 @@ test('private calendar: Warsaw appointment create/reschedule/cancel, pending Goo
     await page.getByRole('alert').filter({hasText:'Nie udało się dokończyć połączenia z Google.'}).waitFor();
     await page.getByText('Połączenie Google jest jeszcze niedostępne.', { exact: false }).waitFor();
     const mobileNav = page.getByRole('navigation', { name: 'Nawigacja mobilna', exact: true });
-    assert.equal(await mobileNav.getByRole('link').count(), 6); const calendarLink = mobileNav.getByRole('link', { name: 'Kalendarz', exact: true }); await calendarLink.waitFor();
+    assert.equal(await mobileNav.getByRole('link').count(), 7); const calendarLink = mobileNav.getByRole('link', { name: 'Kalendarz', exact: true }); await calendarLink.waitFor();
     const navBox = await mobileNav.boundingBox(); const linkBox = await calendarLink.boundingBox(); assert(linkBox.y >= navBox.y && linkBox.y + linkBox.height <= navBox.y + navBox.height + 1, 'sixth calendar link must not wrap below the bottom bar');
     await page.getByRole('button', { name: 'Dodaj wydarzenie', exact: true }).click();
     const editor = page.getByRole('region', { name: 'Nowe wydarzenie', exact: true });

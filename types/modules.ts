@@ -9,6 +9,7 @@ export type FeatureId =
   | "market"
   | "priceRadar"
   | "calendar"
+  | "rentals"
   | "renovations"
   | "documents"
   | "crm"

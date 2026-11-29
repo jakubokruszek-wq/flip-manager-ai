@@ -11,6 +11,7 @@ import {
 } from "./navigation.ts";
 
 const routeFiles = new Map([
+  ["/rentals", "app/(app)/rentals/page.tsx"],
   ["/investments", "app/(app)/investments/page.tsx"],
   ["/properties", "app/(app)/properties/page.tsx"],
   ["/flip-finder", "app/(app)/flip-finder/page.tsx"],

@@ -1,0 +1,36 @@
+name: Rental manager
+on:
+  pull_request:
+    paths: ['features/rentals/**', 'app/(app)/rentals/**', 'app/api/rentals/**', 'config/**', 'types/modules.ts', 'components/layout/mobile-bottom-nav.tsx', 'supabase/migrations/*rental_manager.sql', '.github/workflows/rental-manager.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/rentals/model.test.ts features/rentals/database.test.ts features/rentals/routes.test.ts features/auth/route-authorization.test.ts config/navigation.test.ts
+      - run: npx tsc --noEmit --incremental false
+      - run: npx eslint features/rentals app/api/rentals 'app/(app)/rentals' config/modules.ts config/navigation.ts components/layout/mobile-bottom-nav.tsx
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - run: NODE_OPTIONS=--require=./features/test-support/offline-next.cjs node --test features/rentals/rentals.browser.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rental-browser
+          path: test-artifacts/
