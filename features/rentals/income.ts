@@ -19,8 +19,9 @@ export function incomeReport(records:Pick<RentalRecord,'id'|'data'>[],selectedYe
  }
  // Calculate once across the whole portfolio BEFORE filtering a property.
  // Each receipt receives its incremental share of that tax year's liability.
+ const historicalConfirmed=new Set(records.filter(r=>r.data.historicalRyczaltConfirmed===true).map(r=>r.id));
  const basis=new Map<number,number>();flows.sort((a,b)=>a.date.localeCompare(b.date)||a.rentalId.localeCompare(b.rentalId)||a.id.localeCompare(b.id));
- for(const f of flows){const taxable=f.kind==='rent'?f.amount:0;if(!taxable)continue;const year=Number(f.date.slice(0,4));if(year<2023||year>Math.min(currentYear,TAX_RULE_LAST_YEAR)){f.tax=taxable?null:0;continue;}const before=basis.get(year)??0;f.tax=estimatedTax(before+taxable)-estimatedTax(before);basis.set(year,before+taxable);}
+ for(const f of flows){const taxable=f.kind==='rent'?f.amount:0;if(!taxable)continue;const year=Number(f.date.slice(0,4));if(year<2020||year<2023&&!historicalConfirmed.has(f.rentalId)||year>Math.min(currentYear,TAX_RULE_LAST_YEAR)){f.tax=taxable?null:0;continue;}const before=basis.get(year)??0;f.tax=estimatedTax(before+taxable)-estimatedTax(before);basis.set(year,before+taxable);}
  const chosen=flows.filter(f=>!rentalId||f.rentalId===rentalId);
  const sum=(rows:Flow[])=>{const t=zero();for(const f of rows){t[f.kind]+=f.amount;t.reservedFees+=f.reserved;t.retainedFees+=f.retained;if(f.tax===null)t.tax=null;else if(t.tax!==null)t.tax+=f.tax;}t.beforeTax=t.rent+t.fees-t.costs-t.renovations-t.reservedFees;t.net=t.tax===null?null:t.beforeTax-t.tax;t.afterPurchase=t.net===null?null:t.net-t.purchasePrice-t.purchaseCosts;return t;};
  const yearly=sum(chosen.filter(f=>Number(f.date.slice(0,4))===selectedYear));const cumulative=sum(chosen);
