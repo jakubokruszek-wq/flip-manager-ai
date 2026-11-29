@@ -10,7 +10,7 @@ export type Deposit={id:string;leaseId:string;date:string;kind:'in'|'out'|'deduc
 export type RecurringCost={id:string;name:string;kind:keyof typeof expenseKinds;amount:number;from:string;to:string;dueDay:number;coveredByFees:boolean};
 export type Rental={schema:1;coverFileId?:string|null;color?:'blue'|'gold'|'green'|'purple';keepFeeSurplus?:boolean;automaticBilling?:boolean;autoFeesPaid?:boolean;recurringCosts?:RecurringCost[];name:string;address:string;area:number|null;purchasePrice:number|null;purchaseDate:string;status:'vacant'|'occupied'|'renovation'|'archived';notes:string;leases:Lease[];renovations:Renovation[];expenses:Expense[];charges:Charge[];payments:Payment[];deposits:Deposit[]};
 export type RentalRecord={id:string;version:number;data:Rental;updated_at:string;coverUrl?:string|null};
-export type RentalFile={id:string;name:string;category:string;mime:string;url:string|null;renovation_id:string|null;created_at:string};
+export type RentalFile={id:string;name:string;category:string;mime:string;url:string|null;downloadUrl?:string|null;renovation_id:string|null;created_at:string};
 export const fileKinds={viewing:'Mieszkanie',before:'Przed remontem',during:'W trakcie remontu',after:'Po remoncie',deed:'Umowy i protokoły',invoice:'Faktury',document:'Inne dokumenty'};
 export function emptyRental():Rental{return{schema:1,coverFileId:null,color:'gold',keepFeeSurplus:true,automaticBilling:true,autoFeesPaid:true,recurringCosts:[],name:'',address:'',area:null,purchasePrice:null,purchaseDate:'',status:'vacant',notes:'',leases:[],renovations:[],expenses:[],charges:[],payments:[],deposits:[]};}
 export const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
