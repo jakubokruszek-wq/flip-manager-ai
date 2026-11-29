@@ -7,6 +7,10 @@
     {
       "path": "/api/jobs/manager-calendar-sync",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/jobs/rental-monthly-billing",
+      "schedule": "5 * * * *"
     }
   ]
 }
