@@ -4,6 +4,7 @@ import{createAdminClient}from'@/lib/supabase/admin';
 import{getCalendarToken,calendarConfigured}from'./google-auth';
 import{createGoogleCalendarClient,googleEventId,googleTimedFields,GoogleCalendarError,type GoogleCalendarEvent,type CalendarFields}from'./google-client';
 import{CALENDAR_UUID}from'./model';
+import{googleImportRow,mappedGoogleEvent}from'./google-import';
 type StoredEvent=CalendarFields&{owner_id:string;status:string;version:number;google_event_id:string|null;google_etag:string|null;google_synced_version:number;google_conflict:GoogleCalendarEvent|null};
 const safeError=(error:unknown)=>error instanceof GoogleCalendarError&&error.status===412?'Wydarzenie zmieniono równocześnie w Google. Wybierz wersję do zachowania.':'Nie udało się zsynchronizować z Google. Wydarzenie pozostaje zapisane w Managerze.';
 export function googleBusinessChanged(row:StoredEvent,remote:GoogleCalendarEvent):boolean{if(remote.status==='cancelled')return row.status!=='cancelled';const f=googleTimedFields(remote);return row.status!=='active'||row.title!==f.title||row.description!==f.description||row.location!==f.location||Date.parse(row.starts_at)!==Date.parse(f.starts_at)||Date.parse(row.ends_at)!==Date.parse(f.ends_at);}
@@ -26,14 +27,45 @@ export async function syncCalendarForOperator(owner:string){
    if(!row.google_event_id){if(row.status==='cancelled'){await ack(row,null);continue;}let remote=await client.insert(calendar,row);if(!remote){remote=await client.get(calendar,googleEventId(row.id));if(!remote||remote.extendedProperties?.private?.managerEventId!==row.id)throw Error('CALENDAR_ID_CONFLICT');if(googleBusinessChanged(row,remote)){await conflict(row,remote);continue;}}await ack(row,remote);pushed++;continue;}
    const remote=await client.get(calendar,row.google_event_id);
    if(!remote||remote.status==='cancelled'){if(row.status==='cancelled'){await ack(row,remote);continue;}await conflict(row,remote??{id:row.google_event_id,status:'cancelled'});continue;}
-   if(remote.extendedProperties?.private?.managerEventId!==row.id)throw Error('CALENDAR_ID_CONFLICT');
+   if(!mappedGoogleEvent(owner,calendar,row.id,remote))throw Error('CALENDAR_ID_CONFLICT');
    if(googleConflictRequired(row,remote)){await conflict(row,remote);continue;}
    if(row.status==='cancelled'){if(!remote.etag)throw Error('CALENDAR_ETAG_MISSING');await client.remove(calendar,remote.id,remote.etag);await ack(row,{...remote,status:'cancelled'});}else{if(!remote.etag)throw Error('CALENDAR_ETAG_MISSING');await ack(row,await client.update(calendar,remote.id,row,remote.etag));}pushed++;
   }catch(error){await db.from('manager_calendar_events').update({google_last_error:safeError(error)}).eq('owner_id',owner).eq('id',row.id);pending=true;}}
   let pageToken=connection.sync_page_token as string|null;let base=pageToken?connection.sync_page_base_token as string|null:connection.sync_token as string|null;
   for(let page=0;page<10&&Date.now()<deadline;page++){
    let batch;try{batch=await client.list(calendar,base,pageToken);}catch(error){if(error instanceof GoogleCalendarError&&error.status===410){base=null;pageToken=null;await saveConnection({sync_token:null,sync_page_token:null,sync_page_base_token:null});continue;}throw error;}
-   for(const remote of batch.items){if(!remote.id)continue;const found=await db.from('manager_calendar_events').select('*').eq('owner_id',owner).eq('google_event_id',remote.id).maybeSingle();if(found.error)throw Error('CALENDAR_STORAGE_UNAVAILABLE');const row=found.data as StoredEvent|null;if(!row||remote.etag===row.google_etag)continue;
+   for(const remote of batch.items){if(!remote.id)continue;const found=await db.from('manager_calendar_events').select('*').eq('owner_id',owner).eq('google_event_id',remote.id).maybeSingle();if(found.error)throw Error('CALENDAR_STORAGE_UNAVAILABLE');let row=found.data as StoredEvent|null;
+    if(!row){
+     // An app-created event may have reached Google before its local ACK was
+     // persisted. Recover that mapping instead of importing a second copy.
+     const managerId=remote.extendedProperties?.private?.managerEventId;
+     if(managerId&&CALENDAR_UUID.test(managerId)){
+      const original=await db.from('manager_calendar_events').select('*').eq('owner_id',owner).eq('id',managerId).maybeSingle();
+      if(original.error)throw Error('CALENDAR_STORAGE_UNAVAILABLE');
+      if(original.data&&(!original.data.google_event_id||original.data.google_event_id===remote.id)){
+       row=original.data as StoredEvent;
+       if(!row.google_event_id){
+        const recovery=await db.from('manager_calendar_events').update({google_event_id:remote.id}).eq('owner_id',owner).eq('id',row.id).is('google_event_id',null);
+        if(recovery.error)throw Error('CALENDAR_STORAGE_UNAVAILABLE');
+        row={...row,google_event_id:remote.id};
+        if(!googleBusinessChanged(row,remote)){await ack(row,remote);continue;}
+       }
+      }
+     }
+     if(!row){
+      let imported;
+      try{imported=googleImportRow(owner,calendar,remote);}catch(error){if(error instanceof GoogleCalendarError&&error.status===422)continue;throw error;}
+      if(!imported)continue;
+      const created=await db.from('manager_calendar_events').insert(imported);
+      if(created.error){
+       if(created.error.code!=='23505')throw Error('CALENDAR_STORAGE_UNAVAILABLE');
+       const existing=await db.from('manager_calendar_events').select('*').eq('owner_id',owner).eq('google_event_id',remote.id).maybeSingle();
+       if(existing.error||!existing.data)throw Error('CALENDAR_IMPORT_CONFLICT');
+       row=existing.data as StoredEvent;
+      }else{pulled++;continue;}
+     }
+    }
+    if(remote.etag&&remote.etag===row.google_etag)continue;
     if(googleConflictRequired(row,remote)){await conflict(row,remote);continue;}
     try{const changed=googleBusinessChanged(row,remote);const patch=remote.status==='cancelled'?{status:'cancelled'}:{...googleTimedFields(remote),status:'active'};const r=await db.from('manager_calendar_events').update({...patch,google_etag:remote.etag??null,google_synced_version:row.version+(changed?1:0),google_last_error:null,google_conflict:null}).eq('owner_id',owner).eq('id',row.id).eq('version',row.version).select('id').maybeSingle();if(r.error)throw Error('CALENDAR_STORAGE_UNAVAILABLE');if(!r.data)throw Error('CALENDAR_CONCURRENT_EDIT');if(changed)pulled++;}catch{await conflict(row,remote);}
    }
