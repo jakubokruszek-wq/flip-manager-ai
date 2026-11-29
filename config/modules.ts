@@ -2,6 +2,7 @@ import {
   Brain,
   Building2,
   CalendarDays,
+  KeyRound,
   FileText,
   Flame,
   Gauge,
@@ -16,6 +17,7 @@ import {
 import type { FeatureId, ModuleDefinition } from "@/types";
 
 export const modules: ModuleDefinition[] = [
+  {id:"rentals",title:"Wynajem",href:"/rentals",icon:KeyRound},
   {
     id: "dashboard",
     title: "Inwestycje",
