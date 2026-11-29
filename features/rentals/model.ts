@@ -1,5 +1,5 @@
 export const UUID=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-export const expenseKinds={purchase:'Zakup i formalności',renovation:'Remont',furnishing:'Wyposażenie',operating:'Opłaty i utrzymanie',tax:'Podatki',finance:'Kredyt i finansowanie'} as const;
+export const expenseKinds={purchase:'Dodatkowe koszty zakupu (notariusz, PCC, prowizja)',renovation:'Remonty i naprawy',furnishing:'Meble i wyposażenie',appliances:'Zakup sprzętu / AGD',coopRent:'Czynsz do spółdzielni / wspólnoty',coopWater:'Spółdzielnia — rozliczenie wody',coopHeating:'Spółdzielnia — rozliczenie ogrzewania',coopOther:'Spółdzielnia — pozostałe dopłaty i rozliczenia',electricity:'Prąd',gas:'Gaz',internetTV:'Internet i telewizja',otherOperating:'Inne bieżące wydatki',operating:'Opłaty i utrzymanie (ogólne)',tax:'Podatek od nieruchomości i inne podatki',rentalTax:'Zapłacony ryczałt od najmu (ewidencja)',finance:'Kredyt i finansowanie'} as const;
 export type Lease={id:string;tenant:string;contact:string;start:string;end:string;rent:number;fees:number;dueDay:number;deposit:number;notes:string};
 export type Renovation={id:string;name:string;start:string;end:string;notes:string};
 export type Expense={id:string;date:string;description:string;amount:number;kind:keyof typeof expenseKinds;paid:boolean;renovationId:string|null};
@@ -37,8 +37,8 @@ export function parseRental(input:unknown):Rental{
 export function chargeBalance(r:Rental,c:Charge,asOf=today()){const paid=r.payments.filter(p=>p.chargeId===c.id&&p.date<=asOf).reduce((s,p)=>s+p.amount,0);return{paid,remaining:Math.max(0,c.amount-paid),credit:Math.max(0,paid-c.amount)};}
 export function rentalTotals(r:Rental,month=today().slice(0,7),asOf=today()){
  const paid=r.payments.filter(p=>p.date<=asOf&&p.date.startsWith(month));const rent=paid.filter(p=>r.charges.find(c=>c.id===p.chargeId)?.kind==='rent').reduce((s,p)=>s+p.amount,0);const fees=paid.filter(p=>r.charges.find(c=>c.id===p.chargeId)?.kind==='fees').reduce((s,p)=>s+p.amount,0);
- const running=r.expenses.filter(e=>e.paid&&e.date<=asOf&&e.date.startsWith(month)&&['operating','tax','finance'].includes(e.kind)).reduce((s,e)=>s+e.amount,0);
- const invested=r.purchasePrice===null?null:r.purchasePrice+r.expenses.filter(e=>e.paid&&e.date<=asOf&&['purchase','renovation','furnishing'].includes(e.kind)).reduce((s,e)=>s+e.amount,0);
+ const running=r.expenses.filter(e=>e.paid&&e.date<=asOf&&e.date.startsWith(month)&&!['purchase','renovation','furnishing','appliances'].includes(e.kind)).reduce((s,e)=>s+e.amount,0);
+ const invested=r.purchasePrice===null?null:r.purchasePrice+r.expenses.filter(e=>e.paid&&e.date<=asOf&&['purchase','renovation','furnishing','appliances'].includes(e.kind)).reduce((s,e)=>s+e.amount,0);
  const arrears=r.charges.filter(c=>c.dueDate<asOf).reduce((s,c)=>s+chargeBalance(r,c,asOf).remaining,0);const deposits=r.deposits.filter(d=>d.date<=asOf).reduce((s,d)=>s+(d.kind==='in'?d.amount:-d.amount),0);
  return{rent,fees,running,cash:rent+fees-running,invested,arrears,deposits,unpaidExpenses:r.expenses.filter(e=>!e.paid).reduce((s,e)=>s+e.amount,0)};
 }
