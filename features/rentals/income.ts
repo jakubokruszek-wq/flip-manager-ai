@@ -1,3 +1,4 @@
+import {leaseMonth} from './proration';
 import {expenseKinds,feeAllocation,isoDate,today,type Rental,type RentalRecord} from './model';
 export const TAX_SOURCE='https://podatki.gov.pl/podatki-osobiste/pit/informacje-podstawowe/co-jest-opodatkowane/dochody-z-najmu';
 export const TAX_RULE_LAST_YEAR=2026; // Verified against MF on 2026-11-29.
@@ -19,7 +20,7 @@ export function incomeReport(records:Pick<RentalRecord,'id'|'data'>[],selectedYe
  // Calculate once across the whole portfolio BEFORE filtering a property.
  // Each receipt receives its incremental share of that tax year's liability.
  const basis=new Map<number,number>();flows.sort((a,b)=>a.date.localeCompare(b.date)||a.rentalId.localeCompare(b.rentalId)||a.id.localeCompare(b.id));
- for(const f of flows){const taxable=f.kind==='rent'?f.amount:f.kind==='fees'?f.retained:0;if(!taxable)continue;const year=Number(f.date.slice(0,4));if(year<2023||year>Math.min(currentYear,TAX_RULE_LAST_YEAR)){f.tax=taxable?null:0;continue;}const before=basis.get(year)??0;f.tax=estimatedTax(before+taxable)-estimatedTax(before);basis.set(year,before+taxable);}
+ for(const f of flows){const taxable=f.kind==='rent'?f.amount:0;if(!taxable)continue;const year=Number(f.date.slice(0,4));if(year<2023||year>Math.min(currentYear,TAX_RULE_LAST_YEAR)){f.tax=taxable?null:0;continue;}const before=basis.get(year)??0;f.tax=estimatedTax(before+taxable)-estimatedTax(before);basis.set(year,before+taxable);}
  const chosen=flows.filter(f=>!rentalId||f.rentalId===rentalId);
  const sum=(rows:Flow[])=>{const t=zero();for(const f of rows){t[f.kind]+=f.amount;t.reservedFees+=f.reserved;t.retainedFees+=f.retained;if(f.tax===null)t.tax=null;else if(t.tax!==null)t.tax+=f.tax;}t.beforeTax=t.rent+t.fees-t.costs-t.renovations-t.reservedFees;t.net=t.tax===null?null:t.beforeTax-t.tax;t.afterPurchase=t.net===null?null:t.net-t.purchasePrice-t.purchaseCosts;return t;};
  const yearly=sum(chosen.filter(f=>Number(f.date.slice(0,4))===selectedYear));const cumulative=sum(chosen);
@@ -38,8 +39,8 @@ export function historicalPayments(r:Rental,leaseId:string,from:string,to:string
  const start=Number(from.slice(0,4))*12+Number(from.slice(5))-1,end=Number(to.slice(0,4))*12+Number(to.slice(5))-1;if(end-start>=120)throw Error('Jednorazowo można uzupełnić maksymalnie 120 miesięcy.');
  const next={...r,charges:[...r.charges],payments:[...r.payments]};
  for(let n=start;n<=end;n++){const period=`${Math.floor(n/12)}-${String(n%12+1).padStart(2,'0')}`;const date=period+'-'+String(paymentDay).padStart(2,'0');if(date>asOf)throw Error('Nie można zapisać przyszłej wpłaty jako otrzymanej.');const last=new Date(Date.UTC(Math.floor(n/12),n%12+1,0)).toISOString().slice(0,10);if(lease.start>last||lease.end&&lease.end<period+'-01')throw Error('Wybrany okres wykracza poza umowę.');
-  for(const kind of ['rent','fees'] as const){let charge=next.charges.find(c=>c.leaseId===leaseId&&c.period===period&&c.kind===kind);if(!charge){const value=kind==='rent'?lease.rent:lease.fees;if(!value)continue;charge={id:crypto.randomUUID(),leaseId,period,dueDate:period+'-'+String(lease.dueDay).padStart(2,'0'),kind,amount:value,description:kind==='rent'?'Czynsz najmu — historia':'Opłaty — historia'};next.charges.push(charge);}
-   if(next.payments.some(p=>p.chargeId===charge!.id&&p.date>asOf))throw Error('Istnieje wpłata przyszła. Najpierw popraw jej datę.');const paid=next.payments.filter(p=>p.chargeId===charge!.id).reduce((s,p)=>s+p.amount,0);const missing=charge.amount-paid;if(missing>0)next.payments.push({id:crypto.randomUUID(),chargeId:charge.id,date,amount:missing,notes:'Potwierdzone wpłaty historyczne za '+period});
+  for(const kind of ['rent','fees'] as const){let charge=next.charges.find(c=>c.leaseId===leaseId&&c.period===period&&c.kind===kind);if(!charge){const value=kind==='rent'?lease.rent:lease.fees;if(!value)continue;charge={id:crypto.randomUUID(),leaseId,period,dueDate:period+'-'+String(lease.dueDay).padStart(2,'0'),kind,generated:true,amount:kind==='rent'?leaseMonth(lease,period).rent:leaseMonth(lease,period).fees,description:kind==='rent'?'Czynsz najmu — historia':'Opłaty — historia'};next.charges.push(charge);}
+   if(next.payments.some(p=>p.chargeId===charge!.id&&p.date>asOf))throw Error('Istnieje wpłata przyszła. Najpierw popraw jej datę.');const paid=next.payments.filter(p=>p.chargeId===charge!.id).reduce((s,p)=>s+p.amount,0);const missing=charge.amount-paid;if(missing>0)next.payments.push({id:crypto.randomUUID(),chargeId:charge.id,date,amount:missing,generated:true,notes:'Potwierdzone wpłaty historyczne za '+period});
   }
  }
  return next;
