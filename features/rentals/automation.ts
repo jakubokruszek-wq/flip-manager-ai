@@ -1,3 +1,4 @@
+import {repriceGeneratedHistory} from './proration';
 import {isFeeExpense,monthCharges,parseRental,today,type Expense,type Rental} from './model';
 // Different from the charge UUID, stable across retries and concurrent workers.
 function costId(seed:string){return (parseInt(seed[0],16)^8).toString(16)+seed.slice(1);}
@@ -8,7 +9,7 @@ export function repairHistoricalFees(r:Rental,asOf=today()):Rental{
  return{...r,expenses:[...manual,...automatic]};
 }
 export function automateRental(value:unknown,asOf=today()):Rental{
- let r=parseRental(value);const period=asOf.slice(0,7);
+ let r=repriceGeneratedHistory(parseRental(value));const period=asOf.slice(0,7);
  if(r.status!=='archived'&&r.automaticBilling!==false){
   for(const lease of r.leases){const last=new Date(Date.UTC(Number(period.slice(0,4)),Number(period.slice(5)),0)).toISOString().slice(0,10);if(lease.start>last||lease.end&&lease.end<period+'-01')continue;const added=monthCharges(r,lease.id,period).map(c=>({...c,dueDate:c.dueDate<lease.start?lease.start:c.dueDate}));r={...r,charges:[...r.charges,...added]};}
   for(const cost of r.recurringCosts??[]){if(cost.from>period||cost.to&&cost.to<period||r.expenses.some(e=>e.recurringId===cost.id&&e.settlementPeriod===period))continue;r={...r,expenses:[...r.expenses,{id:crypto.randomUUID(),date:period+'-'+String(cost.dueDay).padStart(2,'0'),description:cost.name,amount:cost.amount,kind:cost.kind,paid:false,renovationId:null,settlementPeriod:period,coveredByFees:cost.coveredByFees,autoFee:false,recurringId:cost.id}]};}
