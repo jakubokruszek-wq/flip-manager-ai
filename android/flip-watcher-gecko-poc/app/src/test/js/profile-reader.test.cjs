@@ -66,3 +66,53 @@ test('profile initial-data fallback calls the real core contract and keeps only 
  assert.equal(reader.structuredText({...records[0],__structuredDiagnostics:{structuredTextPath:'shared_story.message'}}),'');
  assert.equal(reader.structuredText({...records[0],identityConfidence:'UNVERIFIED'}),'');
 });
+
+function postPage({current='https://www.facebook.com/profile.php?id='+owner,href=`https://www.facebook.com/${owner}/posts/550000000000001/`,ft={content_owner_id_new:owner,top_level_post_id:'550000000000001'},scripts=[],nested=false,shared=false}={}){
+ const anchor={href,closest:()=>null};
+ const card={isConnected:true,parentElement:null,closest:()=>null,getAttribute:key=>key==='data-ft'&&!nested&&ft?JSON.stringify(ft):null,querySelector:()=>shared?{}:null};
+ const child={closest:()=>nested?{}:null,parentElement:{closest:()=>card},getAttribute:key=>key==='data-ft'&&ft?JSON.stringify(ft):null};
+ card.querySelectorAll=selector=>selector==='a[href]'?[anchor]:selector==='[data-ft]'&&nested?[child]:[];
+ const w=page();w.location.href=current;w.document.head.querySelectorAll=()=>[];
+ w.document.querySelectorAll=selector=>selector==='script:not([src])'?scripts.map(value=>({textContent:JSON.stringify(value)})):selector==='[role="article"],article'?[card]:[];
+ return {w,card,anchor};
+}
+test('missing head is recovered only from a root numeric author and the same own post permalink',()=>{
+ const {w}=postPage();const proof=reader.identity(w,owner);assert.ok(proof);assert.equal(proof.postBound,true);
+ assert.equal(reader.identity(postPage({ft:null}).w,owner),null);
+ assert.equal(reader.identity(postPage({ft:{content_owner_id_new:owner,top_level_post_id:'550000000000002'}}).w,owner),null);
+ assert.equal(reader.identity(postPage({ft:{content_owner_id_new:'100008036582269',top_level_post_id:'550000000000001'}}).w,owner),null);
+ assert.equal(reader.identity(postPage({nested:true}).w,owner),null);
+ assert.equal(reader.identity(postPage({shared:true}).w,owner),null);
+ assert.equal(reader.identity(postPage({ft:{content_owner_id_new:owner,top_level_post_id:'550000000000001',is_share:true}}).w,owner),null);
+ assert.ok(reader.identity(postPage({ft:{content_owner_id_new:Number(owner),top_level_post_id:550000000000001}}).w,owner));
+ assert.equal(reader.identity(postPage({href:`https://www.facebook.com/${owner}/posts/550000000000001/?comment_id=42`}).w,owner),null);
+ assert.equal(reader.identity(postPage({href:'https://www.facebook.com/foreign/posts/550000000000001/'}).w,owner),null);
+});
+test('vanity redirects need matching numeric author evidence and the exact current vanity permalink',()=>{
+ const current='https://www.facebook.com/dawid.test/',href='https://www.facebook.com/dawid.test/posts/550000000000001/';
+ const proof=reader.identity(postPage({current,href}).w,owner);assert.ok(proof);assert.equal(reader.link(href,proof),'550000000000001');
+ assert.equal(reader.identity(postPage({current,href,ft:null}).w,owner),null);
+ assert.equal(reader.identity(postPage({current}).w,owner),null);
+ assert.equal(reader.identity(postPage({current,href:'https://www.facebook.com/foreign/posts/550000000000001/'}).w,owner),null);
+ const wrong=postPage({current,href}).w;wrong.document.head=page('100008036582269').document.head;assert.equal(reader.identity(wrong,owner),null);
+ const foreignCurrent=postPage({current:'https://www.facebook.com/100008036582269/'}).w;assert.equal(reader.identity(foreignCurrent,owner),null);
+});
+test('initial author proof remains bound during feed virtualization, while URL and head conflicts invalidate it',()=>{
+ const {w}=postPage(),proof=reader.identity(w,owner);assert.ok(proof);
+ w.document.querySelectorAll=()=>[];assert.equal(reader.identity(w,owner),null);assert.ok(reader.identity(w,owner,false,{},proof));
+ w.location.href='https://www.facebook.com/another/';assert.equal(reader.identity(w,owner,false,{},proof),null);
+ w.location.href=proof.href;w.document.head=page('100008036582269').document.head;assert.equal(reader.identity(w,owner,false,{},proof),null);
+});
+test('structured root author proof must join the actual DOM post, never comments, shares or arbitrary actors',()=>{
+ const id='550000000000001',href=`https://www.facebook.com/${owner}/posts/${id}/`;
+ const record={__typename:'Story',id,author:{id:owner},url:href};
+ assert.ok(reader.identity(postPage({ft:null,scripts:[{data:{story:record}}]}).w,owner));
+ const pfbid=`https://www.facebook.com/${owner}/posts/${post}/`;
+ assert.ok(reader.identity(postPage({ft:null,href:pfbid,scripts:[{...record,url:pfbid}]}).w,owner));
+ for(const scripts of [[{comments:[record]}],[{shared_story:record}],[{author:record}],[{...record,author:{id:'100008036582269'}}],[{...record,actors:[{id:'100008036582269'}]}],[{...record,shared_story:{message:'foreign'}}],[{profile:{id:owner},url:href}],[{...record,url:`https://www.facebook.com/${owner}/posts/550000000000002/`}]]){
+  assert.equal(reader.identity(postPage({ft:null,scripts}).w,owner),null);
+ }
+ assert.equal(reader.identity(postPage({scripts:[{...record,author:{id:'100008036582269'}}]}).w,owner),null);
+ const current='https://www.facebook.com/dawid.test/',vanity='https://www.facebook.com/dawid.test/posts/'+post+'/';
+ assert.ok(reader.identity(postPage({current,href:vanity,ft:null,scripts:[{...record,url:vanity}]}).w,owner));
+});

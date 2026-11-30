@@ -7,7 +7,7 @@ const forbidden='[role="comment"],[data-testid*="comment"]:not([data-testid="com
 const article='[role="article"],article',unit='[data-pagelet^="FeedUnit_"],[data-testid="post_container"]';
 function url(raw,fixture=false){try{const u=new URL(raw);return !u.username&&!u.password&&!u.hash&&(!u.port&&u.protocol==='https:'&&hosts.has(u.hostname)||fixture&&u.protocol==='http:'&&u.hostname==='127.0.0.1')?u:null;}catch{return null;}}
 function profilePath(u,id){return u.pathname.replace(/\/$/,'')==='/'+id||u.pathname==='/profile.php'&&u.searchParams.get('id')===id||u.pathname.split('/').filter(Boolean).length===3&&u.pathname.split('/')[1]==='people'&&u.pathname.replace(/\/$/,'').split('/')[3]===id;}
-function identity(w,id,fixture=false,diagnostics={}){
+function identity(w,id,fixture=false,diagnostics={},bound=null){
  Object.assign(diagnostics,{profileIdCurrent:0,profileIdMetaMatch:0,profileIdMetaForeign:0,profileIdCanonical:0,profileIdReason:0});
  const fail=reason=>{diagnostics.profileIdReason=reason;return null;};
  if(!sourceId(id))return fail(1);const current=url(w.location.href,fixture);if(!current)return fail(2);
@@ -23,7 +23,19 @@ function identity(w,id,fixture=false,diagnostics={}){
   if(key==='canonical'||key==='og:url'){let resolved;try{resolved=new URL(value,current.href).href;}catch{}const u=resolved&&url(resolved,fixture);if(u){const owner=explicit(u);if(owner)proofs.add(owner);if(profilePath(u,id))proofs.add(id);if(key==='canonical'||!canonical)canonical=u;}}
  }
  diagnostics.profileIdMetaMatch=Number(proofs.has(id));diagnostics.profileIdMetaForeign=[...proofs].filter(p=>p!==id).length;
- if(/^\d+$/.test(id)){if(diagnostics.profileIdMetaForeign)return fail(5);if(!proofs.has(id))return fail(4);}
+ if(/^\d+$/.test(id)){
+  if(diagnostics.profileIdMetaForeign)return fail(5);
+  if(!proofs.has(id)){
+   const postProof=bound?.postBound===true&&bound.id===id&&bound.href===current.href?bound:postIdentity(w,id,current,vanity(current));
+   if(!postProof)return fail(4);
+   if(canonical&&!profilePath(canonical,id)&&canonical.pathname.replace(/\/$/,'')!==current.pathname.replace(/\/$/,''))return fail(6);
+   // The root author/post pair is an independent owner proof. Bind it only to
+   // this document; virtualized feeds may subsequently remove that first card.
+   for(const alias of postProof.aliases)aliases.add(alias);
+   if(!canonical)canonical=current;
+   bound={postBound:true};
+  }
+ }
  else if(!canonical||!profilePath(canonical,id))return fail(4);
  // An exact app-link/profile-id proof already identifies the owner. A missing
  // canonical tag must not discard it; use only the same allowed document URL.
@@ -33,7 +45,7 @@ function identity(w,id,fixture=false,diagnostics={}){
  if(!profilePath(current,id)&&!vanity(current))return fail(7);
  if(vanity(current))aliases.add(current.pathname.replace(/^\/|\/$/g,''));
  const canonicalAlias=canonical.pathname.match(/^\/([A-Za-z0-9_.-]{1,100})\/?$/)?.[1];if(canonicalAlias&&vanity(canonical))aliases.add(canonicalAlias);
- return {id,aliases,href:current.href};
+ return {id,aliases,href:current.href,postBound:bound?.postBound===true};
 }
 async function waitIdentity(w,id,fixture=false){
  const diagnostics={},href=w.location.href,origin=w.performance.timeOrigin,start=w.performance.now();let proof=identity(w,id,fixture,diagnostics);
@@ -56,9 +68,56 @@ function onePost(card,proof){const nodes=card.querySelectorAll('a[href]');if(nod
  for(const n of nodes){if(n.closest?.(forbidden))continue;const candidate=url(n.href);if(candidate&&(candidate.searchParams.has('comment_id')||candidate.searchParams.has('reply_comment_id')))continue;const id=link(n.href,proof);if(id)ids.push(id);else{const u=url(n.href);if(u&&(/\/(posts|permalink)\//.test(u.pathname)||u.searchParams.has('story_fbid')))return null;}}
  return ids.length&&new Set(ids).size===1?ids[0]:null;
 }
-function cards(w,proof){
+function rootCards(w){
  const units=Array.from(w.document.querySelectorAll(unit));const articles=Array.from(w.document.querySelectorAll(article));if(units.length>100||articles.length>100)return [];
- return [...units.filter(n=>!n.parentElement?.closest(unit)),...articles.filter(n=>!n.parentElement?.closest(article+','+unit))].filter(n=>n.isConnected!==false&&!n.closest(forbidden)).map(card=>({card,id:onePost(card,proof)})).filter(p=>p.id);
+ return [...units.filter(n=>!n.parentElement?.closest(unit)),...articles.filter(n=>!n.parentElement?.closest(article+','+unit))].filter(n=>n.isConnected!==false&&!n.closest(forbidden));
+}
+function cards(w,proof){return rootCards(w).map(card=>({card,id:onePost(card,proof)})).filter(p=>p.id);}
+// Only root-post evidence can replace absent profile-head metadata. A matching
+// URL, comment author, quoted/shared story or arbitrary JSON actor is not proof.
+function postIdentity(w,id,current,isVanity){
+ if(typeof w.document.querySelectorAll!=='function')return null;
+ const alias=isVanity?current.pathname.replace(/^\/|\/$/g,''):id;
+ const proof={id,aliases:new Set([id,alias])},records=new Map(),conflicts=new Set();
+ let bytes=0,visited=0;
+ const digits=v=>{if(Number.isSafeInteger(v)&&v>0)v=String(v);return typeof v==='string'&&/^\d{5,30}$/.test(v)?v:null;};
+ const shared=n=>Object.keys(n).some(k=>/(?:shared|quoted|crosspost|reshare|original_story|attached_story|^is_share$)/i.test(k)&&n[k]!=null&&n[k]!==false);
+ function walk(n,depth){
+  if(!n||typeof n!=='object'||depth>20||++visited>5000||records.size>=100)return;
+  if(Array.isArray(n)){for(const v of n.slice(0,100))walk(v,depth+1);return;}
+  if(shared(n))return;
+  const ids=['post_id','postId','story_fbid','story_id','storyId'].map(k=>digits(n[k])).filter(Boolean);
+  if(/^(Story|Post)$/.test(n.__typename||'')&&digits(n.id))ids.push(n.id);
+  const authors=[n.author?.id,...(Array.isArray(n.actors)&&n.actors.length===1?[n.actors[0]?.id]:[])].filter(v=>v!==undefined);
+  const urls=['url','permalink','permalink_url'].filter(k=>typeof n[k]==='string').map(k=>n[k]);
+  const posts=urls.map(u=>link(u,proof));
+  if(ids.length&&new Set(ids).size===1&&authors.length&&posts.length&&posts.every(p=>p&&p===posts[0])){
+   if(authors.every(a=>digits(a)===id))records.set(posts[0],ids[0]);
+   else conflicts.add(posts[0]);
+  }
+  for(const [key,child]of Object.entries(n).slice(0,100))if(!/(?:shared|quoted|crosspost|reshare|original_story|attached_story|comment|feedback|actor|author|owner|profile|avatar|attachment|media|caption)/i.test(key))walk(child,depth+1);
+ }
+ for(const node of Array.from(w.document.querySelectorAll('script:not([src])')).slice(0,120)){
+  const text=node.textContent||'';if(!text||text.length>524288||bytes+text.length>2097152)continue;bytes+=text.length;
+  try{walk(JSON.parse(text),0);}catch{}
+ }
+ for(const card of rootCards(w)){
+  if(card.querySelector?.('[data-ad-rendering-role*="shared"],[data-testid*="shared"],blockquote'))continue;
+  const post=onePost(card,proof);if(!post)continue;
+  // A vanity redirect is bound only by a permalink using that exact alias.
+  const ownLinks=Array.from(card.querySelectorAll('a[href]')).filter(n=>!n.closest?.(forbidden)&&link(n.href,proof)===post);
+  if(isVanity&&!ownLinks.some(n=>{const u=url(n.href);return u&&u.pathname.replace(/\/$/,'')===`/${alias}/posts/${post}`;}))continue;
+  const ftNodes=[card,...Array.from(card.querySelectorAll('[data-ft]')).slice(0,30).filter(n=>!n.closest?.(forbidden)&&n.parentElement?.closest(article+','+unit)===card)];
+  let own=false,conflict=false;
+  for(const n of ftNodes){try{
+   const raw=n.getAttribute('data-ft');if(!raw||raw.length>8000)continue;const ft=JSON.parse(raw);
+   if(shared(ft))continue;
+   const owner=digits(ft.content_owner_id_new),postId=digits(ft.top_level_post_id);
+   if(owner&&(postId===post||postId===records.get(post))){if(owner===id)own=true;else conflict=true;}
+  }catch{}}
+  if(!conflict&&!conflicts.has(post)&&(own||records.has(post)))return proof;
+ }
+ return null;
 }
 function messages(card,preview){const nodes=card.querySelectorAll(preview.messageSelector);if(nodes.length>30)return [];
  return Array.from(nodes).filter(n=>!n.closest(forbidden)&&!Array.from(nodes).some(p=>p!==n&&p.contains(n)));
@@ -118,7 +177,7 @@ async function run(w,m,fields,preview,send){
  const stop=reason=>({sourceId:m.sourceId,status:'STOP',reason,rows:[],postTexts:[],stats});
  if(m.consent!==true||!sourceId(m.sourceId)||!/^[-a-f0-9]{36}$/.test(m.nonce||''))return stop('PROFILE_CONTEXT_REJECTED');
  const origin=w.performance.timeOrigin,{proof,diagnostics}=await waitIdentity(w,m.sourceId,m.fixture===true);if(!proof){Object.assign(stats,diagnostics);return stop('PROFILE_IDENTITY_NOT_CONFIRMED');}
- const live=()=>w.performance.timeOrigin===origin&&w.location.href===proof.href&&identity(w,m.sourceId,m.fixture===true)!==null;
+ const live=()=>w.performance.timeOrigin===origin&&w.location.href===proof.href&&identity(w,m.sourceId,m.fixture===true,{},proof)!==null;
  const request=value=>send({type:'desktopViewportRequest',nonce:m.nonce,...value});
  const initial=await request({action:'probe'});if(!live()||initial?.accepted!==true)return stop('PROFILE_VIEWPORT_NOT_READY');
  stats.verified=1;stats.desktop=1;stats.viewportModule=1;stats.viewportGranted=1;stats.viewportReady=1;stats.textExpandArmed=0;stats.scrollFast=1;stats.scrollCadenceMs=750;
@@ -204,5 +263,5 @@ function ocr(m,fields,preview){
  const stats=preview.zero();stats.verified=1;stats.candidates=1;
  return {type:'profileOcrFieldsResult',status:'OK',reason:'DONE',rows:[out],stats};
 }
-const api={structuredRecords,structuredText,identity,waitIdentity,link,onePost,cards,row,run,postId,ocr,capturePhoto,viewport};if(typeof module!=='undefined')module.exports=api;root.FlipProfileReader=api;
+const api={postIdentity,structuredRecords,structuredText,identity,waitIdentity,link,onePost,cards,row,run,postId,ocr,capturePhoto,viewport};if(typeof module!=='undefined')module.exports=api;root.FlipProfileReader=api;
 })(globalThis);
