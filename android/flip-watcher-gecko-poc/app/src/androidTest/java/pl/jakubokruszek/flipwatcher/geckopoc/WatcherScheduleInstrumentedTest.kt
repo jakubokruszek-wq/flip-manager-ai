@@ -91,4 +91,35 @@ class WatcherScheduleInstrumentedTest {
             }
         }
     }
+    @Test fun actualCountPickerSavesOneFourAndTwelveSlotsAndRecreationKeepsCount(){
+        val prefs=WatcherAutomation.preferences(context);val old=prefs.getString("scan_minutes",null);val since=prefs.getLong("schedule_since",0)
+        assertFalse(WatcherAutomation.enabled(context))
+        try {
+            WatcherAutomation.saveSchedule(context,AutomationPolicy.defaultMinutes)
+            ActivityScenario.launch(PocActivity::class.java).use { scenario ->
+                for(count in listOf(1,4,12)){
+                    scenario.onActivity { activity ->
+                        activity.editAutomationSchedule()
+                        val dialog=checkNotNull(activity.automationScheduleDialog)
+                        val picker=dialog.window!!.decorView.findViewWithTag<android.widget.NumberPicker>("automation.count")
+                        val input=(0 until picker.childCount).map{picker.getChildAt(it)}.filterIsInstance<android.widget.EditText>().single()
+                        input.requestFocus();input.setText(count.toString());input.clearFocus()
+                        assertEquals(count,picker.value)
+                        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
+                        assertEquals(count,WatcherAutomation.schedule(context).size)
+                    }
+                    scenario.recreate()
+                    scenario.onActivity { activity ->
+                        activity.editAutomationSchedule()
+                        val dialog=checkNotNull(activity.automationScheduleDialog)
+                        val picker=dialog.window!!.decorView.findViewWithTag<android.widget.NumberPicker>("automation.count")
+                        assertEquals(count,picker.value)
+                        assertNotNull(dialog.window!!.decorView.findViewWithTag<Button>("automation.time.${count-1}"))
+                        dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick()
+                    }
+                }
+            }
+        }finally{prefs.edit().putString("scan_minutes",old).putLong("schedule_since",since).commit()}
+    }
+
 }

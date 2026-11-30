@@ -5,13 +5,25 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.security.MessageDigest
 
-/** Three local calendar times. A fall-back overlap runs once; a spring gap moves forward. */
+/** Configurable local calendar times. A fall-back overlap runs once; a spring gap moves forward. */
 object AutomationPolicy {
+    const val MAX_DAILY_SCANS=12
     val defaultMinutes = listOf(7*60, 15*60, 23*60)
     data class Window(val key:String,val at:Instant)
     fun validate(values:List<Int>):List<Int> {
-        require(values.size==3&&values.distinct().size==3&&values.all{it in 0..1439}){"SCHEDULE_INVALID"}
+        require(values.size in 1..MAX_DAILY_SCANS&&values.distinct().size==values.size&&values.all{it in 0..1439}){"SCHEDULE_INVALID"}
         return values.sorted()
+    }
+    fun resize(values:List<Int>,count:Int):List<Int> {
+        validate(values);require(count in 1..MAX_DAILY_SCANS){"SCHEDULE_INVALID"}
+        val result=values.take(count).toMutableList()
+        while(result.size<count){
+            val sorted=result.sorted()
+            val index=sorted.indices.maxBy{(if(it==sorted.lastIndex)sorted[0]+1440 else sorted[it+1])-sorted[it]}
+            val gap=(if(index==sorted.lastIndex)sorted[0]+1440 else sorted[index+1])-sorted[index]
+            result.add((sorted[index]+gap/2)%1440)
+        }
+        return result
     }
     fun encode(values:List<Int>)=validate(values).joinToString(",")
     fun decode(raw:String?):List<Int> = if(raw==null)defaultMinutes else validate(raw.split(',').map{it.toIntOrNull()?:error("SCHEDULE_INVALID")})

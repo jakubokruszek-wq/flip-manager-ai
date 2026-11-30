@@ -934,28 +934,42 @@ class PocActivity : ComponentActivity() {
     internal fun editAutomationSchedule(){
         val times=runCatching{WatcherAutomation.schedule(this)}.getOrDefault(AutomationPolicy.defaultMinutes).toMutableList()
         val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(24,12,24,12)}
-        layout.addView(android.widget.TextView(this).apply{text="Trzy pory dziennie, według czasu telefonu. Android może opóźnić zadanie, zwłaszcza przy oszczędzaniu baterii."})
+        layout.addView(android.widget.TextView(this).apply{text="Wybierz liczbę skanów na dobę i godzinę każdego skanu, według czasu telefonu. Android może opóźnić zadanie. Kolejny skan nie uruchomi się równolegle z trwającym."})
+        layout.addView(android.widget.TextView(this).apply{text="Liczba skanów na dobę (1–${AutomationPolicy.MAX_DAILY_SCANS})"})
+        val count=android.widget.NumberPicker(this).apply{minValue=1;maxValue=AutomationPolicy.MAX_DAILY_SCANS;value=times.size;wrapSelectorWheel=false;tag="automation.count";contentDescription="Liczba skanów na dobę"}
+        layout.addView(count)
         val error=android.widget.TextView(this).apply{setTextColor(android.graphics.Color.RED);tag="automation.schedule.error"}
-        val choices=times.indices.map{index->android.widget.Button(this).apply{
-            tag="automation.time.$index";text=AutomationPolicy.label(times[index]);isAllCaps=false
-            setOnClickListener{
-                automationTimeDialog=android.app.TimePickerDialog(this@PocActivity,{_,hour,minute->
-                    times[index]=hour*60+minute;text=AutomationPolicy.label(times[index]);error.text=""
-                },times[index]/60,times[index]%60,true).also{picker->
-                    picker.setOnDismissListener{if(automationTimeDialog===picker)automationTimeDialog=null};picker.show()
+        val timeList=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL}
+        fun renderTimes(){
+            timeList.removeAllViews()
+            times.indices.forEach{index->timeList.addView(android.widget.Button(this).apply{
+                tag="automation.time.$index";text=AutomationPolicy.label(times[index]);isAllCaps=false
+                contentDescription="Godzina skanu ${index+1}"
+                setOnClickListener{
+                    automationTimeDialog=android.app.TimePickerDialog(this@PocActivity,{_,hour,minute->
+                        times[index]=hour*60+minute;text=AutomationPolicy.label(times[index]);error.text=""
+                    },times[index]/60,times[index]%60,true).also{picker->
+                        picker.setOnDismissListener{if(automationTimeDialog===picker)automationTimeDialog=null};picker.show()
+                    }
                 }
-            }
-        }}
-        choices.forEach(layout::addView);layout.addView(error)
-        val dialog=AlertDialog.Builder(this).setTitle("Godziny skanów").setView(layout)
+            })}
+        }
+        count.setOnValueChangedListener{picker,old,new->
+            runCatching{AutomationPolicy.resize(times,new)}.onSuccess{next->times.clear();times.addAll(next);error.text="";renderTimes()}
+                .onFailure{picker.value=old;error.text="Najpierw ustaw różne godziny skanów."}
+        }
+        renderTimes();layout.addView(timeList);layout.addView(error)
+        val scroll=android.widget.ScrollView(this).apply{addView(layout)}
+        val dialog=AlertDialog.Builder(this).setTitle("Liczba i godziny skanów").setView(scroll)
             .setNegativeButton("Anuluj",null).setPositiveButton("Zapisz",null).create()
         automationScheduleDialog=dialog
         dialog.setOnDismissListener{if(automationScheduleDialog===dialog)automationScheduleDialog=null}
         dialog.show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
-            if(times.distinct().size!=3){error.text="Wybierz trzy różne godziny.";return@setOnClickListener}
+            count.clearFocus()
+            if(times.distinct().size!=times.size){error.text="Wybierz różne godziny skanów.";return@setOnClickListener}
             runCatching{WatcherAutomation.saveSchedule(this,times)}.onSuccess{
-                output.text="Zapisano godziny: "+AutomationPolicy.validate(times).joinToString(" • ",transform=AutomationPolicy::label)
+                output.text="Zapisano skanów na dobę: ${times.size}. Godziny: "+AutomationPolicy.validate(times).joinToString(" • ",transform=AutomationPolicy::label)
                 dialog.dismiss()
             }.onFailure{error.text="Nie udało się zapisać godzin. Dotychczasowy harmonogram pozostaje zachowany."}
         }
@@ -1033,7 +1047,7 @@ class PocActivity : ComponentActivity() {
             actions.addView(android.widget.Button(this@PocActivity).apply{text="Podgląd postępu na żywo";tag="automation.live.open";setOnClickListener{dialog.dismiss();startActivity(Intent(this@PocActivity,ScanStatusActivity::class.java))}})
             actions.addView(android.widget.Button(this@PocActivity).apply{text="Porównaj obraz: okno i tło";tag="automation.render.compare";setOnClickListener{closeSession();dialog.dismiss();startActivity(Intent(this@PocActivity,RenderComparisonActivity::class.java))}})
             actions.addView(android.widget.Button(this@PocActivity).apply{text="Usuń zapisane przed datą…";tag="automation.cleanup";setOnClickListener{dialog.dismiss();askSavedCleanup()}})
-            actions.addView(android.widget.Button(this@PocActivity).apply{text="Godziny skanów";tag="automation.edit";setOnClickListener{dialog.dismiss();editAutomationSchedule()}})
+            actions.addView(android.widget.Button(this@PocActivity).apply{text="Liczba i godziny skanów";tag="automation.edit";setOnClickListener{dialog.dismiss();editAutomationSchedule()}})
             actions.addView(android.widget.Button(this@PocActivity).apply{
                 text="Skan teraz w tle";tag="automation.scan.now";isEnabled=enabled
                 setOnClickListener{closeSession();WatcherAutomation.requestScan(this@PocActivity);dialog.dismiss();output.text="Skan zlecony. Schowaj aplikację, aby rozpocząć. Postęp znajdziesz w powiadomieniu. Otwarty podgląd wstrzyma ręczny skan."}
@@ -1805,7 +1819,7 @@ class PocActivity : ComponentActivity() {
             addView(row(button("desktopPreview","Automatyczny podgląd • 30 s"){startDesktopPreview()}))
             addView(row(button("desktopResult","Oferty"){selectContentTab(true)}))
             addView(row(button("watcherConnect","Połącz / synchronizuj Watchera"){watcherConnection()}))
-            addView(row(button("automation","Automat 3× dziennie / stan"){automationSettings()}))
+            addView(row(button("automation","Automat — harmonogram i stan"){automationSettings()}))
             addView(row(button("watcherGroups","Wybierz grupę Watchera"){chooseWatcherGroup()}))
             addView(row(button("deleteResults","Kasuj bazę"){askDeleteResults()}))
             addView(row(button("reviewResult","Ostatni wynik uzupełniania"){showReviewResult()}))

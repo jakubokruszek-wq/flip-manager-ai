@@ -33,7 +33,7 @@ class AutomationPolicyTest {
         assertEquals(listOf(375,870,1425),AutomationPolicy.decode(AutomationPolicy.encode(minutes)))
         assertEquals("06:15",AutomationPolicy.label(375))
         assertEquals("2026-10-30/06:15",AutomationPolicy.slot(Instant.parse("2026-10-30T05:15:00Z"),ZoneId.of("Europe/Warsaw"),minutes))
-        for(invalid in listOf(listOf(1,1,2),listOf(1,2),listOf(-1,2,3),listOf(1,2,1440))) {
+        for(invalid in listOf(listOf(1,1,2),emptyList(),(0..12).toList(),listOf(-1,2,3),listOf(1,2,1440))) {
             assertTrue(runCatching{AutomationPolicy.encode(invalid)}.isFailure)
         }
     }
@@ -46,4 +46,20 @@ class AutomationPolicyTest {
         assertEquals("2026-10-25/02:30",AutomationPolicy.slot(Instant.parse("2026-10-25T01:30:00Z"),zone,times))
         assertEquals(Instant.parse("2026-10-25T11:00:00Z"),AutomationPolicy.next(Instant.parse("2026-10-25T00:30:00Z"),zone,times))
     }
+    @Test fun variableCountPreservesExistingHoursAndCalendarUsesAllSlots(){
+        for(count in 1..AutomationPolicy.MAX_DAILY_SCANS){
+            val times=AutomationPolicy.resize(defaults(),count)
+            assertEquals(count,times.size);assertEquals(count,times.distinct().size)
+            assertEquals(times.sorted(),AutomationPolicy.decode(AutomationPolicy.encode(times)))
+            if(count>=3)assertTrue(times.containsAll(defaults()))
+        }
+        val zone=ZoneId.of("Europe/Warsaw")
+        assertEquals(Instant.parse("2026-10-30T06:00:00Z"),AutomationPolicy.next(Instant.parse("2026-10-29T22:01:00Z"),zone,listOf(420)))
+        assertEquals(Instant.parse("2026-10-30T10:00:00Z"),AutomationPolicy.next(Instant.parse("2026-10-30T06:00:00Z"),zone,listOf(420,660,900,1380)))
+        assertEquals(listOf(420,900,1380),AutomationPolicy.decode(null))
+        assertTrue(runCatching{AutomationPolicy.resize(defaults(),0)}.isFailure)
+        assertTrue(runCatching{AutomationPolicy.resize(defaults(),13)}.isFailure)
+    }
+    private fun defaults()=AutomationPolicy.defaultMinutes
+
 }
