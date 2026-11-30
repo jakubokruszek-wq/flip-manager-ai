@@ -1,0 +1,58 @@
+name: Publish verified Watcher 120 installer
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-watcher-120.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the original tested run and draft target
+        run: |
+          gh api repos/jakubokruszek-wq/flip-manager-ai/actions/runs/46372513375 > run.json
+          gh release view gecko-poc-0.5.120 --repo jakubokruszek-wq/flip-manager-ai --json targetCommitish,tagName > release.json
+          python3 - <<'PY'
+          import json
+          run=json.load(open('run.json'));release=json.load(open('release.json'))
+          expected='294edb633d91d85e6b1f4f21f8f7eaca000d7397'
+          assert run['head_sha']==expected and run['conclusion']=='success'
+          assert release['tagName']=='gecko-poc-0.5.120' and release['targetCommitish']==expected
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          repository: jakubokruszek-wq/flip-manager-ai
+          run-id: 46372513375
+          name: flip-watcher-gecko-poc-arm64-745
+          github-token: ${{ github.token }}
+          path: tested
+      - name: Verify unchanged APK and make a simple one-file ZIP
+        run: |
+          python3 - <<'PY'
+          import pathlib,hashlib,zipfile,json
+          files=list(pathlib.Path('tested').rglob('app-arm64-v8a-debug.apk'));assert len(files)==1
+          data=files[0].read_bytes()
+          assert hashlib.sha256(data).hexdigest()=='c07a2223505ca85aa8ec3f930c37cda17d3a469256a1b87ffecee1795426ada0'
+          with zipfile.ZipFile(files[0]) as app:
+              assert json.loads(app.read('assets/ext/flip_poc/manifest.json'))['version']=='0.5.120'
+              assert hashlib.sha256(app.read('assets/ext/flip_poc/collector-core.js')).hexdigest()=='32c98525cfac6b580b93b4847140d4872ee4119b26981786322235df42e5b88b'
+          apk=pathlib.Path('flip-watcher-0.5.120-arm64.apk');apk.write_bytes(data)
+          archive=pathlib.Path('flip-watcher-0.5.120-arm64.zip')
+          info=zipfile.ZipInfo(apk.name,date_time=(2026,11,30,0,0,0));info.compress_type=zipfile.ZIP_STORED;info.external_attr=0o100644<<16
+          with zipfile.ZipFile(archive,'w') as z:z.writestr(info,data)
+          assert archive.stat().st_size==112418584
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='35d14f919fdcefe302c8463d80e00c2832f3d961d6b86c2141d2fc10c7c85172'
+          pathlib.Path('SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in [apk,archive]))
+          PY
+      - name: Publish the verified assets without rebuilding
+        run: |
+          gh release upload gecko-poc-0.5.120 flip-watcher-0.5.120-arm64.apk flip-watcher-0.5.120-arm64.zip SHA256SUMS --repo jakubokruszek-wq/flip-manager-ai --clobber
+          gh release edit gecko-poc-0.5.120 --repo jakubokruszek-wq/flip-manager-ai --draft=false --prerelease --latest=false

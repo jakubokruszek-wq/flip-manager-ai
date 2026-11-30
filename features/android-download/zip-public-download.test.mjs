@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {androidRelease,androidRelease104,androidZip105 as apk} from './release.ts';
-// The diagnostic release is opt-in; the normal installer must stay on 104.
-test('diagnostic release does not change the public default',()=>assert.deepEqual(androidRelease,androidRelease104));
+import {androidRelease,androidRelease120,androidZip120 as apk} from './release.ts';
+// The page and ZIP use the same verified 120 release.
+test('public download points at the verified 120 release',()=>assert.deepEqual(androidRelease,androidRelease120));
 test('ZIP alternative completes, resumes, and finishes saving in Chrome',{skip:process.env.ANDROID_APK_PUBLIC_CHECK!=='1',timeout:720000},async()=>{
  const url=`https://flip-manager-ai.vercel.app${apk.path}`,etag=`"sha256-${apk.sha256}"`;
  let ready=false;
@@ -31,20 +31,19 @@ test('ZIP alternative completes, resumes, and finishes saving in Chrome',{skip:p
  try{
   const context=await browser.newContext({acceptDownloads:true});const page=await context.newPage();
   await page.goto('https://flip-manager-ai.vercel.app/android',{waitUntil:'domcontentloaded'});
-  // Exercise the separate direct link without changing the default page download.
-  await page.evaluate(path=>{const link=document.createElement('a');link.id='optional-diagnostic-zip';link.href=path;link.textContent='Optional diagnostic APK';document.body.appendChild(link);},apk.path);
-  const pending=page.waitForEvent('download',{timeout:30000});await page.locator('#optional-diagnostic-zip').click();
+  // Exercise the actual primary download link on the Manager page.
+  const pending=page.waitForEvent('download',{timeout:30000});await page.getByRole('link',{name:/^Pobierz ZIP · \d+ MB$/}).click();
   const download=await pending;assert.equal(download.suggestedFilename(),apk.filename);
   const path=await download.path();assert.equal(await download.failure(),null);assert.ok(path);
   let chromeBytes=0;const hash=createHash('sha256');for await(const chunk of createReadStream(path)){chromeBytes+=chunk.byteLength;hash.update(chunk);}
   assert.equal(chromeBytes,apk.bytes);assert.equal(hash.digest('hex'),apk.sha256);
   const extracted=execFileSync('python3',['-c',`import zipfile,hashlib,sys
 with zipfile.ZipFile(sys.argv[1]) as z:
- assert z.namelist()==['flip-watcher-0.5.105-arm64.apk']
+ assert z.namelist()==['flip-watcher-0.5.120-arm64.apk']
  h=hashlib.sha256()
  with z.open(z.namelist()[0]) as f:
   for chunk in iter(lambda:f.read(1048576),b''):h.update(chunk)
- assert h.hexdigest()=='b96065326061c6d301397a140da82412b2e459179d16add18b7d55a8c51be4cf'
+ assert h.hexdigest()=='c07a2223505ca85aa8ec3f930c37cda17d3a469256a1b87ffecee1795426ada0'
  print('Extracted signed APK hash verified')`,path],{encoding:'utf8'});
   assert.match(extracted,/Extracted signed APK hash verified/);
   console.log(`ZIP full/resume/Chrome verified: ${apk.version}, ${chromeBytes} bytes, SHA-256 ${apk.sha256}`);

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
-import {androidRelease,androidRelease104,androidRelease105 as apk} from './release.ts';
-// The diagnostic release is opt-in; the normal installer must stay on 104.
-test('diagnostic release does not change the public default',()=>assert.deepEqual(androidRelease,androidRelease104));
+import {androidRelease,androidRelease120,androidRelease105 as apk} from './release.ts';
+// The older diagnostic URL stays pinned while the public default advances.
+test('diagnostic release does not change the public default',()=>assert.deepEqual(androidRelease,androidRelease120));
 test('optional diagnostic APK completes, resumes, and finishes saving in Chrome',{skip:process.env.ANDROID_APK_PUBLIC_CHECK!=='1',timeout:720000},async()=>{
  const url=`https://flip-manager-ai.vercel.app${apk.path}`,etag=`"sha256-${apk.sha256}"`;
  let ready=false;
