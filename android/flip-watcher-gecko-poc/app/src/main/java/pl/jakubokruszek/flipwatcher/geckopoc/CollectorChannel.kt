@@ -166,11 +166,19 @@ class CollectorChannel(
     var reviewImageFilters:Map<String,Int> = emptyMap();private set
     var reviewImageDetails:Map<String,Int> = emptyMap();private set
     suspend fun reviewImages(row:DesktopRow,expectedUrl:String,view:org.mozilla.geckoview.GeckoView,images:DesktopThumbnails,consent:Boolean=false,group:String=PocPolicy.APPROVED_GROUP_ID,alive:()->Boolean):Boolean{
+        return readReviewImages(row,expectedUrl,consent,group,alive){nonce,live->DesktopViewportBridge(view,nonce,images,live)}
+    }
+    /** Same own-post reader and commit checks, using this worker's off-screen surface. */
+    internal suspend fun reviewBackgroundImages(row:DesktopRow,expectedUrl:String,view:WatcherViewport,images:DesktopThumbnails,group:String,alive:()->Boolean):Boolean =
+        readReviewImages(row,expectedUrl,true,group,alive){nonce,live->DesktopViewportBridge(view,nonce,images,live,background=true)}
+
+    private suspend fun readReviewImages(row:DesktopRow,expectedUrl:String,consent:Boolean,group:String,alive:()->Boolean,
+                                        makeBridge:(String,()->Boolean)->DesktopViewportBridge):Boolean {
         reviewImageOutcome="PROTOCOL";reviewImageFilters=emptyMap();reviewImageDetails=emptyMap()
         if(!consent||!alive()||!ReviewDataGate.matches(expectedUrl,group,row.postId,fixtureMode))return false
         val nonce=UUID.randomUUID().toString();val generation=connectionGeneration
         fun live()=alive()&&isConnected&&connectionGeneration==generation&&connectedUrl==expectedUrl
-        val bridge=DesktopViewportBridge(view,nonce,images,::live);viewportBridge=bridge
+        val bridge=makeBridge(nonce,::live);viewportBridge=bridge
         return try{
             val reply=request(nonce,JSONObject().put("type","reviewImages").put("nonce",nonce).put("consent",true).put("ocrConsent",true).put("groupId",group).put("postId",row.postId).put("expectedUrl",expectedUrl).put("fixture",fixtureMode),7_000)
             if(fixtureMode){val f=reply?.optJSONObject("fixtureFailure");reviewImageFixtureFailure=f?.let{"code=${it.optInt("code",0).coerceIn(0,4)},line=${it.optInt("line",0).coerceIn(0,1000)}"}}

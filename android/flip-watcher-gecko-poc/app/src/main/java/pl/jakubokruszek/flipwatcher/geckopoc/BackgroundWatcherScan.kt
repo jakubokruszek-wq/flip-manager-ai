@@ -38,6 +38,7 @@ class BackgroundWatcherScan(private val context:Context) {
     }
     private suspend fun runTarget(group:WatcherGroup,target:String,fixture:Boolean,alive:()->Boolean,progress:(String)->Unit={},forceSurfaceRefresh:Boolean=false,fixtureChannel:((CollectorChannel)->Unit)?=null):SavedResult=withContext(Dispatchers.Main){
         withTimeout(if(fixture)300_000 else 180_000){
+            val sourceDeadline=android.os.SystemClock.elapsedRealtime()+175_000L
             check(alive())
             val browser=GeckoSession()
             val observation=RenderDiagnostics.begin(context,"GROUP");RenderDiagnostics.attach(browser,observation)
@@ -114,12 +115,17 @@ class BackgroundWatcherScan(private val context:Context) {
                     now={android.os.SystemClock.elapsedRealtime()},progress=progress)
                 check(live()){load.reason?:"CANCELLED"}
                 channel.viewportBridge?.close()
+                // The feed result already exists. Only unresolved recognized sales get
+                // a bounded exact-permalink pass; detail failures cannot erase that result.
+                browser.setFocused(false);browser.setActive(false)
+                val detailStats=if(fixture)emptyMap()else BackgroundMissingPhotoScan(context).run(group.id,rows,images,sourceDeadline,::live,progress)
+                check(live()){load.reason?:"CANCELLED"}
                 val photos=BackgroundPhotoEncoding.encode(rows,images)
                 check(live()){load.reason?:"CANCELLED"}
                 val counts=channel.lastViewportCaptureCounts
                 val keys=listOf("groupCaptureAttempts","groupCaptureInactive","groupCaptureAspect","groupCaptureFrame","groupCaptureLate","groupCaptureError","groupCapturePending","groupCaptureCommitted")
                 SavedResult(System.currentTimeMillis(),rows,emptyList(),photos,checkNotNull(result.reply).postTexts,
-                    checkNotNull(result.reply).stats+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to checkNotNull(surface).renderedFrames,"groupSurfaceResets" to surfaceResets)+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
+                    checkNotNull(result.reply).stats+detailStats+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to checkNotNull(surface).renderedFrames,"groupSurfaceResets" to surfaceResets)+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
             }catch(e:Exception){throw RenderDiagnostics.failure(context,"GROUP",e,observation,surface,surfaceResets)}finally {
                 observer?.cancel()
                 runCatching{channel.close()};runCatching{surface?.close()};images.clear()
