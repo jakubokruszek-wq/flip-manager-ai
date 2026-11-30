@@ -155,7 +155,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Offline OCR and consent on API 36 (dedicated device)
-        if: github.ref != 'refs/heads/codex/android-schema-recovery-086' && github.ref != 'refs/heads/codex/android-reader-recovery-087' && github.ref != 'refs/heads/codex/android-frame-signal-114' && github.ref != 'refs/heads/codex/android-manual-start-116' && github.ref != 'refs/heads/codex/android-home-crash-117' && github.ref != 'refs/heads/codex/android-memory-118' && github.ref != 'refs/heads/codex/android-recovery-119' && github.ref != 'refs/heads/codex/android-profile-repair-120'
+        if: github.ref != 'refs/heads/codex/android-schema-recovery-086' && github.ref != 'refs/heads/codex/android-reader-recovery-087' && github.ref != 'refs/heads/codex/android-frame-signal-114' && github.ref != 'refs/heads/codex/android-manual-start-116' && github.ref != 'refs/heads/codex/android-home-crash-117' && github.ref != 'refs/heads/codex/android-memory-118' && github.ref != 'refs/heads/codex/android-recovery-119' && github.ref != 'refs/heads/codex/android-profile-repair-120' && github.ref != 'refs/heads/codex/android-photo-profile-121'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -194,10 +194,10 @@ jobs:
           retention-days: 14
 
       - name: Release the offline emulator disk before creating the fresh device
-        if: github.ref != 'refs/heads/codex/android-schema-recovery-086' && github.ref != 'refs/heads/codex/android-reader-recovery-087' && github.ref != 'refs/heads/codex/android-frame-signal-114' && github.ref != 'refs/heads/codex/android-manual-start-116' && github.ref != 'refs/heads/codex/android-home-crash-117' && github.ref != 'refs/heads/codex/android-memory-118' && github.ref != 'refs/heads/codex/android-recovery-119' && github.ref != 'refs/heads/codex/android-profile-repair-120'
+        if: github.ref != 'refs/heads/codex/android-schema-recovery-086' && github.ref != 'refs/heads/codex/android-reader-recovery-087' && github.ref != 'refs/heads/codex/android-frame-signal-114' && github.ref != 'refs/heads/codex/android-manual-start-116' && github.ref != 'refs/heads/codex/android-home-crash-117' && github.ref != 'refs/heads/codex/android-memory-118' && github.ref != 'refs/heads/codex/android-recovery-119' && github.ref != 'refs/heads/codex/android-profile-repair-120' && github.ref != 'refs/heads/codex/android-photo-profile-121'
         run: avdmanager delete avd --name gecko-ocr-offline
       - name: Build both versions for the in-place rollback compatibility test
-        if: github.ref == 'refs/heads/codex/android-frame-signal-114' || github.ref == 'refs/heads/codex/android-manual-start-116' || github.ref == 'refs/heads/codex/android-home-crash-117' || github.ref == 'refs/heads/codex/android-memory-118' || github.ref == 'refs/heads/codex/android-recovery-119' || github.ref == 'refs/heads/codex/android-profile-repair-120'
+        if: github.ref == 'refs/heads/codex/android-frame-signal-114' || github.ref == 'refs/heads/codex/android-manual-start-116' || github.ref == 'refs/heads/codex/android-home-crash-117' || github.ref == 'refs/heads/codex/android-memory-118' || github.ref == 'refs/heads/codex/android-recovery-119' || github.ref == 'refs/heads/codex/android-profile-repair-120' || github.ref == 'refs/heads/codex/android-photo-profile-121'
         run: |
           echo "ORG_GRADLE_PROJECT_GECKO_POC_VERSION_CODE=$((8000 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
           git fetch --depth=1 origin 01c082ef034d07727a3dbf15c998771240d33888
@@ -205,7 +205,7 @@ jobs:
           (cd ../watcher-upgrade-107/android/flip-watcher-gecko-poc && ./gradlew --no-daemon assembleDebug -PGECKO_POC_VERSION_CODE=8698)
           (cd android/flip-watcher-gecko-poc && ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest -PGECKO_POC_VERSION_CODE=$((8000 + ${{ github.run_number }})))
       - name: Complete worker, own-message and image-binding regressions on API 36
-        if: github.ref == 'refs/heads/codex/android-schema-recovery-086' || github.ref == 'refs/heads/codex/android-reader-recovery-087' || github.ref == 'refs/heads/codex/android-frame-signal-114' || github.ref == 'refs/heads/codex/android-manual-start-116' || github.ref == 'refs/heads/codex/android-home-crash-117' || github.ref == 'refs/heads/codex/android-memory-118' || github.ref == 'refs/heads/codex/android-recovery-119' || github.ref == 'refs/heads/codex/android-profile-repair-120'
+        if: github.ref == 'refs/heads/codex/android-schema-recovery-086' || github.ref == 'refs/heads/codex/android-reader-recovery-087' || github.ref == 'refs/heads/codex/android-frame-signal-114' || github.ref == 'refs/heads/codex/android-manual-start-116' || github.ref == 'refs/heads/codex/android-home-crash-117' || github.ref == 'refs/heads/codex/android-memory-118' || github.ref == 'refs/heads/codex/android-recovery-119' || github.ref == 'refs/heads/codex/android-profile-repair-120' || github.ref == 'refs/heads/codex/android-photo-profile-121'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -217,13 +217,13 @@ jobs:
           avd-name: gecko-schema-recovery
           force-avd-creation: true
           script: |
-            if [ '${{ github.ref }}' = 'refs/heads/codex/android-frame-signal-114' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-manual-start-116' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-home-crash-117' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-memory-118' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-recovery-119' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-profile-repair-120' ]; then sh scripts/rollback-upgrade.sh; fi
-            ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=pl.jakubokruszek.flipwatcher.geckopoc.ProfileWatcherInstrumentedTest || (adb logcat -d -s GeckoPocTest:I AndroidRuntime:E TestRunner:* > logcat-tests.txt; exit 1)
+            if [ '${{ github.ref }}' = 'refs/heads/codex/android-frame-signal-114' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-manual-start-116' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-home-crash-117' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-memory-118' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-recovery-119' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-profile-repair-120' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-photo-profile-121' ]; then sh scripts/rollback-upgrade.sh; fi
+            ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=pl.jakubokruszek.flipwatcher.geckopoc.ProfileWatcherInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.BackgroundMissingPhotoInstrumentedTest || (adb logcat -d -s GeckoPocTest:I AndroidRuntime:E TestRunner:* > logcat-tests.txt; exit 1)
             ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=pl.jakubokruszek.flipwatcher.geckopoc.CaptureTimingInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.ContinuationRecoveryInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.PortRecoveryInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.ScanMemoryDiagnosticsInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.BackgroundPhotoEncodingInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.ManualHandoffSafetyInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.ScanUserControlInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.WatcherAutomationInstrumentedTest#manualWindowGatePreservesRequestAndReceiptsButDoesNotBlockScheduledWork || (adb logcat -d -s GeckoPocTest:I AndroidRuntime:E TestRunner:* > logcat-tests.txt; exit 1)
             ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=pl.jakubokruszek.flipwatcher.geckopoc.AndroidSignalRenderComparisonInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.AndroidFrameSignalProbeInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.ForegroundRenderComparisonInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.RenderComparisonForegroundServiceInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.RenderComparisonRetentionInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.GeckoBackgroundLeaseInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.RenderComparisonInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.RenderDiagnosticsInstrumentedTest
             ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=pl.jakubokruszek.flipwatcher.geckopoc.WatcherAutomationInstrumentedTest#calendarIgnoresOldRevisionAndManualCycleRechecksWhileDegradedReadGetsExactlyOneRetry,pl.jakubokruszek.flipwatcher.geckopoc.WatcherScheduleInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.ScanStatusInstrumentedTest || (adb logcat -d -s GeckoPocTest:I AndroidRuntime:E TestRunner:* > logcat-tests.txt; exit 1)
       - name: Online Gecko flow and full regression on API 36 (fresh device)
-        if: github.ref != 'refs/heads/codex/android-schema-recovery-086' && github.ref != 'refs/heads/codex/android-reader-recovery-087' && github.ref != 'refs/heads/codex/android-frame-signal-114' && github.ref != 'refs/heads/codex/android-manual-start-116' && github.ref != 'refs/heads/codex/android-home-crash-117' && github.ref != 'refs/heads/codex/android-memory-118' && github.ref != 'refs/heads/codex/android-recovery-119' && github.ref != 'refs/heads/codex/android-profile-repair-120'
+        if: github.ref != 'refs/heads/codex/android-schema-recovery-086' && github.ref != 'refs/heads/codex/android-reader-recovery-087' && github.ref != 'refs/heads/codex/android-frame-signal-114' && github.ref != 'refs/heads/codex/android-manual-start-116' && github.ref != 'refs/heads/codex/android-home-crash-117' && github.ref != 'refs/heads/codex/android-memory-118' && github.ref != 'refs/heads/codex/android-recovery-119' && github.ref != 'refs/heads/codex/android-profile-repair-120' && github.ref != 'refs/heads/codex/android-photo-profile-121'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -689,3 +689,52 @@ jobs:
           fi
       - name: Verify static ZIP and the enclosed signed APK
         run: node android/flip-watcher-gecko-poc/scripts/verify-release-download.mjs tested-delivery/release-delivery.json
+
+  publish-tested-121:
+    name: Publish verified Watcher 0.5.121
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/android-photo-profile-121'
+    needs: [guard, build, instrumented, verified-apk]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: flip-watcher-gecko-poc-arm64-${{ github.run_number }}
+          path: verified
+      - name: Publish unchanged verified APK and root-file ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=jakubokruszek-wq/flip-manager-ai
+          test "$(gh api repos/$repo/git/ref/heads/codex/android-photo-profile-121 --jq .object.sha)" = '${{ github.sha }}'
+          python3 - <<'PY'
+          import pathlib, zipfile, hashlib, json
+          files=list(pathlib.Path('verified').rglob('app-arm64-v8a-debug.apk'))
+          assert len(files)==1
+          data=files[0].read_bytes()
+          with zipfile.ZipFile(files[0]) as archive:
+              assert json.loads(archive.read('assets/ext/flip_poc/manifest.json'))['version']=='0.5.121'
+              assert hashlib.sha256(archive.read('assets/ext/flip_poc/collector-core.js')).hexdigest()=='32c98525cfac6b580b93b4847140d4872ee4119b26981786322235df42e5b88b'
+          apk=pathlib.Path('flip-watcher-0.5.121-arm64.apk');apk.write_bytes(data)
+          output=apk.with_suffix('.zip');info=zipfile.ZipInfo(apk.name,date_time=(2026,11,30,0,0,0));info.compress_type=zipfile.ZIP_STORED;info.external_attr=0o100644<<16
+          with zipfile.ZipFile(output,'w') as z:z.writestr(info,data)
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pathlib.Path('SHA256SUMS').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in [apk,output]))
+          metadata={'version':'0.5.121','url':f'https://github.com/jakubokruszek-wq/flip-manager-ai/releases/download/gecko-poc-0.5.121/{output.name}','filename':output.name,'bytes':output.stat().st_size,'sha256':digest(output),'apkFilename':apk.name,'apkBytes':len(data),'apkSha256':digest(apk)}
+          pathlib.Path('release-delivery.json').write_text(json.dumps(metadata));print(json.dumps(metadata))
+          PY
+          cat > release-notes.md <<'NOTES'
+          Watcher 0.5.121: bounded own-post photo completion for recognized sale offers and profile identity from independently author-bound own posts when head metadata is absent.
+          Uses the unchanged APK from the successful build, JVM and API 36 regression/upgrade tests in this run. Tests use local synthetic fixtures; real Facebook results require the next phone scan.
+          Install as an update without uninstalling Watcher or clearing data. Session, queue and daily schedule remain intact.
+          NOTES
+          gh release create gecko-poc-0.5.121 flip-watcher-0.5.121-arm64.apk flip-watcher-0.5.121-arm64.zip SHA256SUMS release-delivery.json --repo "$repo" --target '${{ github.sha }}' --title 'Watcher 0.5.121 — zdjęcia ofert i potwierdzanie profili' --prerelease --notes-file release-notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-121-delivery-metadata
+          path: release-delivery.json
+          retention-days: 30
