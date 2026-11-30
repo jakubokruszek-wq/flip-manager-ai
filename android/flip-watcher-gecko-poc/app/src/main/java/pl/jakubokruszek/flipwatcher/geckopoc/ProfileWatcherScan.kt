@@ -102,7 +102,7 @@ class ProfileWatcherScan(private val context:Context){
                 val counters=checkNotNull(channel.viewportBridge).captureCounts
                 val keys=listOf("profileCaptureAttempts","profileCaptureInactive","profileCaptureAspect","profileCaptureFrame","profileCaptureLate","profileCaptureError","profileCapturePending","profileCaptureCommitted")
                 SavedResult(System.currentTimeMillis(),rows,emptyList(),photos,reply.postTexts,reply.stats+keys.mapIndexed{i,key->key to counters[i]}.toMap()+mapOf("profileRenderedFrames" to checkNotNull(surface).renderedFrames,"profileSurfaceResets" to surfaceResets))
-            }catch(e:Exception){throw RenderDiagnostics.failure(context,"PROFILE",e,observation,surface,surfaceResets)}finally{runCatching{channel.close()};runCatching{surface?.close()};images.clear();runCatching{browser.stop()};runCatching{browser.setActive(false)};runCatching{browser.close()}}
+            }catch(e:Exception){val observed=RenderDiagnostics.failure(context,"PROFILE",e,observation,surface,surfaceResets);if(e is ProfileReadFailure)throw ProfileReadFailure(checkNotNull(e.message),e.stats+((observed as? RenderObservationFailure)?.stats?:emptyMap())+mapOf("profileRenderedFrames" to (surface?.renderedFrames?:0),"profileSurfaceResets" to surfaceResets));throw observed}finally{runCatching{channel.close()};runCatching{surface?.close()};images.clear();runCatching{browser.stop()};runCatching{browser.setActive(false)};runCatching{browser.close()}}
         }
     }
 }

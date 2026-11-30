@@ -294,7 +294,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
                                 queue.log(lastIssue)
                                 WatcherScanSummary.source(context,slot,group,null,lastIssue)
                                 val hadAttempt=queue.attemptedSources(slot).contains(group.key)
-                                val evidence=WatcherCaptureReport.create(context,slot,run,group,null,lastIssue,android.os.SystemClock.elapsedRealtime()-groupClock,queue.transferCounts(),(e as? RenderObservationFailure)?.stats?:emptyMap())
+                                val evidence=WatcherCaptureReport.create(context,slot,run,group,null,lastIssue,android.os.SystemClock.elapsedRealtime()-groupClock,queue.transferCounts(),(e as? ProfileReadFailure)?.stats?:(e as? RenderObservationFailure)?.stats?:emptyMap())
                                 runCatching{queue.report(credentials.deviceId,slot,group.key,evidence)}
                                 if(SourceRetryPolicy.closeFailure(lastIssue,hadAttempt)){queue.completeScan(slot,group.key);if(requested!=null)queue.completeScan(windowKey,group.key)}
                                 updateCounts{it.copy(phase="PREPARING",reason=lastIssue)}

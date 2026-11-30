@@ -7,25 +7,43 @@ const forbidden='[role="comment"],[data-testid*="comment"]:not([data-testid="com
 const article='[role="article"],article',unit='[data-pagelet^="FeedUnit_"],[data-testid="post_container"]';
 function url(raw,fixture=false){try{const u=new URL(raw);return !u.username&&!u.password&&!u.hash&&(!u.port&&u.protocol==='https:'&&hosts.has(u.hostname)||fixture&&u.protocol==='http:'&&u.hostname==='127.0.0.1')?u:null;}catch{return null;}}
 function profilePath(u,id){return u.pathname.replace(/\/$/,'')==='/'+id||u.pathname==='/profile.php'&&u.searchParams.get('id')===id||u.pathname.split('/').filter(Boolean).length===3&&u.pathname.split('/')[1]==='people'&&u.pathname.replace(/\/$/,'').split('/')[3]===id;}
-function identity(w,id,fixture=false){
- if(!sourceId(id))return null;const current=url(w.location.href,fixture);if(!current)return null;
- if(fixture&&current.hostname!=='127.0.0.1')return null;
+function identity(w,id,fixture=false,diagnostics={}){
+ Object.assign(diagnostics,{profileIdCurrent:0,profileIdMetaMatch:0,profileIdMetaForeign:0,profileIdCanonical:0,profileIdReason:0});
+ const fail=reason=>{diagnostics.profileIdReason=reason;return null;};
+ if(!sourceId(id))return fail(1);const current=url(w.location.href,fixture);if(!current)return fail(2);
+ if(fixture&&current.hostname!=='127.0.0.1')return fail(2);
  const aliases=new Set([id]),proofs=new Set();let canonical=null;
  const explicit=u=>u.pathname==='/profile.php'?u.searchParams.get('id'):u.pathname.match(/^\/people\/[^/]+\/(\d{5,30})\/?$/)?.[1]||u.pathname.match(/^\/(\d{5,30})\/?$/)?.[1];
- const currentOwner=explicit(current);if(currentOwner&&currentOwner!==id)return null;
+ const vanity=u=>/^\/[A-Za-z0-9_.-]{1,100}\/?$/.test(u.pathname)&&!new Set(['login','checkpoint','captcha','recover','home','home.php','groups','marketplace','watch','search','settings','notifications','friends','story.php','permalink.php','profile.php','people','share']).has(u.pathname.replace(/^\/|\/$/g,''));
+ const currentOwner=explicit(current);diagnostics.profileIdCurrent=currentOwner?(currentOwner===id?1:2):0;if(currentOwner&&currentOwner!==id)return fail(3);
  for(const n of Array.from(w.document.head?.querySelectorAll('meta[property],link[rel="canonical"]')||[]).slice(0,120)){
-  const key=n.getAttribute('property')||n.getAttribute('rel'),value=n.getAttribute('content')||n.getAttribute('href')||'';
-  if(['al:android:url','al:ios:url'].includes(key)){const m=/^fb:\/\/(?:profile|page)\/(\d{5,30})\/?$/.exec(value);if(m)proofs.add(m[1]);}
+  const key=n.getAttribute('property')||n.getAttribute('rel'),value=n.getAttribute('content')||n.getAttribute('href')||'';if(!value.trim())continue;
+  if(['al:android:url','al:ios:url'].includes(key)){try{const u=new URL(value),m=/^\/(\d{5,30})\/?$/.exec(u.pathname);if(u.protocol==='fb:'&&['profile','page'].includes(u.hostname)&&!u.username&&!u.password&&!u.hash&&m){proofs.add(m[1]);if(u.searchParams.has('id')&&u.searchParams.get('id')!==m[1])proofs.add(u.searchParams.get('id'));}}catch{}}
   if(key==='fb:profile_id'&&/^\d{5,30}$/.test(value))proofs.add(value);
-  if(key==='canonical'||key==='og:url'){const u=url(value,fixture);if(u){const owner=explicit(u);if(owner)proofs.add(owner);if(profilePath(u,id))proofs.add(id);if(key==='canonical'||!canonical)canonical=u;}}
+  if(key==='canonical'||key==='og:url'){let resolved;try{resolved=new URL(value,current.href).href;}catch{}const u=resolved&&url(resolved,fixture);if(u){const owner=explicit(u);if(owner)proofs.add(owner);if(profilePath(u,id))proofs.add(id);if(key==='canonical'||!canonical)canonical=u;}}
  }
- if(/^\d+$/.test(id)){if(!proofs.has(id)||[...proofs].some(p=>p!==id))return null;}
- else if(!canonical||!profilePath(canonical,id))return null;
- if(!canonical||(!profilePath(canonical,id)&&!/^\/[A-Za-z0-9_.-]{1,100}\/?$/.test(canonical.pathname)))return null;
- const path=current.pathname.replace(/\/$/,'');if(!profilePath(current,id)&&!/^\/[A-Za-z0-9_.-]{1,100}$/.test(path))return null;
- if(/^\/[A-Za-z0-9_.-]{1,100}$/.test(path)&&path!=='/profile.php')aliases.add(path.slice(1));
- const canonicalAlias=canonical.pathname.match(/^\/([A-Za-z0-9_.-]{1,100})\/?$/)?.[1];if(canonicalAlias&&canonicalAlias!=='profile.php')aliases.add(canonicalAlias);
+ diagnostics.profileIdMetaMatch=Number(proofs.has(id));diagnostics.profileIdMetaForeign=[...proofs].filter(p=>p!==id).length;
+ if(/^\d+$/.test(id)){if(diagnostics.profileIdMetaForeign)return fail(5);if(!proofs.has(id))return fail(4);}
+ else if(!canonical||!profilePath(canonical,id))return fail(4);
+ // An exact app-link/profile-id proof already identifies the owner. A missing
+ // canonical tag must not discard it; use only the same allowed document URL.
+ if(!canonical&&proofs.has(id)&&(profilePath(current,id)||vanity(current)))canonical=current;
+ diagnostics.profileIdCanonical=canonical?(profilePath(canonical,id)?1:vanity(canonical)?2:3):0;
+ if(!canonical||(!profilePath(canonical,id)&&!vanity(canonical)))return fail(6);
+ if(!profilePath(current,id)&&!vanity(current))return fail(7);
+ if(vanity(current))aliases.add(current.pathname.replace(/^\/|\/$/g,''));
+ const canonicalAlias=canonical.pathname.match(/^\/([A-Za-z0-9_.-]{1,100})\/?$/)?.[1];if(canonicalAlias&&vanity(canonical))aliases.add(canonicalAlias);
  return {id,aliases,href:current.href};
+}
+async function waitIdentity(w,id,fixture=false){
+ const diagnostics={},href=w.location.href,origin=w.performance.timeOrigin,start=w.performance.now();let proof=identity(w,id,fixture,diagnostics);
+ for(let attempt=0;!proof&&attempt<25&&w.performance.now()-start<5000&&[4,6].includes(diagnostics.profileIdReason);attempt++){
+  await new Promise(resolve=>w.setTimeout(resolve,200));
+  if(w.location.href!==href||w.performance.timeOrigin!==origin){diagnostics.profileIdReason=8;break;}
+  proof=identity(w,id,fixture,diagnostics);
+ }
+ diagnostics.profileIdWaitMs=Math.max(0,Math.min(5000,Math.round(w.performance.now()-start)));
+ return {proof,diagnostics};
 }
 function link(raw,proof){const u=url(raw);if(!u||u.searchParams.has('comment_id')||u.searchParams.has('reply_comment_id'))return null;
  const m=/^\/([^/]+)\/posts\/([^/]+)\/?$/.exec(u.pathname);
@@ -99,7 +117,7 @@ async function run(w,m,fields,preview,send){
  const stats=preview.zero(),rows=new Map(),texts=new Map(),captured=new Set(),structured=new Map(),scripts=new WeakMap();let textBytes=0;
  const stop=reason=>({sourceId:m.sourceId,status:'STOP',reason,rows:[],postTexts:[],stats});
  if(m.consent!==true||!sourceId(m.sourceId)||!/^[-a-f0-9]{36}$/.test(m.nonce||''))return stop('PROFILE_CONTEXT_REJECTED');
- const proof=identity(w,m.sourceId,m.fixture===true),origin=w.performance.timeOrigin;if(!proof)return stop('PROFILE_IDENTITY_NOT_CONFIRMED');
+ const origin=w.performance.timeOrigin,{proof,diagnostics}=await waitIdentity(w,m.sourceId,m.fixture===true);if(!proof){Object.assign(stats,diagnostics);return stop('PROFILE_IDENTITY_NOT_CONFIRMED');}
  const live=()=>w.performance.timeOrigin===origin&&w.location.href===proof.href&&identity(w,m.sourceId,m.fixture===true)!==null;
  const request=value=>send({type:'desktopViewportRequest',nonce:m.nonce,...value});
  const initial=await request({action:'probe'});if(!live()||initial?.accepted!==true)return stop('PROFILE_VIEWPORT_NOT_READY');
@@ -186,5 +204,5 @@ function ocr(m,fields,preview){
  const stats=preview.zero();stats.verified=1;stats.candidates=1;
  return {type:'profileOcrFieldsResult',status:'OK',reason:'DONE',rows:[out],stats};
 }
-const api={structuredRecords,structuredText,identity,link,onePost,cards,row,run,postId,ocr,capturePhoto,viewport};if(typeof module!=='undefined')module.exports=api;root.FlipProfileReader=api;
+const api={structuredRecords,structuredText,identity,waitIdentity,link,onePost,cards,row,run,postId,ocr,capturePhoto,viewport};if(typeof module!=='undefined')module.exports=api;root.FlipProfileReader=api;
 })(globalThis);

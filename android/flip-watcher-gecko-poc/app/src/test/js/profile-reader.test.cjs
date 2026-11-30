@@ -13,6 +13,21 @@ test('numeric profile ownership must be proved independently before accepting va
  assert.equal(reader.identity(page(owner,'https://www.facebook.com/profile.php?id=100008036582269'),owner),null);
  assert.equal(reader.identity(page(owner,'https://www.facebook.com/groups/123456/'),owner),null);
 });
+test('exact profile metadata works without canonical; the requested URL alone never proves ownership',()=>{
+ const w=page();w.document.head.querySelectorAll=()=>[{getAttribute:k=>({property:'al:android:url',content:'fb://profile/'+owner+'?ref=app_link'}[k]||null)}];
+ const proof=reader.identity(w,owner);assert.ok(proof);assert.equal(reader.link(`https://www.facebook.com/${owner}/posts/${post}/`,proof),post);
+ const vanity=page();vanity.location.href='https://www.facebook.com/dawid.test/';vanity.document.head=w.document.head;assert.ok(reader.identity(vanity,owner));
+ assert.equal(reader.identity({...w,document:{head:{querySelectorAll:()=>[]}}},owner),null);
+ assert.equal(reader.identity({...w,location:{href:'https://www.facebook.com/login/'}},owner),null);
+ assert.equal(reader.identity({...w,document:{head:{querySelectorAll:()=>[{getAttribute:k=>({rel:'canonical',href:''}[k]||null)}]}}},owner),null);
+ const relative=page();relative.document.head.querySelectorAll=()=>[{getAttribute:k=>({rel:'canonical',href:'/profile.php?id='+owner}[k]||null)}];assert.ok(reader.identity(relative,owner));
+});
+test('late metadata is awaited on the same document only, with bounded numeric failure diagnostics',async()=>{
+ const w=page();let clock=0,loaded=false,calls=0;const nodes=w.document.head.querySelectorAll();w.document.head.querySelectorAll=()=>loaded?nodes:[];w.performance={timeOrigin:1,now:()=>clock};w.setTimeout=fn=>{calls++;clock+=200;if(calls===3)loaded=true;fn();};
+ const recovered=await reader.waitIdentity(w,owner);assert.ok(recovered.proof);assert.equal(recovered.diagnostics.profileIdWaitMs,600);
+ loaded=false;calls=0;clock=0;w.setTimeout=fn=>{calls++;clock+=200;fn();};const missing=await reader.waitIdentity(w,owner);assert.equal(missing.proof,null);assert.equal(calls,25);assert.equal(missing.diagnostics.profileIdReason,4);assert.equal(missing.diagnostics.profileIdWaitMs,5000);assert(Object.values(missing.diagnostics).every(Number.isInteger));
+ clock=0;w.setTimeout=fn=>{clock+=200;w.performance.timeOrigin++;fn();};assert.equal((await reader.waitIdentity(w,owner)).diagnostics.profileIdReason,8);
+});
 test('foreign profiles, group posts and comment URLs never become own posts',()=>{
  const proof=reader.identity(page(),owner);
  for(const url of ['https://www.facebook.com/foreign/posts/'+post+'/', 'https://www.facebook.com/groups/'+owner+'/posts/123456/', 'https://www.facebook.com/dawid.test/posts/'+post+'/?comment_id=42'])assert.equal(reader.link(url,proof),null);

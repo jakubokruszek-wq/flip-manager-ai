@@ -321,7 +321,7 @@ class CollectorChannel(
         check(generation==connectionGeneration&&connectedUrl==expected){"PROFILE_CONTEXT_REJECTED"}
         require(reply.keys().asSequence().toSet()==setOf("type","nonce","sourceId","status","reason","rows","stats","postTexts"))
         require(reply.getString("sourceId")==source.id&&reply.getString("nonce")==nonce)
-        if(reply.optString("status")!="OK"||reply.optString("reason")!="DONE")error(reply.optString("reason").takeIf{it.matches(Regex("[A-Z_]{1,60}"))}?:"PROFILE_READ_ERROR")
+        if(reply.optString("status")!="OK"||reply.optString("reason")!="DONE")throw ProfileReadFailure.fromReply(reply.optString("reason").takeIf{it.matches(Regex("[A-Z_]{1,60}"))}?:"PROFILE_READ_ERROR",reply)
         reply.remove("sourceId");reply.put("type","desktopPreviewResult")
         return DesktopProtocol.parse(reply,nonce,source.id,true,true)
     }

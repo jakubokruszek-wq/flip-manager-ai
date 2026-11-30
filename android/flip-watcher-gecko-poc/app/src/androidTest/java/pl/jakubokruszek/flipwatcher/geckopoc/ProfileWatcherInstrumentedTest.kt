@@ -12,7 +12,7 @@ class ProfileWatcherInstrumentedTest {
     private val device="12345678-1234-1234-1234-123456789012"
     @Test fun actualProfileRendererCapturesOwnTextGraphicAndOcrPhotoAndFreezesTypedOutbox()=runBlocking {
         val source=WatcherGroup("61563667387467","Dawid Trojanowski","PROFILE")
-        val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-offers")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}}.getOrNull()}
+        val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-offers")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}.replace("<link rel=\"canonical\" href=\"https://www.facebook.com/profile.php?id=61563667387467\">", "")}.getOrNull()}
         context.deleteDatabase("watcher-outbox-v1.db")
         try {
             val saved=ProfileWatcherScan(context).runFixture(source,"http://127.0.0.1:${server.port}/profile.php?id=${source.id}"){true}
@@ -44,6 +44,20 @@ class ProfileWatcherInstrumentedTest {
             assertEquals("SELL_PROPERTY",row.intent);assertEquals(368000.0,row.price)
             assertTrue(saved.photos.any{it.postId==id&&it.jpeg.isNotEmpty()})
             assertTrue(saved.rows.none{it.postId=="999999999999"})
+        }finally{server.close()}
+    }
+
+    @Test fun conflictingProfileIdentityProducesNumericEvidenceAndNoBusinessRows()=runBlocking {
+        val source=WatcherGroup("61563667387467","Dawid Trojanowski","PROFILE")
+        val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-offers")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}.replace("fb://profile/61563667387467","fb://profile/100008036582269")}.getOrNull()}
+        try {
+            val failure=try {ProfileWatcherScan(context).runFixture(source,"http://127.0.0.1:${server.port}/profile.php?id=${source.id}"){true};error("Expected identity rejection")}catch(e:ProfileReadFailure){e}
+            assertEquals("PROFILE_IDENTITY_NOT_CONFIRMED",failure.message)
+            assertEquals(1,failure.stats["profileIdCurrent"])
+            assertEquals(1,failure.stats["profileIdMetaForeign"])
+            assertEquals(5,failure.stats["profileIdReason"])
+            assertTrue((failure.stats["profileRenderedFrames"]?:0)>0)
+            assertFalse(failure.stats.toString().contains("fb://"))
         }finally{server.close()}
     }
 
