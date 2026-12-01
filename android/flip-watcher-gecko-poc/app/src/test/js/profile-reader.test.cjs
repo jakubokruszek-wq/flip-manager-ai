@@ -200,3 +200,14 @@ test('numeric root identity and numeric permalink must match, without lifting a 
  assert.equal(reader.identity(postPage({ft:null,href:own.url,scripts:[foreign]}).w,owner),null);
  const counters={profileIdJsonParsed:0,profileIdStructuredPosts:0};assert.deepEqual(reader.initialEvidence(JSON.stringify(foreign),owner,owner,counters),[]);
 });
+
+test('cover-only profile warms lazy root cards before identity, bounded to same document and two viewport nudges',async()=>{
+ const value=postPage(),w=value.w,original=w.document.querySelectorAll;let hydrated=false,clock=0,steps=[];
+ w.innerHeight=1000;w.performance={timeOrigin:1,now:()=>clock};w.setTimeout=fn=>{clock+=200;fn();};w.document.querySelectorAll=selector=>selector==='[role="article"],article'&&!hydrated?[]:original(selector);
+ w.scrollBy=step=>{steps.push(step.top);hydrated=true;};
+ const result=await reader.waitIdentity(w,owner);assert.ok(result.proof);assert.equal(result.diagnostics.profileIdWarmupSteps,1);assert.deepEqual(steps,[500]);
+ hydrated=false;clock=0;steps=[];w.scrollBy=step=>steps.push(step.top);
+ const empty=await reader.waitIdentity(w,owner);assert.equal(empty.proof,null);assert.equal(empty.diagnostics.profileIdWarmupSteps,2);assert.equal(steps.reduce((n,x)=>n+x,0),1000);assert(empty.diagnostics.profileIdWaitMs<=5000);
+ clock=0;steps=[];w.scrollBy=()=>{w.location.href='https://www.facebook.com/foreign/';hydrated=true;};
+ const changed=await reader.waitIdentity(w,owner);assert.equal(changed.proof,null);assert.equal(changed.diagnostics.profileIdReason,8);
+});

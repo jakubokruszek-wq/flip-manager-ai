@@ -7,7 +7,7 @@ internal class ProfileReadFailure(code:String,val stats:Map<String,Int>):Illegal
     companion object {
         private val keys=setOf("profileIdCurrent","profileIdMetaMatch","profileIdMetaForeign","profileIdCanonical","profileIdReason","profileIdWaitMs",
             "profileIdCards","profileIdLinks","profileIdAuthorProofs","profileIdScripts","profileIdJsonParsed",
-            "profileIdStructuredPosts","profileIdConflicts","profileIdOversize","profileIdDomAuthors","profileIdDialogs","profileIdPasswords","profileIdLoginForms")
+            "profileIdStructuredPosts","profileIdConflicts","profileIdOversize","profileIdDomAuthors","profileIdDialogs","profileIdPasswords","profileIdLoginForms","profileIdWarmupSteps")
         fun fromReply(code:String,reply:JSONObject):ProfileReadFailure {
             require(code.matches(Regex("[A-Z_]{1,60}")))
             require(reply.getJSONArray("rows").length()==0&&reply.getJSONArray("postTexts").length()==0)

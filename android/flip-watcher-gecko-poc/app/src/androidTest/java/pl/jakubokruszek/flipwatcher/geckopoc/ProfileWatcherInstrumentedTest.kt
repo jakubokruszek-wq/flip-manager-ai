@@ -33,9 +33,9 @@ class ProfileWatcherInstrumentedTest {
             }
         }finally{server.close();context.deleteDatabase("watcher-outbox-v1.db")}
     }
-    @Test fun missingHeadVanityProfileRequiresNewFramesAndKeepsActualOwnPhotos()=runBlocking {
+    @Test fun lazyModernVanityProfileWarmsFeedAndKeepsActualOwnPhotos()=runBlocking {
         val source=WatcherGroup("61563667387467","Dawid Trojanowski","PROFILE")
-        val server=LoopbackFixtureServer(pages=mapOf("/dawid.test/" to "desktop-profile-offers")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}.replace("<link rel=\"canonical\" href=\"https://www.facebook.com/profile.php?id=61563667387467\">", "").replace("<meta property=\"al:android:url\" content=\"fb://profile/61563667387467\">", "").replace("facebook.com/61563667387467/posts/", "facebook.com/dawid.test/posts/")}.getOrNull()}
+        val server=LoopbackFixtureServer(pages=mapOf("/dawid.test/" to "desktop-profile-modern-lazy")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}.replace("<link rel=\"canonical\" href=\"https://www.facebook.com/profile.php?id=61563667387467\">", "").replace("<meta property=\"al:android:url\" content=\"fb://profile/61563667387467\">", "").replace("facebook.com/61563667387467/posts/", "facebook.com/dawid.test/posts/")}.getOrNull()}
         try{
             val saved=ProfileWatcherScan(context).runFixture(source,"http://127.0.0.1:${server.port}/dawid.test/",forceSurfaceRefresh=true){true}
             assertEquals(1,saved.captureStats["profileSurfaceResets"])

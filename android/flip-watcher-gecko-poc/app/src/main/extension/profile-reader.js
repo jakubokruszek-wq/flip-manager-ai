@@ -48,7 +48,7 @@ function identity(w,id,fixture=false,diagnostics={},bound=null,cache=null){
  return {id,aliases,href:current.href,postBound:bound?.postBound===true};
 }
 async function waitIdentity(w,id,fixture=false){
- const diagnostics={},cache=new WeakMap(),href=w.location.href,origin=w.performance.timeOrigin,start=w.performance.now();let proof=identity(w,id,fixture,diagnostics,null,cache);
+ const diagnostics={},cache=new WeakMap(),href=w.location.href,origin=w.performance.timeOrigin,start=w.performance.now();let warmups=0;let proof=identity(w,id,fixture,diagnostics,null,cache);
  const blocked=()=>{
   const select=selector=>typeof w.document.querySelectorAll==='function'?Array.from(w.document.querySelectorAll(selector)).slice(0,100):[];
   const visible=n=>{const r=n.getBoundingClientRect?.();return r&&r.width>0&&r.height>0;};
@@ -62,9 +62,16 @@ async function waitIdentity(w,id,fixture=false){
  for(let attempt=0;!blocked()&&!proof&&attempt<25&&w.performance.now()-start<5000&&[4,6].includes(diagnostics.profileIdReason);attempt++){
   await new Promise(resolve=>w.setTimeout(resolve,200));
   if(w.location.href!==href||w.performance.timeOrigin!==origin){diagnostics.profileIdReason=8;break;}
+  // A cover/header can prevent lazy profile feed creation. Only nudge this
+  // unchanged candidate document; no business rows or pixels are granted yet.
+  if([2,7].includes(attempt)&&warmups<2&&diagnostics.profileIdReason===4&&diagnostics.profileIdCards===0&&!blocked()&&typeof w.scrollBy==='function'){
+   const step=Math.max(0,Math.min(900,(Number(w.innerHeight)||0)*.5));
+   if(step>0){w.scrollBy({left:0,top:step,behavior:'instant'});warmups++;}
+   if(w.location.href!==href||w.performance.timeOrigin!==origin){diagnostics.profileIdReason=8;break;}
+  }
   proof=identity(w,id,fixture,diagnostics,null,cache);
  }
- diagnostics.profileIdWaitMs=Math.max(0,Math.min(5000,Math.round(w.performance.now()-start)));
+ diagnostics.profileIdWarmupSteps=warmups;diagnostics.profileIdWaitMs=Math.max(0,Math.min(5000,Math.round(w.performance.now()-start)));
  return {proof,diagnostics};
 }
 function link(raw,proof){const u=url(raw);if(!u||u.searchParams.has('comment_id')||u.searchParams.has('reply_comment_id'))return null;
@@ -83,7 +90,7 @@ function rootCards(w){
  return [...units.filter(n=>!n.parentElement?.closest(unit)),...articles.filter(n=>!n.parentElement?.closest(article+','+unit))].filter(n=>n.isConnected!==false&&!n.closest(forbidden));
 }
 function cards(w,proof){return rootCards(w).map(card=>({card,id:onePost(card,proof)})).filter(p=>p.id);}
-const identityCounterKeys=['profileIdCards','profileIdLinks','profileIdAuthorProofs','profileIdScripts','profileIdJsonParsed','profileIdStructuredPosts','profileIdConflicts','profileIdOversize','profileIdDomAuthors','profileIdDialogs','profileIdPasswords','profileIdLoginForms'];
+const identityCounterKeys=['profileIdCards','profileIdLinks','profileIdAuthorProofs','profileIdScripts','profileIdJsonParsed','profileIdStructuredPosts','profileIdConflicts','profileIdOversize','profileIdDomAuthors','profileIdDialogs','profileIdPasswords','profileIdLoginForms','profileIdWarmupSteps'];
 const digits=v=>{if(Number.isSafeInteger(v)&&v>0)v=String(v);return typeof v==='string'&&/^\d{5,30}$/.test(v)?v:null;};
 const unsafeStoryKey=/(?:shared|quoted|crosspost|reshare|original_story|attached_story|comment|feedback|attachment|media|caption|avatar|viewer|recipient|sponsor)/i;
 const isShared=n=>Object.entries(n).some(([key,value])=>
