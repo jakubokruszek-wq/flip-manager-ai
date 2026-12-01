@@ -7,7 +7,7 @@ const forbidden='[role="comment"],[data-testid*="comment"]:not([data-testid="com
 const article='[role="article"],article',unit='[data-pagelet^="FeedUnit_"],[data-testid="post_container"]';
 function url(raw,fixture=false){try{const u=new URL(raw);return !u.username&&!u.password&&!u.hash&&(!u.port&&u.protocol==='https:'&&hosts.has(u.hostname)||fixture&&u.protocol==='http:'&&u.hostname==='127.0.0.1')?u:null;}catch{return null;}}
 function profilePath(u,id){return u.pathname.replace(/\/$/,'')==='/'+id||u.pathname==='/profile.php'&&u.searchParams.get('id')===id||u.pathname.split('/').filter(Boolean).length===3&&u.pathname.split('/')[1]==='people'&&u.pathname.replace(/\/$/,'').split('/')[3]===id;}
-function identity(w,id,fixture=false,diagnostics={},bound=null){
+function identity(w,id,fixture=false,diagnostics={},bound=null,cache=null){
  Object.assign(diagnostics,{profileIdCurrent:0,profileIdMetaMatch:0,profileIdMetaForeign:0,profileIdCanonical:0,profileIdReason:0});
  const fail=reason=>{diagnostics.profileIdReason=reason;return null;};
  if(!sourceId(id))return fail(1);const current=url(w.location.href,fixture);if(!current)return fail(2);
@@ -26,7 +26,7 @@ function identity(w,id,fixture=false,diagnostics={},bound=null){
  if(/^\d+$/.test(id)){
   if(diagnostics.profileIdMetaForeign)return fail(5);
   if(!proofs.has(id)){
-   const postProof=bound?.postBound===true&&bound.id===id&&bound.href===current.href?bound:postIdentity(w,id,current,vanity(current));
+   const postProof=bound?.postBound===true&&bound.id===id&&bound.href===current.href?bound:postIdentity(w,id,current,vanity(current),diagnostics,cache);
    if(!postProof)return fail(4);
    if(canonical&&!profilePath(canonical,id)&&canonical.pathname.replace(/\/$/,'')!==current.pathname.replace(/\/$/,''))return fail(6);
    // The root author/post pair is an independent owner proof. Bind it only to
@@ -48,11 +48,21 @@ function identity(w,id,fixture=false,diagnostics={},bound=null){
  return {id,aliases,href:current.href,postBound:bound?.postBound===true};
 }
 async function waitIdentity(w,id,fixture=false){
- const diagnostics={},href=w.location.href,origin=w.performance.timeOrigin,start=w.performance.now();let proof=identity(w,id,fixture,diagnostics);
- for(let attempt=0;!proof&&attempt<25&&w.performance.now()-start<5000&&[4,6].includes(diagnostics.profileIdReason);attempt++){
+ const diagnostics={},cache=new WeakMap(),href=w.location.href,origin=w.performance.timeOrigin,start=w.performance.now();let proof=identity(w,id,fixture,diagnostics,null,cache);
+ const blocked=()=>{
+  const select=selector=>typeof w.document.querySelectorAll==='function'?Array.from(w.document.querySelectorAll(selector)).slice(0,100):[];
+  const visible=n=>{const r=n.getBoundingClientRect?.();return r&&r.width>0&&r.height>0;};
+  diagnostics.profileIdDialogs=select('[role="dialog"],[role="alertdialog"]').filter(visible).length;
+  diagnostics.profileIdPasswords=select('input[type="password"]').filter(visible).length;
+  diagnostics.profileIdLoginForms=select('form[action]').filter(n=>/\/(?:login|checkpoint)(?:[/.?]|$)/i.test(n.getAttribute('action')||'')&&visible(n)&&n.querySelector?.('input[name="email"],input[name="pass"],input[type="password"]')).length;
+  if(diagnostics.profileIdPasswords||diagnostics.profileIdLoginForms){diagnostics.profileIdReason=9;proof=null;return true;}
+  if(diagnostics.profileIdDialogs){diagnostics.profileIdReason=10;proof=null;return true;}
+  return false;
+ };
+ for(let attempt=0;!blocked()&&!proof&&attempt<25&&w.performance.now()-start<5000&&[4,6].includes(diagnostics.profileIdReason);attempt++){
   await new Promise(resolve=>w.setTimeout(resolve,200));
   if(w.location.href!==href||w.performance.timeOrigin!==origin){diagnostics.profileIdReason=8;break;}
-  proof=identity(w,id,fixture,diagnostics);
+  proof=identity(w,id,fixture,diagnostics,null,cache);
  }
  diagnostics.profileIdWaitMs=Math.max(0,Math.min(5000,Math.round(w.performance.now()-start)));
  return {proof,diagnostics};
@@ -69,54 +79,135 @@ function onePost(card,proof){const nodes=card.querySelectorAll('a[href]');if(nod
  return ids.length&&new Set(ids).size===1?ids[0]:null;
 }
 function rootCards(w){
- const units=Array.from(w.document.querySelectorAll(unit));const articles=Array.from(w.document.querySelectorAll(article));if(units.length>100||articles.length>100)return [];
+ const units=Array.from(w.document.querySelectorAll(unit)).slice(0,100),articles=Array.from(w.document.querySelectorAll(article)).slice(0,100);
  return [...units.filter(n=>!n.parentElement?.closest(unit)),...articles.filter(n=>!n.parentElement?.closest(article+','+unit))].filter(n=>n.isConnected!==false&&!n.closest(forbidden));
 }
 function cards(w,proof){return rootCards(w).map(card=>({card,id:onePost(card,proof)})).filter(p=>p.id);}
-// Only root-post evidence can replace absent profile-head metadata. A matching
-// URL, comment author, quoted/shared story or arbitrary JSON actor is not proof.
-function postIdentity(w,id,current,isVanity){
+const identityCounterKeys=['profileIdCards','profileIdLinks','profileIdAuthorProofs','profileIdScripts','profileIdJsonParsed','profileIdStructuredPosts','profileIdConflicts','profileIdOversize','profileIdDomAuthors','profileIdDialogs','profileIdPasswords','profileIdLoginForms'];
+const digits=v=>{if(Number.isSafeInteger(v)&&v>0)v=String(v);return typeof v==='string'&&/^\d{5,30}$/.test(v)?v:null;};
+const unsafeStoryKey=/(?:shared|quoted|crosspost|reshare|original_story|attached_story|comment|feedback|attachment|media|caption|avatar|viewer|recipient|sponsor)/i;
+const isShared=n=>Object.keys(n).some(k=>/(?:shared|quoted|crosspost|reshare|original_story|attached_story|^is_share$)/i.test(k)&&n[k]!=null&&n[k]!==false);
+function postLink(raw){
+ const u=url(raw);if(!u||u.searchParams.has('comment_id')||u.searchParams.has('reply_comment_id'))return null;
+ const m=/^\/([A-Za-z0-9_.-]{1,100})\/posts\/([^/]+)\/?$/.exec(u.pathname);
+ if(m&&postId(m[2]))return {owner:m[1],post:m[2]};
+ const people=/^\/people\/[^/]+\/(\d{5,30})\/posts\/([^/]+)\/?$/.exec(u.pathname);if(people&&postId(people[2]))return {owner:people[1],post:people[2]};
+ if(['/story.php','/permalink.php'].includes(u.pathname)&&digits(u.searchParams.get('id'))&&postId(u.searchParams.get('story_fbid')))return {owner:u.searchParams.get('id'),post:u.searchParams.get('story_fbid')};
+ return null;
+}
+function actorAlias(raw,id){
+ const u=url(raw);if(!u)return null;
+ if(profilePath(u,id))return id;
+ const name=u.pathname.match(/^\/([A-Za-z0-9_.-]{1,100})\/?$/)?.[1];
+ return name&&!digits(name)&&!new Set(['login','checkpoint','groups','marketplace','watch','search','profile.php','home.php','people','share']).has(name)?name:null;
+}
+// Comet separates the root author's context_layout.story from content.story.
+// Read only that root's sections; never recurse into another Story or quoted data.
+function storyParts(n){
+ const numeric=['post_id','postId','story_fbid','story_id','storyId'].map(k=>digits(n[k])).filter(Boolean);
+ if(/^(Story|Post)$/.test(n.__typename||'')&&digits(n.id))numeric.push(digits(n.id));
+ if(new Set(numeric).size>1||isShared(n))return null;
+ const rootId=numeric[0]||null,actors=[],links=[],texts=[];let visited=0;
+ function parts(v,depth,path){
+  if(!v||typeof v!=='object'||depth>10||++visited>1000)return;
+  if(Array.isArray(v)){for(const child of v.slice(0,30))parts(child,depth+1,path);return;}
+  if(isShared(v))return;
+  if(v!==n){
+   const ids=['post_id','postId','story_fbid','story_id','storyId'].map(k=>digits(v[k])).filter(Boolean);
+   if(/^(Story|Post)$/.test(v.__typename||'')&&digits(v.id))ids.push(digits(v.id));
+   if(ids.some(id=>id!==rootId))return;
+   if(/^(Story|Post)$/.test(v.__typename||'')&&!ids.length&&!/^(?:comet_sections\.)?(?:content|context_layout|title|header)\.story$/.test(path))return;
+  }
+  for(const key of ['author','actor'])if(v[key]&&typeof v[key]==='object')actors.push(v[key]);
+  if(Array.isArray(v.actors)){if(v.actors.length!==1)actors.push({id:'MULTIPLE'});else actors.push(v.actors[0]);}
+  for(const key of ['url','permalink','permalink_url','story_permalink'])if(typeof v[key]==='string'&&postLink(v[key]))links.push(v[key]);
+  // Root message or the root's content section; author labels are not messages.
+  if(v===n||/(?:^|\.)content(?:\.|$)/.test(path))for(const key of ['message','text','body']){
+   const value=v[key],text=typeof value==='string'?value:typeof value?.text==='string'?value.text:null;
+   if(text?.trim()&&text.length<=20000)texts.push(text.trim());
+  }
+  for(const [key,child]of Object.entries(v).slice(0,100)){
+   if((key!=='commentable_feed_story'&&unsafeStoryKey.test(key))||/^(?:actors?|author|owner|profile|message|text|body)$/.test(key))continue;
+   // Only the layout/content branches belonging to this Story are eligible.
+   if(v===n&&!['comet_sections','story','content','context_layout','title','header'].includes(key))continue;
+   parts(child,depth+1,path?path+'.'+key:key);
+  }
+ }
+ parts(n,0,'');
+ const posts=links.map(postLink);
+ if(!actors.length||!posts.length||!posts.every(p=>p.post===posts[0].post)||!rootId&&!/^(Story|Post)$/.test(n.__typename||''))return null;
+ return {numeric:rootId||posts[0].post,post:posts[0].post,actors,links:posts,text:[...new Set(texts)].length===1?texts[0]:''};
+}
+function initialEvidence(body,id,currentAlias,diagnostics){
+ const records=[],roots=[];const clean=body.replace(/^for\s*\(\s*;\s*;\s*\)\s*;\s*/,'').trim();
+ try{roots.push(JSON.parse(clean));}catch{for(const line of clean.split('\n').slice(0,256)){if(roots.length>=32)break;try{roots.push(JSON.parse(line));}catch{}}}
+ diagnostics.profileIdJsonParsed+=roots.length;
+ let visited=0;
+ function walk(n,depth){
+  if(!n||typeof n!=='object'||depth>36||++visited>10000||records.length>=100)return;
+  if(Array.isArray(n)){for(const child of n.slice(0,200))walk(child,depth+1);return;}
+  if(isShared(n))return;
+  const type=/^(Story|Post)$/.test(n.__typename||'')||['post_id','postId','story_fbid','story_id','storyId'].some(k=>digits(n[k]));
+  if(type){const part=storyParts(n);if(part){diagnostics.profileIdStructuredPosts++;records.push(part);}}
+  for(const [key,child]of Object.entries(n).slice(0,120))if(!(key!=='commentable_feed_story'&&unsafeStoryKey.test(key))&&!/(?:actor|author|owner|profile)/i.test(key))walk(child,depth+1);
+ }
+ for(const root of roots)walk(root,0);
+ return records;
+}
+// Only root-post evidence can replace absent profile-head metadata. All counters
+// are bounded numbers; document text, URLs and account IDs never enter reports.
+function postIdentity(w,id,current,isVanity,diagnostics={},cache=null){
+ for(const key of identityCounterKeys)diagnostics[key]=0;
  if(typeof w.document.querySelectorAll!=='function')return null;
  const alias=isVanity?current.pathname.replace(/^\/|\/$/g,''):id;
  const proof={id,aliases:new Set([id,alias])},records=new Map(),conflicts=new Set();
- let bytes=0,visited=0;
- const digits=v=>{if(Number.isSafeInteger(v)&&v>0)v=String(v);return typeof v==='string'&&/^\d{5,30}$/.test(v)?v:null;};
- const shared=n=>Object.keys(n).some(k=>/(?:shared|quoted|crosspost|reshare|original_story|attached_story|^is_share$)/i.test(k)&&n[k]!=null&&n[k]!==false);
- function walk(n,depth){
-  if(!n||typeof n!=='object'||depth>20||++visited>5000||records.size>=100)return;
-  if(Array.isArray(n)){for(const v of n.slice(0,100))walk(v,depth+1);return;}
-  if(shared(n))return;
-  const ids=['post_id','postId','story_fbid','story_id','storyId'].map(k=>digits(n[k])).filter(Boolean);
-  if(/^(Story|Post)$/.test(n.__typename||'')&&digits(n.id))ids.push(n.id);
-  const authors=[n.author?.id,...(Array.isArray(n.actors)&&n.actors.length===1?[n.actors[0]?.id]:[])].filter(v=>v!==undefined);
-  const urls=['url','permalink','permalink_url'].filter(k=>typeof n[k]==='string').map(k=>n[k]);
-  const posts=urls.map(u=>link(u,proof));
-  if(ids.length&&new Set(ids).size===1&&authors.length&&posts.length&&posts.every(p=>p&&p===posts[0])){
-   if(authors.every(a=>digits(a)===id))records.set(posts[0],ids[0]);
-   else conflicts.add(posts[0]);
+ let bytes=0;
+ for(const node of Array.from(w.document.querySelectorAll('script:not([src])')).slice(0,240)){
+  const text=node.textContent||'';if(!text.trim())continue;diagnostics.profileIdScripts++;
+  if(text.length>2097152||bytes+text.length>4194304){diagnostics.profileIdOversize++;continue;}bytes+=text.length;
+  let parsed=cache?.get(node);if(!parsed||parsed.text!==text){const counters={profileIdJsonParsed:0,profileIdStructuredPosts:0};parsed={text,parts:initialEvidence(text,id,alias,counters),counters};cache?.set(node,parsed);}
+  diagnostics.profileIdJsonParsed+=parsed.counters.profileIdJsonParsed;diagnostics.profileIdStructuredPosts+=parsed.counters.profileIdStructuredPosts;
+  for(const part of parsed.parts){
+   const authors=part.actors.map(actor=>digits(actor?.id)),own=authors.length&&authors.every(author=>author===id);
+   const aliases=new Set([id]);for(const actor of part.actors)for(const key of ['url','profile_url']){const a=actorAlias(actor?.[key],id);if(a&&digits(actor?.id)===id)aliases.add(a);}
+   if(isVanity&&own&&part.links.some(link=>link.owner===alias))aliases.add(alias);
+   const allowed=part.links.every(link=>aliases.has(link.owner));
+   const documentBound=!isVanity||aliases.has(alias);
+   if(!own||!allowed||!documentBound){if(part.links.some(link=>proof.aliases.has(link.owner)))conflicts.add(part.post);continue;}
+   diagnostics.profileIdAuthorProofs++;
+   const old=records.get(part.post);if(old&&old.numeric!==part.numeric)conflicts.add(part.post);
+   else records.set(part.post,{...part,aliases});
   }
-  for(const [key,child]of Object.entries(n).slice(0,100))if(!/(?:shared|quoted|crosspost|reshare|original_story|attached_story|comment|feedback|actor|author|owner|profile|avatar|attachment|media|caption)/i.test(key))walk(child,depth+1);
  }
- for(const node of Array.from(w.document.querySelectorAll('script:not([src])')).slice(0,120)){
-  const text=node.textContent||'';if(!text||text.length>524288||bytes+text.length>2097152)continue;bytes+=text.length;
-  try{walk(JSON.parse(text),0);}catch{}
- }
- for(const card of rootCards(w)){
+ const candidates=rootCards(w);diagnostics.profileIdCards=candidates.length;
+ for(const card of candidates){
   if(card.querySelector?.('[data-ad-rendering-role*="shared"],[data-testid*="shared"],blockquote'))continue;
-  const post=onePost(card,proof);if(!post)continue;
-  // A vanity redirect is bound only by a permalink using that exact alias.
-  const ownLinks=Array.from(card.querySelectorAll('a[href]')).filter(n=>!n.closest?.(forbidden)&&link(n.href,proof)===post);
-  if(isVanity&&!ownLinks.some(n=>{const u=url(n.href);return u&&u.pathname.replace(/\/$/,'')===`/${alias}/posts/${post}`;}))continue;
+  const anchors=Array.from(card.querySelectorAll('a[href]')).slice(0,100).filter(n=>!n.closest?.(forbidden));
+  const links=anchors.map(n=>postLink(n.href)).filter(Boolean);diagnostics.profileIdLinks+=links.length;
+  if(!links.length||!links.every(link=>link.post===links[0].post))continue;
+  const post=links[0].post,record=records.get(post),aliases=new Set(record?.aliases||[id,alias]);
   const ftNodes=[card,...Array.from(card.querySelectorAll('[data-ft]')).slice(0,30).filter(n=>!n.closest?.(forbidden)&&n.parentElement?.closest(article+','+unit)===card)];
-  let own=false,conflict=false;
+  let own=false,conflict=conflicts.has(post);
   for(const n of ftNodes){try{
-   const raw=n.getAttribute('data-ft');if(!raw||raw.length>8000)continue;const ft=JSON.parse(raw);
-   if(shared(ft))continue;
-   const owner=digits(ft.content_owner_id_new),postId=digits(ft.top_level_post_id);
-   if(owner&&(postId===post||postId===records.get(post))){if(owner===id)own=true;else conflict=true;}
+   const raw=n.getAttribute('data-ft');if(!raw||raw.length>8000)continue;const ft=JSON.parse(raw);if(isShared(ft))continue;
+   const owner=digits(ft.content_owner_id_new),ftPost=digits(ft.top_level_post_id);
+   if(owner&&(ftPost===post||ftPost===record?.numeric)){diagnostics.profileIdAuthorProofs++;if(owner===id)own=true;else conflict=true;}
   }catch{}}
-  if(!conflict&&!conflicts.has(post)&&(own||records.has(post)))return proof;
+  // A root author heading is independent numeric identity, unlike avatar,
+  // message mentions and arbitrary profile links elsewhere in the document.
+  for(const anchor of anchors){
+   if(!anchor.closest?.('h2,h3,[data-ad-rendering-role="profile_name"]'))continue;
+   const u=url(anchor.href);if(!u)continue;
+   const owner=u.pathname==='/profile.php'?digits(u.searchParams.get('id')):digits(u.pathname.match(/^\/(\d{5,30})\/?$/)?.[1])||digits(u.pathname.match(/^\/people\/[^/]+\/(\d{5,30})\/?$/)?.[1]);
+   if(owner){diagnostics.profileIdDomAuthors++;if(owner===id)own=true;else conflict=true;}
+  }
+  if(isVanity&&!links.some(link=>link.owner===alias)&&!record?.aliases.has(alias))continue;
+  if(!links.every(link=>aliases.has(link.owner)))continue;
+  if(conflict){diagnostics.profileIdConflicts++;continue;}
+  if(own||record){for(const alias of aliases)proof.aliases.add(alias);for(const key of identityCounterKeys)diagnostics[key]=Math.max(0,Math.min(5000,diagnostics[key]));return proof;}
  }
+ diagnostics.profileIdConflicts+=conflicts.size;
+ for(const key of identityCounterKeys)diagnostics[key]=Math.max(0,Math.min(5000,diagnostics[key]));
  return null;
 }
 function messages(card,preview){const nodes=card.querySelectorAll(preview.messageSelector);if(nodes.length>30)return [];
@@ -125,9 +216,22 @@ function messages(card,preview){const nodes=card.querySelectorAll(preview.messag
 function ownText(card,preview){const values=[...new Set(messages(card,preview).map(n=>preview.ownMessageNodeText(n,card)).filter(Boolean))];return values.length===1?values[0]:'';}
 function structuredRecords(body,owner,core){
  if(typeof body!=='string'||body.length>2097152)return [];
- let root;try{root=JSON.parse(body);}catch{return [];}
  const records=new Map();let visited=0;
- const digits=v=>typeof v==='string'&&/^\d{5,30}$/.test(v)?v:null;
+ const counters={profileIdJsonParsed:0,profileIdStructuredPosts:0};
+ for(const part of initialEvidence(body,owner,owner,counters)){
+  const authors=part.actors;
+  if(!digits(part.numeric)||!part.text||!authors.length||!authors.every(a=>digits(a.id)===owner))continue;
+  const aliases=new Set([owner]);for(const actor of authors)for(const key of ['url','profile_url']){const alias=actorAlias(actor[key],owner);if(alias)aliases.add(alias);}
+  if(!part.links.every(link=>aliases.has(link.owner)))continue;
+  const names=[...new Set(authors.map(a=>a.name||a.short_name).filter(n=>typeof n==='string'&&n.trim()))];if(names.length!==1)continue;
+  // Use the existing parser on a flattened, independently author-bound root.
+  // Keep the proven display permalink (including pfbid) only after core validation.
+  const normalized={post_id:part.numeric,url:`https://www.facebook.com/${owner}/posts/${part.numeric}/`,author:{name:names[0]},message:{text:part.text}};
+  for(const record of core.extractStructuredRecordsFromText(JSON.stringify(normalized),'HYDRATION',{sourceType:'PROFILE',sourceId:owner,sourceUrl:'https://www.facebook.com/'+owner+'/'})){
+   if(record.postId===part.numeric&&record.identityConfidence==='EXACT')records.set(part.post,{...record,postId:part.post,permalink:`https://www.facebook.com/${owner}/posts/${part.post}/`});
+  }
+ }
+ let root;try{root=JSON.parse(body);}catch{return [...records.values()];}
  function walk(n,depth){
   if(!n||typeof n!=='object'||depth>20||++visited>5000||records.size>=50)return;
   if(Array.isArray(n)){for(const child of n.slice(0,100))walk(child,depth+1);return;}
@@ -176,7 +280,7 @@ async function run(w,m,fields,preview,send){
  const stats=preview.zero(),rows=new Map(),texts=new Map(),captured=new Set(),structured=new Map(),scripts=new WeakMap();let textBytes=0;
  const stop=reason=>({sourceId:m.sourceId,status:'STOP',reason,rows:[],postTexts:[],stats});
  if(m.consent!==true||!sourceId(m.sourceId)||!/^[-a-f0-9]{36}$/.test(m.nonce||''))return stop('PROFILE_CONTEXT_REJECTED');
- const origin=w.performance.timeOrigin,{proof,diagnostics}=await waitIdentity(w,m.sourceId,m.fixture===true);if(!proof){Object.assign(stats,diagnostics);return stop('PROFILE_IDENTITY_NOT_CONFIRMED');}
+ const origin=w.performance.timeOrigin,{proof,diagnostics}=await waitIdentity(w,m.sourceId,m.fixture===true);if(!proof){Object.assign(stats,diagnostics);return stop(diagnostics.profileIdReason===9?'PROFILE_LOGIN_REQUIRED':diagnostics.profileIdReason===10?'PROFILE_MODAL_BLOCKED':'PROFILE_IDENTITY_NOT_CONFIRMED');}
  const live=()=>w.performance.timeOrigin===origin&&w.location.href===proof.href&&identity(w,m.sourceId,m.fixture===true,{},proof)!==null;
  const request=value=>send({type:'desktopViewportRequest',nonce:m.nonce,...value});
  const initial=await request({action:'probe'});if(!live()||initial?.accepted!==true)return stop('PROFILE_VIEWPORT_NOT_READY');
@@ -188,7 +292,7 @@ async function run(w,m,fields,preview,send){
   stats.pageVisible=Math.max(stats.pageVisible,Number(w.document.visibilityState==='visible'&&!w.document.hidden));stats.pageFocused=Math.max(stats.pageFocused,Number(w.document.hasFocus()));
   let bytes=0;
   for(const node of Array.from(w.document.querySelectorAll('script:not([src])')).slice(0,120)){
-   const text=node.textContent||'';if(!text||text.length>524288||bytes+text.length>2097152)continue;bytes+=text.length;
+   const text=node.textContent||'';if(!text||text.length>2097152||bytes+text.length>4194304)continue;bytes+=text.length;
    if(scripts.get(node)===text)continue;scripts.set(node,text);
    for(const r of structuredRecords(text,m.sourceId,root.FlipFacebookCollectorCore)){
     if(structured.size>=50&&!structured.has(r.postId))break;
@@ -201,10 +305,10 @@ async function run(w,m,fields,preview,send){
    if(!live())return stop('PROFILE_CONTEXT_REJECTED');
    const text=ownText(card,preview);stats.textCardsBound++;stats.textMessageNodes+=messages(card,preview).length;
    let numeric=id;try{const ft=JSON.parse(card.getAttribute('data-ft')||'{}');if(String(ft.content_owner_id_new)===m.sourceId&&/^\d{5,30}$/.test(String(ft.top_level_post_id)))numeric=String(ft.top_level_post_id);}catch{}
-   const record=structured.get(numeric),fallback=structuredText(record);
+   const record=structured.get(id)||structured.get(numeric),fallback=structuredText(record);
    const r=row(id,m.sourceId,text||fallback,fields,preview);if(!text&&fallback){r.layer='HYDRATION';stats.hydration++;}if(rows.size<50||rows.has(id)){
     const old=rows.get(id);if(!old||text.length>(texts.get(id)?.length||0))rows.set(id,r);stats.dom++;
-    if(text&&!texts.has(id)&&textBytes+text.length<=64000){texts.set(id,text.slice(0,12000));textBytes+=text.length;}
+    const boundText=text||fallback;if(boundText&&!texts.has(id)&&textBytes+boundText.length<=64000){texts.set(id,boundText.slice(0,12000));textBytes+=boundText.length;}
    }
    if(captured.has(id)||!rows.has(id))continue;
    const candidates=photoNodes(card,preview,m.fixture===true);
@@ -263,5 +367,5 @@ function ocr(m,fields,preview){
  const stats=preview.zero();stats.verified=1;stats.candidates=1;
  return {type:'profileOcrFieldsResult',status:'OK',reason:'DONE',rows:[out],stats};
 }
-const api={postIdentity,structuredRecords,structuredText,identity,waitIdentity,link,onePost,cards,row,run,postId,ocr,capturePhoto,viewport};if(typeof module!=='undefined')module.exports=api;root.FlipProfileReader=api;
+const api={initialEvidence,postIdentity,structuredRecords,structuredText,identity,waitIdentity,link,onePost,cards,row,run,postId,ocr,capturePhoto,viewport};if(typeof module!=='undefined')module.exports=api;root.FlipProfileReader=api;
 })(globalThis);

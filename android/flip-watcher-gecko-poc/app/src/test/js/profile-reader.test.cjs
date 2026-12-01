@@ -116,3 +116,65 @@ test('structured root author proof must join the actual DOM post, never comments
  const current='https://www.facebook.com/dawid.test/',vanity='https://www.facebook.com/dawid.test/posts/'+post+'/';
  assert.ok(reader.identity(postPage({current,href:vanity,ft:null,scripts:[{...record,url:vanity}]}).w,owner));
 });
+
+function modernStory({actor=owner,alias='dawid.test',id='550000000000001',display=post,text='Sprzedam mieszkanie Łódź 42 m2 za 319000 zł'}={}){
+ return {__typename:'Story',post_id:id,url:`https://www.facebook.com/${alias}/posts/${display}/`,comet_sections:{context_layout:{story:{actors:[{id:actor,name:'Exact root author',url:`https://www.facebook.com/${alias}/`}]}},content:{story:{message:{text}}}}};
+}
+test('modern Comet joins author context and message content of exactly the same root Story',()=>{
+ const story=modernStory(),href=story.url,w=postPage({ft:null,href,scripts:[{require:[['RelayPrefetchedStreamCache','next',[],[{__bbox:{result:{data:{node:story}}}}]]]}]}).w;
+ const diag={},proof=reader.identity(w,owner,false,diag);assert.ok(proof);assert(proof.aliases.has('dawid.test'));
+ assert.equal(diag.profileIdCards,1);assert.equal(diag.profileIdLinks,1);assert.equal(diag.profileIdJsonParsed,1);assert(diag.profileIdStructuredPosts>=1);assert(diag.profileIdAuthorProofs>=1);
+ const records=reader.structuredRecords(JSON.stringify({data:{node:story}}),owner,globalThis.FlipFacebookCollectorCore);
+ assert.equal(records.length,1);assert.equal(records[0].postId,post);assert.equal(reader.structuredText(records[0]),story.comet_sections.content.story.message.text);
+ assert.equal(records[0].permalink,`https://www.facebook.com/${owner}/posts/${post}/`);
+ const vanity=postPage({current:'https://www.facebook.com/dawid.test/',ft:null,href,scripts:[story]}).w;assert.ok(reader.identity(vanity,owner));
+});
+test('modern nested foreign Story, shares, comment actors and conflicting author never prove root ownership',()=>{
+ for(const story of [modernStory({actor:'100008036582269'}),{...modernStory(),comet_sections:{context_layout:{story:{__typename:'Story',post_id:'550000000000002',actors:[{id:owner}]}},content:{story:{message:{text:'foreign'}}}}},{...modernStory(),comet_sections:{feedback:{actors:[{id:owner}]}}},{...modernStory(),actors:[{id:'100008036582269'}]},{...modernStory(),shared_story:modernStory()}]){
+  const diag={},w=postPage({ft:null,href:story.url,scripts:[story]}).w;assert.equal(reader.identity(w,owner,false,diag),null);
+ }
+ const story=modernStory(),w=postPage({ft:null,href:story.url,scripts:[story]}).w;w.location.href='https://www.facebook.com/foreign/';assert.equal(reader.identity(w,owner),null);
+});
+test('modern root heading author is numeric independent evidence; arbitrary body links are not',()=>{
+ const value=postPage({ft:null}),heading={href:`https://www.facebook.com/profile.php?id=${owner}`,closest:s=>s==='h2,h3,[data-ad-rendering-role="profile_name"]'?{}:null};
+ value.card.querySelectorAll=selector=>selector==='a[href]'?[heading,value.anchor]:[];
+ const diag={};assert.ok(reader.identity(value.w,owner,false,diag));assert.equal(diag.profileIdDomAuthors,1);
+ heading.closest=()=>null;assert.equal(reader.identity(value.w,owner),null);
+ heading.closest=s=>s==='h2,h3,[data-ad-rendering-role="profile_name"]'?{}:null;heading.href='https://www.facebook.com/profile.php?id=100008036582269';assert.equal(reader.identity(value.w,owner),null);
+});
+test('prefetched JSON above former512KiB cap, NDJSON and anti-hijacking prefix are bounded and diagnosed',()=>{
+ const story=modernStory(),value=postPage({ft:null,href:story.url});
+ const body=JSON.stringify({padding:'x'.repeat(600000),data:{node:story}});
+ value.w.document.querySelectorAll=selector=>selector==='script:not([src])'?[{textContent:body}]:selector==='[role="article"],article'?[value.card]:[];
+ const diag={};assert.ok(reader.identity(value.w,owner,false,diag));assert.equal(diag.profileIdJsonParsed,1);assert.equal(diag.profileIdOversize,0);
+ const counters={profileIdJsonParsed:0,profileIdStructuredPosts:0};assert.equal(reader.initialEvidence('for (;;);'+JSON.stringify(story),owner,owner,counters).length,1);
+ assert.equal(reader.initialEvidence(JSON.stringify({irrelevant:true})+'\n'+JSON.stringify(story),owner,owner,{profileIdJsonParsed:0,profileIdStructuredPosts:0}).length,1);
+ value.w.document.querySelectorAll=selector=>selector==='script:not([src])'?[{textContent:'x'.repeat(2097153)}]:selector==='[role="article"],article'?[value.card]:[];
+ assert.equal(reader.identity(value.w,owner,false,diag),null);assert.equal(diag.profileIdOversize,1);assert.equal(diag.profileIdScripts,1);assert.equal(diag.profileIdJsonParsed,0);
+});
+test('absent author evidence reports numeric stages without leaking document text or identifiers',()=>{
+ const value=postPage({ft:null,scripts:[{__typename:'Story',post_id:'550000000000001',url:`https://www.facebook.com/${owner}/posts/550000000000001/`,message:{text:'PRIVATE-STRING'}}]}),diag={};
+ assert.equal(reader.identity(value.w,owner,false,diag),null);assert.equal(diag.profileIdCards,1);assert.equal(diag.profileIdLinks,1);assert.equal(diag.profileIdScripts,1);assert.equal(diag.profileIdJsonParsed,1);assert.equal(diag.profileIdAuthorProofs,0);
+ assert(Object.values(diag).every(v=>Number.isInteger(v)&&v>=0&&v<=5000));assert(!JSON.stringify(diag).includes('PRIVATE-STRING'));assert(!JSON.stringify(diag).includes(owner));
+});
+
+test('ambiguous authors and arbitrary opaque nested Story cannot lend root identity',()=>{
+ for(const story of [{...modernStory(),actors:[{name:'unresolved author'}]},{...modernStory(),comet_sections:{context_layout:{foreign:{__typename:'Story',id:'opaque-foreign',actors:[{id:owner}]}}}}]){
+  assert.equal(reader.identity(postPage({ft:null,href:story.url,scripts:[story]}).w,owner),null);
+ }
+ const story=modernStory({alias:owner}),w=postPage({current:'https://www.facebook.com/foreign/',ft:null,href:story.url,scripts:[story]}).w;
+ assert.equal(reader.identity(w,owner),null);
+});
+test('positive visible login or modal is distinguished before identity; empty or hidden UI is not a login inference',async()=>{
+ for(const kind of ['password','dialog','empty','hidden']){
+  const w=postPage({ft:null}).w;let clock=0;w.performance={timeOrigin:1,now:()=>clock};w.setTimeout=fn=>{clock+=200;fn();};const original=w.document.querySelectorAll;
+  w.document.querySelectorAll=selector=>selector==='input[type="password"]'&&['password','hidden'].includes(kind)?[{getBoundingClientRect:()=>({width:kind==='hidden'?0:200,height:40})}]:selector==='[role="dialog"],[role="alertdialog"]'&&kind==='dialog'?[{getBoundingClientRect:()=>({width:200,height:300})}]:original(selector);
+  const out=await reader.waitIdentity(w,owner);assert.equal(out.proof,null);assert.equal(out.diagnostics.profileIdReason,kind==='password'?9:kind==='dialog'?10:4);
+ }
+});
+
+test('commentable_feed_story is a root-story wrapper, while actual comment branches stay excluded',()=>{
+ const story=modernStory(),w=postPage({ft:null,href:story.url,scripts:[{commentable_feed_story:story}]}).w;
+ assert.ok(reader.identity(w,owner));
+ assert.equal(reader.identity(postPage({ft:null,href:story.url,scripts:[{comment:story}]}).w,owner),null);
+});

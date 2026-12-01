@@ -10,9 +10,9 @@ import org.junit.runner.RunWith
 class ProfileWatcherInstrumentedTest {
     private val context:Context=ApplicationProvider.getApplicationContext()
     private val device="12345678-1234-1234-1234-123456789012"
-    @Test fun missingHeadProfileRendererCapturesOwnTextGraphicAndOcrPhotoAndFreezesTypedOutbox()=runBlocking {
+    @Test fun modernCometMissingHeadProfileRendererCapturesOwnTextGraphicAndOcrPhotoAndFreezesTypedOutbox()=runBlocking {
         val source=WatcherGroup("61563667387467","Dawid Trojanowski","PROFILE")
-        val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-offers")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}.replace("<link rel=\"canonical\" href=\"https://www.facebook.com/profile.php?id=61563667387467\">", "").replace("<meta property=\"al:android:url\" content=\"fb://profile/61563667387467\">", "")}.getOrNull()}
+        val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-modern")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}}.getOrNull()}
         context.deleteDatabase("watcher-outbox-v1.db")
         try {
             val saved=ProfileWatcherScan(context).runFixture(source,"http://127.0.0.1:${server.port}/profile.php?id=${source.id}"){true}
@@ -23,7 +23,7 @@ class ProfileWatcherInstrumentedTest {
                 assertEquals(368000.0,row.price);assertEquals(62.4,row.area)
                 assertTrue("Own profile image $id must be actual stored pixels: ${saved.captureStats}; captured=${saved.photos.map{it.postId}}",saved.photos.any{it.postId==id&&it.jpeg.isNotEmpty()})
             }
-            val commentPost=checkNotNull(saved.rows.find{it.postId=="1655103482946825"});assertEquals(339000.0,commentPost.price);assertEquals(42.42,commentPost.area)
+            val commentPost=checkNotNull(saved.rows.find{it.postId=="1655103482946825"});assertEquals(339000.0,commentPost.price);assertEquals(42.42,commentPost.area);assertEquals("HYDRATION",commentPost.layer);assertTrue(saved.postTexts[commentPost.postId]?.contains("NA SPRZEDAŻ")==true)
             val selected=saved.rows.first{it.postId=="pfbidAbCdEf0123456789"}
             val frozen=WatcherOutbox(context).use{q->q.enqueue(device,source,saved.copy(rows=listOf(selected),photos=saved.photos.filter{it.postId==selected.postId}));checkNotNull(q.next(device,Long.MAX_VALUE))}
             WatcherOutbox(context).use{q->val item=checkNotNull(q.next(device,Long.MAX_VALUE));assertEquals(frozen.body,item.body);assertEquals(frozen.id,item.id)
@@ -58,6 +58,28 @@ class ProfileWatcherInstrumentedTest {
             assertEquals(5,failure.stats["profileIdReason"])
             assertTrue((failure.stats["profileRenderedFrames"]?:0)>0)
             assertFalse(failure.stats.toString().contains("fb://"))
+        }finally{server.close()}
+    }
+
+    @Test fun missingIndependentProofOnNumericAndVanityProfileReportsStagesWithoutRows()=runBlocking {
+        val source=WatcherGroup("61563667387467","Dawid Trojanowski","PROFILE")
+        val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-offers","/dawid.test/" to "desktop-profile-offers")){name->runCatching{
+            context.assets.open(name).bufferedReader().use{it.readText()}
+                .replace("<link rel=\"canonical\" href=\"https://www.facebook.com/profile.php?id=61563667387467\">", "")
+                .replace("<meta property=\"al:android:url\" content=\"fb://profile/61563667387467\">", "")
+                .replace(Regex(" data-ft='[^']*'"), "")
+                .replace("facebook.com/61563667387467/posts/", "facebook.com/dawid.test/posts/")
+        }.getOrNull()}
+        try {
+            for((path,current)in listOf("/profile.php?id=${source.id}" to 1,"/dawid.test/" to 0)){
+                val failure=try{ProfileWatcherScan(context).runFixture(source,"http://127.0.0.1:${server.port}$path"){true};error("Expected missing proof")}catch(e:ProfileReadFailure){e}
+                assertEquals("PROFILE_IDENTITY_NOT_CONFIRMED",failure.message)
+                assertEquals(current,failure.stats["profileIdCurrent"]);assertEquals(4,failure.stats["profileIdReason"])
+                assertTrue((failure.stats["profileIdCards"]?:0)>0);assertTrue((failure.stats["profileIdLinks"]?:0)>0)
+                assertEquals(0,failure.stats["profileIdAuthorProofs"]);assertEquals(0,failure.stats["profileIdDomAuthors"])
+                assertEquals(0,failure.stats["profileIdPasswords"]);assertEquals(0,failure.stats["profileIdDialogs"])
+                assertFalse(failure.stats.toString().contains(source.id));assertFalse(failure.stats.toString().contains("facebook.com"))
+            }
         }finally{server.close()}
     }
 
