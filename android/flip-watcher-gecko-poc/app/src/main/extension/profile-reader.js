@@ -239,7 +239,7 @@ function structuredRecords(body,owner,core){
   // Keep the proven display permalink (including pfbid) only after core validation.
   const normalized={post_id:part.numeric,url:`https://www.facebook.com/${owner}/posts/${part.numeric}/`,author:{name:names[0]},message:{text:part.text}};
   for(const record of core.extractStructuredRecordsFromText(JSON.stringify(normalized),'HYDRATION',{sourceType:'PROFILE',sourceId:owner,sourceUrl:'https://www.facebook.com/'+owner+'/'})){
-   if(record.postId===part.numeric&&record.identityConfidence==='EXACT')records.set(part.post,{...record,postId:part.post,permalink:`https://www.facebook.com/${owner}/posts/${part.post}/`});
+   if(record.postId===part.numeric&&record.identityConfidence==='EXACT')records.set(part.post,{...record,text:part.text,postId:part.post,permalink:`https://www.facebook.com/${owner}/posts/${part.post}/`});
   }
  }
  let root;try{root=JSON.parse(body);}catch{return [...records.values()];}
@@ -251,7 +251,7 @@ function structuredRecords(body,owner,core){
   const links=['url','permalink','permalink_url'].filter(k=>typeof n[k]==='string').map(k=>url(n[k]));
   if(ids.length&&new Set(ids).size===1&&links.length&&links.every(u=>u&&!u.search&&u.pathname.replace(/\/$/,'')===`/${owner}/posts/${ids[0]}`)){
    for(const r of core.extractStructuredRecordsFromText(JSON.stringify(n),'HYDRATION',{sourceType:'PROFILE',sourceId:owner,sourceUrl:'https://www.facebook.com/'+owner+'/'})){
-    if(r.postId===ids[0]&&r.sourceType==='PROFILE'&&r.sourceId===owner&&r.permalink===`https://www.facebook.com/${owner}/posts/${r.postId}/`)records.set(r.postId,r);
+    if(!records.has(r.postId)&&r.postId===ids[0]&&r.sourceType==='PROFILE'&&r.sourceId===owner&&r.permalink===`https://www.facebook.com/${owner}/posts/${r.postId}/`)records.set(r.postId,r);
    }
   }
   for(const [key,child]of Object.entries(n).slice(0,100))if(!/(?:shared|quoted|crosspost|reshare|original_story|attached_story|comment|feedback|actor|author|owner|profile|avatar|attachment|media|caption)/i.test(key))walk(child,depth+1);
@@ -317,9 +317,9 @@ async function run(w,m,fields,preview,send){
    const text=ownText(card,preview);stats.textCardsBound++;stats.textMessageNodes+=messages(card,preview).length;
    let numeric=id;try{const ft=JSON.parse(card.getAttribute('data-ft')||'{}');if(String(ft.content_owner_id_new)===m.sourceId&&/^\d{5,30}$/.test(String(ft.top_level_post_id)))numeric=String(ft.top_level_post_id);}catch{}
    const record=structured.get(id)||structured.get(numeric),fallback=structuredText(record);
-   const r=row(id,m.sourceId,text||fallback,fields,preview);if(!text&&fallback){r.layer='HYDRATION';stats.hydration++;}if(rows.size<50||rows.has(id)){
-    const old=rows.get(id);if(!old||text.length>(texts.get(id)?.length||0))rows.set(id,r);stats.dom++;
-    const boundText=text||fallback;if(boundText&&!texts.has(id)&&textBytes+boundText.length<=64000){texts.set(id,boundText.slice(0,12000));textBytes+=boundText.length;}
+   const boundText=text||fallback,r=row(id,m.sourceId,boundText,fields,preview);if(!text&&fallback){r.layer='HYDRATION';stats.hydration++;}if(rows.size<50||rows.has(id)){
+    const old=rows.get(id);if(!old||boundText.length>(texts.get(id)?.length||0))rows.set(id,r);stats.dom++;
+    if(boundText&&!texts.has(id)&&textBytes+boundText.length<=64000){texts.set(id,boundText.slice(0,12000));textBytes+=boundText.length;}
    }
    if(captured.has(id)||!rows.has(id))continue;
    const candidates=photoNodes(card,preview,m.fixture===true);

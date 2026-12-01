@@ -211,3 +211,24 @@ test('cover-only profile warms lazy root cards before identity, bounded to same 
  clock=0;steps=[];w.scrollBy=()=>{w.location.href='https://www.facebook.com/foreign/';hydrated=true;};
  const changed=await reader.waitIdentity(w,owner);assert.equal(changed.proof,null);assert.equal(changed.diagnostics.profileIdReason,8);
 });
+
+test('full profile run preserves exact multiline hydrated price and late-arriving facts without broadening inline-price policy',async()=>{
+ const fs=require('node:fs'),path=require('node:path'),asset=fs.readFileSync(path.join(__dirname,'../../main/assets/fixtures/desktop-profile-modern.html'),'utf8');
+ const payload=JSON.parse(asset.match(/<script type="application\/json">(.*?)<\/script>/s)[1]),edges=payload.require[0][3][0].__bbox.result.data.node.feed.edges;
+ const fixture=edges.find(e=>e.node.post_id==='1655103482946825').node,exact=fixture.comet_sections.content.story.message.text;
+ assert(exact.includes('\n💰339.000 do negocjacji\n'));
+ for(const variant of ['vanity','numeric','late']){
+  const story=JSON.parse(JSON.stringify(fixture));if(variant!=='vanity')story.url=`https://www.facebook.com/${owner}/posts/${story.post_id}/`;
+  const value=postPage({href:story.url,ft:variant==='late'?{content_owner_id_new:owner,top_level_post_id:story.post_id}:null,scripts:[story]}),w=value.w,original=w.document.querySelectorAll;let clock=0;
+  w.performance={timeOrigin:1,now:()=>clock};w.innerWidth=980;w.innerHeight=800;w.scrollY=0;w.scrollBy=({top})=>{w.scrollY+=top;};w.setTimeout=(fn,ms)=>{queueMicrotask(()=>{clock+=ms;fn();});};
+  w.document.visibilityState='visible';w.document.hidden=false;w.document.hasFocus=()=>true;w.document.images=[];
+  w.document.querySelectorAll=selector=>selector==='script:not([src])'&&variant==='late'&&clock<750?[]:original(selector);
+  value.card.getBoundingClientRect=()=>({top:100-w.scrollY,bottom:400-w.scrollY,width:700,height:300,left:0,right:700});
+  const result=await reader.run(w,{consent:true,sourceId:owner,nonce:'12345678-1234-1234-1234-123456789012'},f,p,async m=>{assert.equal(m.action,'probe');return {accepted:true};});
+  assert.equal(result.status,'OK');assert.equal(result.rows.length,1);const row=result.rows[0];
+  assert.equal(row.postId,story.post_id);assert.equal(row.price,339000);assert.equal(row.area,42.42);assert.equal(row.layer,'HYDRATION');
+  assert.equal(result.postTexts[0].text,exact);assert.equal(result.postTexts[0].permalink,`https://www.facebook.com/${owner}/posts/${story.post_id}/`);
+ }
+ const inline=modernStory({text:exact.replace(/\s+/g,' ')}),projected=reader.row(post,owner,reader.structuredText(reader.structuredRecords(JSON.stringify(inline),owner,globalThis.FlipFacebookCollectorCore)[0]),f,p);
+ assert.equal(projected.price,null);assert.equal(projected.area,42.42);
+});
