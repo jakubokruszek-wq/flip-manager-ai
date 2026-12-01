@@ -42,4 +42,52 @@ class BackgroundMissingPhotoInstrumentedTest {
             assertEquals(0,images.count);assertEquals("SELL_PROPERTY",original.intent);assertEquals(42.0,original.area)
         }finally{images.clear();server.close()}
     }
+    @Test fun productionQueueRecoversDelayedPhotoOnlyFeedUnitAndReportFitsBackendLimit()=runBlocking {
+        val server=server { body->
+            body.replace("<article role=\"article\">","<div data-pagelet=\"FeedUnit_0\">")
+                .replace("</article>","</div>")
+                .replace(Regex("<div data-ad-preview=\"message\">.*?</div>"),"")
+                .replace("</body>","<script>const own=document.querySelector('[data-pagelet]');own.remove();setTimeout(()=>document.querySelector('main').append(own),1500);</script></body>")
+        }
+        val images=DesktopThumbnails(50)
+        try {
+            val stats=withTimeout(30000){BackgroundMissingPhotoScan(context).runFixture(group,listOf(row()),images,
+                android.os.SystemClock.elapsedRealtime()+175000,{true},"http://127.0.0.1:${server.port}")}
+            assertEquals(1,stats["photoDetailAttempts"]);assertEquals(1,stats["photoDetailCompleted"])
+            assertEquals(PhotoDetailReason.CAPTURED,stats["photoDetailReason1"])
+            assertTrue((stats["photoDetailReadAttempts"]?:0)>=1);assertEquals(1,images.rows(id).size)
+            val renderer=listOf("groupCaptureAttempts","groupCaptureInactive","groupCaptureAspect","groupCaptureFrame","groupCaptureLate","groupCaptureError","groupCapturePending","groupCaptureCommitted","groupRenderedFrames","groupSurfaceResets").associateWith{0}
+            val fullStats=DesktopProtocol.statKeys.associateWith{0}+renderer+stats
+            val value=SavedResult(System.currentTimeMillis(),listOf(row()),emptyList(),BackgroundPhotoEncoding.encode(listOf(row()),images),captureStats=fullStats)
+            val queue=mapOf("queuePending" to 0,"queueBlocked" to 0,"queueQualityHeld" to 0,"queueSent" to 0)
+            val report=WatcherCaptureReport.create(context,"fixture","fixture",WatcherGroup(group,"Fixture"),value,"",1000,queue)
+            assertEquals(160,report.getJSONObject("stats").length())
+            assertTrue(report.getJSONObject("stats").has("capturedEpochDay"));assertTrue(report.getJSONObject("stats").has("queueSent"))
+            assertEquals(1,report.getJSONArray("posts").getJSONObject(0).getInt("photos"))
+        }finally{images.clear();server.close()}
+    }
+    @Test fun productionQueueDistinguishesForeignRootAndTrueTextOnlyFromTransportFailure()=runBlocking {
+        for(foreign in listOf(true,false)){
+            val server=server{body->if(foreign)body.replace("/posts/$id/","/posts/9999999999999/")else body.replace(Regex("<img[^>]+>"),"")}
+            val images=DesktopThumbnails(50)
+            try {
+                val stats=withTimeout(30000){BackgroundMissingPhotoScan(context).runFixture(group,listOf(row()),images,
+                    android.os.SystemClock.elapsedRealtime()+175000,{true},"http://127.0.0.1:${server.port}")}
+                assertEquals(1,stats["photoDetailAttempts"]);assertEquals(0,stats["photoDetailCompleted"]);assertEquals(0,stats["photoDetailFailed"])
+                assertEquals(if(foreign)PhotoDetailReason.OWN_POST_MISSING else PhotoDetailReason.NO_IMAGE,stats["photoDetailReason1"])
+                assertEquals(0,images.count);assertEquals(1,stats["photoDetailUnresolved"])
+            }finally{images.clear();server.close()}
+        }
+    }
+    @Test fun productionQueueReportsRejectedNavigationWithoutInventingAnEmptyPost()=runBlocking {
+        val server=LoopbackFixtureServer(redirects=mapOf("/groups/$group/posts/$id/" to "/groups/$group/posts/9999999999999/")){null}
+        val images=DesktopThumbnails(50)
+        try {
+            val stats=withTimeout(30000){BackgroundMissingPhotoScan(context).runFixture(group,listOf(row()),images,
+                android.os.SystemClock.elapsedRealtime()+175000,{true},"http://127.0.0.1:${server.port}")}
+            assertEquals(PhotoDetailReason.NAVIGATION,stats["photoDetailReason1"]);assertEquals(0,images.count)
+            assertEquals(0,stats["photoDetailCompleted"]);assertEquals(1,stats["photoDetailUnresolved"])
+        }finally{images.clear();server.close()}
+    }
+
 }

@@ -16,21 +16,25 @@ class BackgroundMissingPhotoPolicyTest {
     }
     @Test fun savedResultsSurviveOptionalFailureAndNoImageAndDoNotCountAsSuccess()=runBlocking {
         val rows=(27..29).map{row("16551034829468$it")};var calls=0
-        val stats=BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{true},{0}){calls++;when(calls){1->error("NO_PORT");2->false;else->true}}
+        val stats=BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{true},{0}){_,attempt->calls++;when(calls){1->error("NO_PORT");2->attempt.finish(PhotoDetailReason.NO_IMAGE);else->attempt.finish(PhotoDetailReason.CAPTURED)}}
         assertEquals(3,calls);assertEquals(1,stats["photoDetailCompleted"]);assertEquals(1,stats["photoDetailFailed"]);assertEquals(1,stats["photoDetailUnresolved"])
         assertEquals(0,rows[0].photos)
+        assertEquals(PhotoDetailReason.EXCEPTION,stats["photoDetailReason1"])
+        assertEquals(PhotoDetailReason.NO_IMAGE,stats["photoDetailReason2"])
+        assertEquals(PhotoDetailReason.CAPTURED,stats["photoDetailReason3"])
+        assertEquals(17,stats.size)
     }
     @Test fun sourceDeadlineReserveAndCancellationPreventFurtherWork()=runBlocking {
         var calls=0;val rows=listOf(row())
-        val stats=BackgroundMissingPhotoPolicy.run(rows,group,{false},29999,{true},{0}){calls++;true}
+        val stats=BackgroundMissingPhotoPolicy.run(rows,group,{false},29999,{true},{0}){_,attempt->calls++;attempt.finish(PhotoDetailReason.CAPTURED)}
         assertEquals(0,calls);assertEquals(0,stats["photoDetailAttempts"])
-        BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{false},{0}){calls++;true};assertEquals(0,calls)
-        try{BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{true},{0}){throw CancellationException("STOP")};fail("Cancellation must propagate")}
+        BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{false},{0}){_,attempt->calls++;attempt.finish(PhotoDetailReason.CAPTURED)};assertEquals(0,calls)
+        try{BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{true},{0}){_,_->throw CancellationException("STOP")};fail("Cancellation must propagate")}
         catch(_:CancellationException){}
     }
     @Test fun sharedBudgetStopsAfterSlowDetailsInsteadOfExtendingSource()=runBlocking {
         val rows=(27..29).map{row("16551034829468$it")};var now=0L;var calls=0
-        val stats=BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{true},{now}){calls++;now+=15000;false}
+        val stats=BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{true},{now}){_,attempt->calls++;now+=15000;attempt.finish(PhotoDetailReason.NO_IMAGE)}
         assertEquals(2,calls);assertEquals(2,stats["photoDetailAttempts"]);assertEquals(30000,stats["photoDetailElapsedMs"])
     }
 }

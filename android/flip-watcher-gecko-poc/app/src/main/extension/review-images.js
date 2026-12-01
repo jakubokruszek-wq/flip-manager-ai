@@ -24,6 +24,7 @@ function create(){const used=new Set();return {async read(w,m,core,preview,exact
  const safe=()=>m.consent===true&&m.ocrConsent===true&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(m.nonce||'')&&w.location.href===m.expectedUrl&&exact(w.location.href,m.groupId,m.postId,m.fixture===true)&&['interactive','complete'].includes(w.document.readyState)&&w.document.visibilityState==='visible'&&!w.document.hidden&&w.document.hasFocus?.()===true&&!/log in|logowanie|captcha|checkpoint|security check/i.test(w.document.title||'')&&!w.document.querySelector('input[type="password"],form[action*="login"],form[action*="checkpoint"],iframe[src*="captcha"],input[name="captcha_response"],[data-testid*="captcha"],[role="alertdialog"]');
  if(!safe()||used.has(m.nonce))return result('STOP');used.add(m.nonce);while(used.size>32)used.delete(used.values().next().value);
  details.documentImg=Math.min(500,w.document.querySelectorAll('img').length);
+ const owner=n=>root.FlipReviewPost.owner(n);
  const cards=root.FlipReviewPost.cards(w,m,core,preview);
  if(cards.length>1)return result('OK',0,'AMBIGUOUS');const card=cards[0]||null;let region=card;
  const sources=()=>root.FlipReviewPost.ownPhotoSources(w,m);details.sourceProof=Math.min(20,sources().length);
@@ -100,7 +101,7 @@ function create(){const used=new Set();return {async read(w,m,core,preview,exact
   if(p!==scope)return limit('depthLimit');
   const anchors=Array.from(scope.querySelectorAll('a[href]'));if(anchors.length>4096)return limit('anchorLimit');
   for(const a of anchors){
-   if(a.closest(blockedRegion)||a.closest('[role="article"],article')||a.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true})===false)continue;
+   if(a.closest(blockedRegion)||owner(a)||a.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true})===false)continue;
    const d=a.closest('[role="dialog"]');if(d&&d!==dialog)continue;
    if(conflict(a)){if(audit)bump('foreignOwner');return null;}
   }
@@ -108,13 +109,13 @@ function create(){const used=new Set();return {async read(w,m,core,preview,exact
  };
  const proofOwn=(n,audit=false)=>{
   if(!sourceMatch(source(n),audit))return false;
-  let parent=n.closest('[role="article"],article'),depth=0;
+  let parent=owner(n),depth=0;
   if(!parent){if(audit)bump('noArticle');let scope=ownAnchorScope(n);if(scope){anchorScopes.set(n,scope);if(audit)bump('anchorOwner');return true;}scope=ownSourceScope(n,audit);if(!scope)return false;anchorScopes.set(n,scope);if(audit)bump('sourceOwner');return true;}
   while(parent&&depth++<20){
    if(parent.closest(excluded)||/comment|komentarz|reply|odpowiedź/i.test(parent.getAttribute?.('aria-label')||'')){if(audit)bump('excludedOwner');return false;}
    const anchors=Array.from(parent.querySelectorAll('a[href]'));if(anchors.length>200){if(audit)bump('foreignOwner');return false;}
    for(const a of anchors){const p=core.parsePostLink(a.href);if(p&&(p.sourceType!=='GROUP'||p.sourceId!==m.groupId||p.postId!==m.postId)){if(audit)bump('foreignOwner');return false;}}
-   parent=parent.parentElement?.closest('[role="article"],article');
+   parent=owner(parent.parentElement);
   }
   if(parent&&audit)bump('foreignOwner');return !parent;
  };
@@ -125,7 +126,7 @@ function create(){const used=new Set();return {async read(w,m,core,preview,exact
  const own=(n,audit=false)=>{
   if(!safe()||!topology(n)||n.ownerDocument!==w.document||n.isConnected===false||n.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true})===false)return false;
   if(n.closest(excluded)){if(audit)bump('excludedOwner');return false;}
-  const dom=card&&card.isConnected!==false&&root.FlipReviewPost.cards(w,m,core,preview).includes(card)&&(n.closest('[role="article"],article')===card||region!==card&&!n.closest('[role="article"],article'))&&region.contains(n);
+  const dom=card&&card.isConnected!==false&&root.FlipReviewPost.cards(w,m,core,preview).includes(card)&&(owner(n)===card||region!==card&&!owner(n))&&region.contains(n);
   if(dom){if(audit)sourceMatch(source(n),true);return true;}return proofOwn(n,audit);
  };
  const scope=region||w.document,limit=region?100:500;
@@ -143,7 +144,7 @@ function create(){const used=new Set();return {async read(w,m,core,preview,exact
  const images=pool.filter(n=>{const accepted=!!own(n,true);details[accepted?"ownerAccepted":"ownerRejected"]++;return accepted;}).filter(n=>{const r=n.getBoundingClientRect();const accepted=r.width>=120&&r.height>=100;if(!accepted)details.sizeRejected++;return accepted;});details.qualified=images.length;
  // Reused own photo in multiple unbound cards is ambiguous; never choose the first card.
  if(!images.length)return result('OK',0,'NO_IMAGE');
- if(!card&&new Set(images.map(n=>n.closest('[role="article"],article')||anchorScopes.get(n))).size!==1)return result('OK',0,'AMBIGUOUS');
+ if(!card&&new Set(images.map(n=>owner(n)||anchorScopes.get(n))).size!==1)return result('OK',0,'AMBIGUOUS');
  // One image per post gives every unresolved post a chance within the shared 20-image limit.
  // Alt text is only a local ranking hint, never evidence of fields or identity.
  images.sort((a,b)=>Number(/text|napis|tekst|mieszkan|sprzed|cena/i.test(b.alt||''))-Number(/text|napis|tekst|mieszkan|sprzed|cena/i.test(a.alt||''))||((b.naturalWidth||b.getBoundingClientRect().width)*(b.naturalHeight||b.getBoundingClientRect().height))-((a.naturalWidth||a.getBoundingClientRect().width)*(a.naturalHeight||a.getBoundingClientRect().height)));

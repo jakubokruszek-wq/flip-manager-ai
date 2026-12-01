@@ -13,24 +13,39 @@ import org.mozilla.geckoview.GeckoSession
 /** One fresh document per exact saved group permalink. Feed text and facts stay untouched. */
 internal class BackgroundMissingPhotoScan(private val context:Context) {
     suspend fun run(group:String,rows:List<DesktopRow>,images:DesktopThumbnails,sourceDeadline:Long,
-                    alive:()->Boolean,progress:(String)->Unit={}):Map<String,Int> = withContext(Dispatchers.Main){
+                    alive:()->Boolean,progress:(String)->Unit={}):Map<String,Int> =
+        runTargets(group,rows,images,sourceDeadline,alive,progress,null)
+
+    internal suspend fun runFixture(group:String,rows:List<DesktopRow>,images:DesktopThumbnails,sourceDeadline:Long,
+                                    alive:()->Boolean,origin:String):Map<String,Int> {
+        val u=java.net.URI(origin);require(u.scheme=="http"&&u.host=="127.0.0.1"&&u.rawPath.isNullOrEmpty()&&u.rawQuery==null&&u.rawUserInfo==null)
+        return runTargets(group,rows,images,sourceDeadline,alive,{},origin)
+    }
+    private suspend fun runTargets(group:String,rows:List<DesktopRow>,images:DesktopThumbnails,sourceDeadline:Long,
+                                   alive:()->Boolean,progress:(String)->Unit,fixtureOrigin:String?):Map<String,Int> = withContext(Dispatchers.Main){
         BackgroundMissingPhotoPolicy.run(rows,group,{images.rows(it).isNotEmpty()},sourceDeadline,alive,
-            {android.os.SystemClock.elapsedRealtime()}){row->
+            {android.os.SystemClock.elapsedRealtime()}){row,attempt->
             progress("READING")
-            capture(group,row,row.permalink,images,false,alive)
+            val target=fixtureOrigin?.let{"$it/groups/$group/posts/${row.postId}/"}?:row.permalink
+            capture(group,row,target,images,fixtureOrigin!=null,alive,attempt)
         }
     }
     internal suspend fun captureFixture(group:String,row:DesktopRow,target:String,images:DesktopThumbnails,alive:()->Boolean)=
-        withContext(Dispatchers.Main){require(java.net.URI(target).host=="127.0.0.1");capture(group,row,target,images,true,alive)}
+        withContext(Dispatchers.Main){require(java.net.URI(target).host=="127.0.0.1");capture(group,row,target,images,true,alive,PhotoDetailAttempt())}
 
-    private suspend fun capture(group:String,row:DesktopRow,target:String,images:DesktopThumbnails,fixture:Boolean,alive:()->Boolean):Boolean {
-        if(!alive()||!ReviewDataGate.matches(target,group,row.postId,fixture))return false
+    private suspend fun capture(group:String,row:DesktopRow,target:String,images:DesktopThumbnails,fixture:Boolean,alive:()->Boolean,attempt:PhotoDetailAttempt):Boolean {
+        if(!alive()||!ReviewDataGate.matches(target,group,row.postId,fixture))return attempt.finish(PhotoDetailReason.INPUT)
         val browser=GeckoSession();val gate=ReviewDataGate(group,fixture){android.os.SystemClock.elapsedRealtime()}
         val epoch=gate.beginSession();gate.expect(row.postId)
         var surface:BackgroundViewport?=null;var opened=false;var loading=true
         val staged=DesktopThumbnails(20)
         val channel=CollectorChannel(browser,fixtureMode=fixture,onPageDisconnect={if(!loading)gate.stop("PORT_LOST")})
         fun live()=alive()&&gate.acceptsSession(epoch)
+        fun stopped()=attempt.finish(when(gate.reason){
+            "NAVIGATION","CONTEXT"->PhotoDetailReason.NAVIGATION;"LOAD_ERROR"->PhotoDetailReason.LOAD_ERROR
+            "WORKER_ENGINE_CRASHED"->PhotoDetailReason.CRASH;"WORKER_ENGINE_KILLED"->PhotoDetailReason.KILLED
+            "PORT_LOST"->PhotoDetailReason.PORT_LOST;else->PhotoDetailReason.STOPPED
+        })
         browser.navigationDelegate=object:GeckoSession.NavigationDelegate {
             override fun onLoadRequest(s:GeckoSession,r:GeckoSession.NavigationDelegate.LoadRequest):GeckoResult<AllowOrDeny> =
                 GeckoResult.fromValue(if(live()&&gate.request(r.uri,r.target==GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW,r.hasUserGesture))AllowOrDeny.ALLOW else AllowOrDeny.DENY)
@@ -42,37 +57,78 @@ internal class BackgroundMissingPhotoScan(private val context:Context) {
             override fun onKill(s:GeckoSession){gate.stop("WORKER_ENGINE_KILLED")}
         }
         try {
-            channel.attach(GeckoHost.collectorExtension(context));if(!live())return false
+            channel.attach(GeckoHost.collectorExtension(context));if(!live())return stopped()
             DesktopSessionPreview.applyDesktop(browser)
             browser.open(GeckoHost.runtime(context));opened=true;surface=BackgroundViewport(browser)
             browser.setActive(true);browser.setFocused(true)
             val generation=channel.connectionGeneration
-            if(!gate.request(target))return false
+            if(!gate.request(target))return stopped()
             browser.loadUri(target)
-            var ready=false
-            val until=android.os.SystemClock.elapsedRealtime()+7000
+            var ready=false;attempt.stage=2
+            val readyStarted=android.os.SystemClock.elapsedRealtime()
+            val until=readyStarted+8000
             while(live()&&android.os.SystemClock.elapsedRealtime()<until){
                 if(gate.currentUrl!=null&&channel.isConnected&&channel.connectionGeneration>generation&&channel.connectedUrl==gate.currentUrl&&surface.renderedFrames>0){
                     val probe=channel.probe(750)
-                    if((probe?.passwordInputs?:0)>0)return false
+                    if((probe?.passwordInputs?:0)>0)return attempt.finish(PhotoDetailReason.LOGIN)
                     if(probe?.readyState in setOf("interactive","complete")){ready=true;break}
                 }
                 delay(100)
             }
-            if(!ready||!live())return false
-            loading=false;val current=gate.currentUrl?:return false;val boundGeneration=channel.connectionGeneration
+            attempt.readyMs=(android.os.SystemClock.elapsedRealtime()-readyStarted).toInt();attempt.frames=surface.renderedFrames
+            if(!live())return stopped()
+            if(!ready)return attempt.finish(when {
+                gate.currentUrl==null->PhotoDetailReason.LOCATION_TIMEOUT
+                !channel.isConnected||channel.connectionGeneration<=generation||channel.connectedUrl!=gate.currentUrl->PhotoDetailReason.PORT_TIMEOUT
+                surface.renderedFrames==0->PhotoDetailReason.FRAME_TIMEOUT
+                else->PhotoDetailReason.DOM_TIMEOUT
+            })
+            loading=false;val current=gate.currentUrl?:return attempt.finish(PhotoDetailReason.LOCATION_TIMEOUT);val boundGeneration=channel.connectionGeneration
             fun bound()=live()&&gate.currentUrl==current&&channel.isConnected&&channel.connectionGeneration==boundGeneration&&channel.connectedUrl==current
-            delay(200)
-            if(!bound())return false
-            val detail=channel.reviewPost(row,current,true,group)?:return false
-            // A successful document probe is insufficient: the reader must bind the own root post.
-            val detailRow=detail.row?:return false
-            if(!bound()||!detail.safe||!detail.bound||detailRow.postId!=row.postId||detailRow.permalink!=row.permalink)return false
-            val accepted=channel.reviewBackgroundImages(row,current,surface,staged,group,::bound)
-            currentCoroutineContext().ensureActive()
-            if(!accepted||!bound()||channel.reviewImageOutcome!="CAPTURED"||staged.rows(row.postId).size!=1)return false
-            return images.replacePostFrom(row.postId,staged)
+            // DOM interactive is not feed hydration. Retry only on this same
+            // document/port; never turn a missing root or lazy photo into foreign proof.
+            var reason=PhotoDetailReason.OWN_POST_MISSING
+            for(readAttempt in 0..3){
+                attempt.stage=3;delay(if(readAttempt==0)400 else 600)
+                if(!bound())return stopped()
+                attempt.readAttempts++
+                val detail=channel.reviewPost(row,current,true,group)
+                if(!bound())return stopped()
+                if(detail==null)return attempt.finish(when(channel.reviewFailureReason){
+                    "REPLY_TIMEOUT"->PhotoDetailReason.REPLY_TIMEOUT;"READER_ERROR"->PhotoDetailReason.READER_ERROR
+                    "CONTEXT"->PhotoDetailReason.READER_CONTEXT;else->PhotoDetailReason.REPLY_INVALID
+                })
+                attempt.boundCards=maxOf(attempt.boundCards,detail.evidence["boundCards"]?:0)
+                attempt.readerStage=maxOf(attempt.readerStage,detail.evidence["readerStage"]?:0)
+                if(!detail.safe)return attempt.finish(when{
+                    detail.reason=="ERROR"->PhotoDetailReason.READER_ERROR
+                    channel.reviewPageVisible==0->PhotoDetailReason.READER_HIDDEN
+                    channel.reviewPageFocused==0->PhotoDetailReason.READER_UNFOCUSED
+                    else->PhotoDetailReason.READER_CONTEXT
+                })
+                val detailRow=detail.row?:return attempt.finish(PhotoDetailReason.ROW_MISMATCH)
+                if(detailRow.postId!=row.postId||detailRow.permalink!=row.permalink)return attempt.finish(PhotoDetailReason.ROW_MISMATCH)
+                if(!detail.bound){reason=PhotoDetailReason.OWN_POST_MISSING;continue}
+                attempt.stage=4;attempt.imageAttempts++
+                val accepted=channel.reviewBackgroundImages(row,current,surface,staged,group,::bound)
+                currentCoroutineContext().ensureActive()
+                attempt.images=maxOf(attempt.images,channel.reviewImageDetails["documentImg"]?:0)
+                attempt.imageRejected=maxOf(attempt.imageRejected,channel.reviewImageDetails["ownerRejected"]?:0)
+                if(!bound())return stopped()
+                reason=PhotoDetailReason.image(channel.reviewImageOutcome)
+                if(!accepted||reason in setOf(PhotoDetailReason.IMAGE_CONTEXT,PhotoDetailReason.IMAGE_PROTOCOL))return attempt.finish(reason)
+                if(reason==PhotoDetailReason.CAPTURED){
+                    attempt.stage=5
+                    if(staged.rows(row.postId).size!=1)return attempt.finish(PhotoDetailReason.IMAGE_PROTOCOL)
+                    return attempt.finish(if(images.replacePostFrom(row.postId,staged))PhotoDetailReason.CAPTURED else PhotoDetailReason.COPY_FAILED)
+                }
+                // A missing root/media source at interactive can hydrate shortly.
+                // Occlusion/ambiguous ownership are final; retries cannot make them proof.
+                if(reason !in setOf(PhotoDetailReason.OWN_POST_MISSING,PhotoDetailReason.NO_IMAGE,PhotoDetailReason.UNLOADED,PhotoDetailReason.NO_MEDIA_DATA,PhotoDetailReason.NO_RENDITION,PhotoDetailReason.NO_ACK))break
+            }
+            return attempt.finish(reason)
         }finally {
+            attempt.frames=surface?.renderedFrames?:attempt.frames
             gate.endSession(epoch);gate.stop("CLOSED");loading=true
             runCatching{channel.close()};runCatching{surface?.close()};staged.clear()
             browser.navigationDelegate=null;browser.contentDelegate=null

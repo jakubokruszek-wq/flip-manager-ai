@@ -192,3 +192,22 @@ test('foreign owners beyond the old depth and anchor limits are still inspected 
   const r=await h.run();assert.equal(r.count,0,kind);assert.equal(r.details.foreignOwner,1,kind);assert.equal(r.details.regionLimit,0,kind);assert.equal(h.calls.length,0,kind);
  }
 });
+
+function ownFeedUnitEnv(){
+ const h=env(),unitSelector='[data-pagelet^="FeedUnit_"],[data-testid="post_container"]';
+ const unit={ownerDocument:h.doc,isConnected:true,parentElement:null,closest:s=>s===unitSelector?unit:null,contains:n=>n===h.image||n===h.anchor};
+ unit.querySelectorAll=s=>s==='a[href]'?[h.anchor]:s==='img'?[h.image]:[];
+ unit.querySelector=()=>null;
+ h.anchor.closest=s=>s===unitSelector?unit:null;
+ h.image.closest=s=>s===unitSelector?unit:null;
+ h.doc.querySelectorAll=s=>s===unitSelector?[unit]:s==='img'?[h.image]:[];
+ return {...h,unit,unitSelector};
+}
+test('an exact FeedUnit root with no article or message still binds its own image',async()=>{
+ const h=ownFeedUnitEnv(),r=await h.run();assert.equal(r.count,1);assert.equal(r.reason,'CAPTURED');
+ assert.deepEqual(h.calls.map(v=>v.action),['photos','commit']);
+});
+test('a FeedUnit with foreign post identity or excluded image never supplies a crop',async()=>{
+ const foreign=ownFeedUnitEnv();foreign.anchor.href=link.replace(id,'550000000000092');assert.equal((await foreign.run()).count,0);assert.equal(foreign.calls.length,0);
+ const comment=ownFeedUnitEnv(),closest=comment.image.closest;comment.image.closest=s=>s.includes('[role="comment"]')?{}:closest(s);assert.equal((await comment.run()).count,0);assert.equal(comment.calls.length,0);
+});

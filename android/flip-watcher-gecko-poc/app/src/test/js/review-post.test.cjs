@@ -327,3 +327,13 @@ test('own structured photo rendered as SVG or leaf CSS reaches crop commit witho
   assert(!JSON.stringify(r).includes(photoUrl));assert(!JSON.stringify(calls).includes(photoUrl));
  }
 });
+
+test('a complete own FeedUnit header and sibling image bind even without article or text metadata',()=>{
+ const h=env(),unitSelector='[data-pagelet^="FeedUnit_"],[data-testid="post_container"]';
+ const unit={ownerDocument:h.doc,isConnected:true,parentElement:null,closest:s=>s===unitSelector?unit:null,querySelector:()=>null};
+ unit.querySelectorAll=s=>s==='a[href]'?[h.anchor]:[];
+ h.anchor.closest=s=>s===unitSelector?unit:null;
+ h.doc.querySelectorAll=s=>s===unitSelector?[unit]:[];
+ const result=h.run();assert.equal(result.status,'OK');assert.equal(result.bound,1);assert.equal(result.textRead,0);assert.equal(result.evidence.boundCards,1);
+ h.anchor.href=link.replace(id,'550000000000092');assert.equal(h.run().bound,0);
+});
