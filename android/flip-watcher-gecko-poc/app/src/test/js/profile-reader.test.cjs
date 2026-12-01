@@ -178,3 +178,16 @@ test('commentable_feed_story is a root-story wrapper, while actual comment branc
  assert.ok(reader.identity(w,owner));
  assert.equal(reader.identity(postPage({ft:null,href:story.url,scripts:[{comment:story}]}).w,owner),null);
 });
+
+test('reshare capabilities and counters are not an actual shared-story boundary',()=>{
+ const base=modernStory(),story={...base,can_reshare:true,reshare_count:0,is_shared:false};
+ assert.ok(reader.identity(postPage({ft:null,href:story.url,scripts:[story]}).w,owner));
+ for(const extra of [{is_share:true},{is_reshare:1},{shared_story:modernStory()},{quoted_story:modernStory()}])assert.equal(reader.identity(postPage({ft:null,href:story.url,scripts:[{...base,...extra}]}).w,owner),null);
+});
+test('numeric profile mentions inside an h2 message or nested foreign article cannot prove root author',()=>{
+ for(const kind of ['message','nested']){
+  const value=postPage({ft:null}),heading={href:`https://www.facebook.com/profile.php?id=${owner}`,closest:selector=>selector==='h2,h3,[data-ad-rendering-role="profile_name"]'?{}:kind==='message'&&selector===p.messageSelector?{}:kind==='nested'&&selector==='[role="article"],article,[data-pagelet^="FeedUnit_"],[data-testid="post_container"]'?{parentElement:{closest:()=>({})}}:null};
+  value.card.querySelectorAll=selector=>selector==='a[href]'?[heading,value.anchor]:[];
+  assert.equal(reader.identity(value.w,owner),null);
+ }
+});

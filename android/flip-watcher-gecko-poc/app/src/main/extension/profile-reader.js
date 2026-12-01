@@ -86,7 +86,9 @@ function cards(w,proof){return rootCards(w).map(card=>({card,id:onePost(card,pro
 const identityCounterKeys=['profileIdCards','profileIdLinks','profileIdAuthorProofs','profileIdScripts','profileIdJsonParsed','profileIdStructuredPosts','profileIdConflicts','profileIdOversize','profileIdDomAuthors','profileIdDialogs','profileIdPasswords','profileIdLoginForms'];
 const digits=v=>{if(Number.isSafeInteger(v)&&v>0)v=String(v);return typeof v==='string'&&/^\d{5,30}$/.test(v)?v:null;};
 const unsafeStoryKey=/(?:shared|quoted|crosspost|reshare|original_story|attached_story|comment|feedback|attachment|media|caption|avatar|viewer|recipient|sponsor)/i;
-const isShared=n=>Object.keys(n).some(k=>/(?:shared|quoted|crosspost|reshare|original_story|attached_story|^is_share$)/i.test(k)&&n[k]!=null&&n[k]!==false);
+const isShared=n=>Object.entries(n).some(([key,value])=>
+ /^(?:is_share|is_shared|is_reshare|is_crosspost|is_quoted)$/.test(key)&&(value===true||value===1)||
+ /^(?:shared_story|quoted_story|crosspost_story|reshared_story|original_story|attached_story|shared_post|quoted_post|crosspost|reshare|quoted|shared)$/.test(key)&&value!==null&&typeof value==='object');
 function postLink(raw){
  const u=url(raw);if(!u||u.searchParams.has('comment_id')||u.searchParams.has('reply_comment_id'))return null;
  const m=/^\/([A-Za-z0-9_.-]{1,100})\/posts\/([^/]+)\/?$/.exec(u.pathname);
@@ -197,6 +199,8 @@ function postIdentity(w,id,current,isVanity,diagnostics={},cache=null){
   // message mentions and arbitrary profile links elsewhere in the document.
   for(const anchor of anchors){
    if(!anchor.closest?.('h2,h3,[data-ad-rendering-role="profile_name"]'))continue;
+   if(anchor.closest?.(root.FlipDesktopPreview?.messageSelector||'[data-ad-preview="message"],[data-ad-comet-preview="message"],[data-testid="post_message"],[data-ad-rendering-role="message"],[data-ad-rendering-role="story_message"]'))continue;
+   const boundary=anchor.closest?.(article+','+unit);if(boundary&&boundary!==card&&boundary.parentElement?.closest(article+','+unit)!==card)continue;
    const u=url(anchor.href);if(!u)continue;
    const owner=u.pathname==='/profile.php'?digits(u.searchParams.get('id')):digits(u.pathname.match(/^\/(\d{5,30})\/?$/)?.[1])||digits(u.pathname.match(/^\/people\/[^/]+\/(\d{5,30})\/?$/)?.[1]);
    if(owner){diagnostics.profileIdDomAuthors++;if(owner===id)own=true;else conflict=true;}
