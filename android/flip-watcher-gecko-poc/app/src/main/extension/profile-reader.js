@@ -137,7 +137,7 @@ function storyParts(n){
  }
  parts(n,0,'');
  const posts=links.map(postLink);
- if(!actors.length||!posts.length||!posts.every(p=>p.post===posts[0].post)||!rootId&&!/^(Story|Post)$/.test(n.__typename||''))return null;
+ if(!actors.length||!posts.length||!posts.every(p=>p.post===posts[0].post)||rootId&&digits(posts[0].post)&&posts[0].post!==rootId||!rootId&&!/^(Story|Post)$/.test(n.__typename||''))return null;
  return {numeric:rootId||posts[0].post,post:posts[0].post,actors,links:posts,text:[...new Set(texts)].length===1?texts[0]:''};
 }
 function initialEvidence(body,id,currentAlias,diagnostics){
@@ -150,7 +150,7 @@ function initialEvidence(body,id,currentAlias,diagnostics){
   if(Array.isArray(n)){for(const child of n.slice(0,200))walk(child,depth+1);return;}
   if(isShared(n))return;
   const type=/^(Story|Post)$/.test(n.__typename||'')||['post_id','postId','story_fbid','story_id','storyId'].some(k=>digits(n[k]));
-  if(type){const part=storyParts(n);if(part){diagnostics.profileIdStructuredPosts++;records.push(part);}}
+  if(type){const part=storyParts(n);if(part){diagnostics.profileIdStructuredPosts++;records.push(part);}return;}
   for(const [key,child]of Object.entries(n).slice(0,120))if(!(key!=='commentable_feed_story'&&unsafeStoryKey.test(key))&&!/(?:actor|author|owner|profile)/i.test(key))walk(child,depth+1);
  }
  for(const root of roots)walk(root,0);

@@ -191,3 +191,12 @@ test('numeric profile mentions inside an h2 message or nested foreign article ca
   assert.equal(reader.identity(value.w,owner),null);
  }
 });
+
+test('numeric root identity and numeric permalink must match, without lifting a nested Story from a foreign root',()=>{
+ const mismatched=modernStory({id:'550000000000001',display:'550000000000002'});
+ assert.equal(reader.identity(postPage({ft:null,href:mismatched.url,scripts:[mismatched]}).w,owner),null);
+ assert.deepEqual(reader.structuredRecords(JSON.stringify(mismatched),owner,globalThis.FlipFacebookCollectorCore),[]);
+ const own=modernStory(),foreign={__typename:'Story',post_id:'550000000000099',url:'https://www.facebook.com/foreign/posts/550000000000099/',comet_sections:{content:{story:own}}};
+ assert.equal(reader.identity(postPage({ft:null,href:own.url,scripts:[foreign]}).w,owner),null);
+ const counters={profileIdJsonParsed:0,profileIdStructuredPosts:0};assert.deepEqual(reader.initialEvidence(JSON.stringify(foreign),owner,owner,counters),[]);
+});
