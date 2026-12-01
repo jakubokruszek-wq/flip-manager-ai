@@ -2,13 +2,13 @@
 
 The 0.5.121 phone reports prove that both profiles failed independent ownership and that all detail attempts returned false. They do not prove which post/photo condition failed. Rendering frames alone do not prove that a feed has hydrated.
 
-This revision repairs two compatibility gaps: profile ownership split across sections of the same root Story, and directly opened posts using a complete FeedUnit instead of article. A detail worker retries hydration on the same document/port within the existing per-post and source budgets. It never uses the requested URL as sufficient ownership proof.
+This revision repairs two compatibility gaps: profile ownership split across sections of the same root Story, and directly opened posts using a complete FeedUnit instead of article. Profiles may perform at most two short DOM scrolls on the same candidate document to reveal a lazy feed before independent ownership can be proved. This does not grant extraction or capture. A detail worker retries hydration on the same document/port within the existing per-post and source budgets. It never uses the requested URL as sufficient ownership proof.
 
 ## Profile failure evidence
 
 `profileIdReason`: 4 = no independent author/post proof; 5 = conflicting head owner; 8 = document changed; 9 = visible password/login form; 10 = visible dialog. Other existing reasons retain their previous values.
 
-The bounded numeric counters distinguish root cards, post links, independent author proofs, script blocks, parsed JSON, structured posts, conflicts, skipped oversized blocks, root heading authors, visible dialogs, password inputs and login forms. No raw HTML, account names, input values or cookies are reported. Do not infer a login failure merely from zero cards or metadata.
+The bounded numeric counters distinguish root cards, post links, independent author proofs, script blocks, parsed JSON, structured posts, conflicts, skipped oversized blocks, root heading authors, visible dialogs, password inputs, login forms and pre-identity warmup steps. No raw HTML, account names, input values or cookies are reported. Do not infer a login failure merely from zero cards or metadata.
 
 ## Detail outcome
 
