@@ -81,7 +81,7 @@ class WatcherScheduleInstrumentedTest {
                 assertTrue("Edit hours must be visible before scrolling the journal",button.getGlobalVisibleRect(visible))
                 assertEquals("The whole edit control must fit",button.height,visible.height())
                 val scroll=decor.findViewWithTag<android.widget.ScrollView>("automation.scroll")
-                assertTrue("Long journal must scroll",scroll.getChildAt(0).height>scroll.height)
+                assertFalse("Technical journal is collapsed by default",decor.findViewWithTag<android.view.View>("automation.status").isShown)
                 button.performClick()
             }
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync()

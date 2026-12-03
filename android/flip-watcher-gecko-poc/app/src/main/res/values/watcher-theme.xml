@@ -1,0 +1,13 @@
+<resources>
+    <style name="Theme.Watcher" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#D5B45E</item>
+        <item name="android:windowBackground">#0D1013</item>
+        <item name="android:colorBackground">#0D1013</item>
+        <item name="android:textColorPrimary">#F5F3ED</item>
+        <item name="android:textColorSecondary">#A4ADB8</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:navigationBarColor">#0D1013</item>
+    </style>
+</resources>

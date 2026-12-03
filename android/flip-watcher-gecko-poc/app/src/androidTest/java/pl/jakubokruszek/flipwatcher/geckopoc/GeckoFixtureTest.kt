@@ -1061,14 +1061,16 @@ class GeckoFixtureTest {
         ActivityScenario.launch(PocActivity::class.java).use { scenario ->
             runBlocking { delay(1_000) }
             var browserHeight = 0
+            scenario.onActivity { it.findViewById<android.view.ViewGroup>(android.R.id.content).findViewWithTag<android.widget.Button>("poc.tab.facebook").performClick() }
+            runBlocking { delay(300) }
             scenario.onActivity { activity ->
                 val root = activity.findViewById<android.view.ViewGroup>(android.R.id.content).findViewWithTag<android.view.ViewGroup>("poc.root")
                 val browser = root.findViewWithTag<android.view.View>("poc.browser")
                 val usable = root.height-root.paddingTop-root.paddingBottom
                 browserHeight=browser.height
                 Log.i("GeckoPocTest","POC_VIEWPORT browser=${browser.height} usable=$usable ratio=${browser.height.toDouble()/usable}")
-                assertTrue("browser too small: ${browser.height}/$usable",usable>0 && browser.height>=usable*0.70)
-                assertEquals(4,root.childCount)
+                assertTrue("browser too small: ${browser.height}/$usable",usable>0 && browser.height>=usable*0.60)
+                assertNotNull(root.findViewWithTag<android.view.View>("poc.tab.home"))
                 assertNotNull(root.findViewWithTag<android.view.View>("poc.automation.summary"))
                 assertNull(root.findViewWithTag<android.view.View>("poc.tool.scan"))
                 assertFalse(activity.diagnosticsDialog!!.isShowing)

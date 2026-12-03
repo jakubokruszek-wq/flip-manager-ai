@@ -52,6 +52,11 @@ class PocActivity : ComponentActivity() {
     private lateinit var offersPanel:OffersPanel
     private lateinit var facebookTab:Button
     private lateinit var offersTab:Button
+    private lateinit var homeTab:Button
+    private lateinit var homePanel:WatcherHomePanel
+    private lateinit var browserControls:LinearLayout
+    private var homeSelected=true
+    private data class HomeSnapshot(val text:String,val state:ScanState,val enabled:Boolean,val hours:String,val next:String,val paired:Boolean)
     private lateinit var banner: TextView
     private lateinit var diagnostics: TextView
     private lateinit var output: TextView
@@ -141,7 +146,7 @@ class PocActivity : ComponentActivity() {
             }.onFailure{archiveError="Nie udało się odczytać zapisanej bazy. Plik pozostaje zachowany; nie zastępujemy go pustym wynikiem."}
             if(::offersPanel.isInitialized&&desktopRows.isNotEmpty())offersPanel.showRows(desktopRows,thumbnails=::offerPictures)else showSavedResult()
             render()
-            if(desktopRows.isEmpty()&&session==null&&savedResult?.rows?.isNotEmpty()==true&&!busyForTabs())selectContentTab(true)
+            if(!homeSelected&&desktopRows.isEmpty()&&session==null&&savedResult?.rows?.isNotEmpty()==true&&!busyForTabs())selectContentTab(true)
         }
     }
     private fun saveResult(rows:List<DesktopRow> = desktopRows,ocr:List<DesktopRow> = ocrResults.values.toList(),photos:Boolean=false,extraImages:DesktopThumbnails?=null){
@@ -236,7 +241,7 @@ class PocActivity : ComponentActivity() {
         automationLiveJob?.cancel()
         automationLiveJob=lifecycleScope.launch{
             while(true){
-                val text=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
+                val snapshot=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
                     runCatching{
                         val state=WatcherScanStatus.read(this@PocActivity)
                         val enabled=WatcherAutomation.enabled(this@PocActivity)
@@ -244,13 +249,14 @@ class PocActivity : ComponentActivity() {
                         val window=AutomationPolicy.current(java.time.Instant.now(),java.time.ZoneId.systemDefault(),WatcherAutomation.schedule(this@PocActivity))
                         val prefs=WatcherAutomation.preferences(this@PocActivity)
                         val pending=enabled&&!state.active&&state.started<window.at.toEpochMilli()&&window.at.toEpochMilli()>=prefs.getLong("schedule_since",0)&&prefs.getString("completed_slot",null)!=window.key
-                        (if(!enabled)"Automat wyłączony"
+                        val summary=(if(!enabled)"Automat wyłączony"
                         else if(state.total>0)"Automat ${state.done}/${state.total}: "+ScanStatusText.title(state,true,System.currentTimeMillis(),null)
                         else if(pending)"Automat: skan oczekuje"
                         else "Automat: "+ScanStatusText.title(state,true,System.currentTimeMillis(),null))+" • Podgląd"
-                    }.getOrDefault("Automat: nie udało się odczytać stanu • Podgląd")
+                        HomeSnapshot(summary,state,enabled,WatcherAutomation.schedule(this@PocActivity).joinToString(" • ",transform=AutomationPolicy::label),next,runCatching{WatcherLink.load(this@PocActivity)!=null}.getOrDefault(false))
+                    }.getOrNull()
                 }
-                automationSummary.text=text
+                if(snapshot!=null){automationSummary.text=snapshot.text;homePanel.update(snapshot.state,snapshot.enabled,snapshot.hours,snapshot.next,snapshot.paired)}
                 delay(2_000)
             }
         }
@@ -375,12 +381,34 @@ class PocActivity : ComponentActivity() {
     private fun selectContentTab(offers:Boolean){
         if(busyForTabs()||!::offersPanel.isInitialized)return
         if(offers&&desktopRows.isEmpty())showSavedResult()
+        homeSelected=false;homePanel.visibility=View.GONE;homeTab.isSelected=false
+        browserControls.visibility=if(offers)View.GONE else View.VISIBLE
+        banner.visibility=if(offers)View.GONE else View.VISIBLE;automationSummary.visibility=View.VISIBLE
         geckoView.visibility=if(offers)View.GONE else View.VISIBLE
         offersPanel.visibility=if(offers)View.VISIBLE else View.GONE
         facebookTab.isSelected=!offers;offersTab.isSelected=offers
         facebookTab.setTypeface(null,if(offers)Typeface.NORMAL else Typeface.BOLD)
         offersTab.setTypeface(null,if(offers)Typeface.BOLD else Typeface.NORMAL)
         if(offers)geckoView.clearFocus()
+    }
+    private fun showHome(){
+        if(busyForTabs())return
+        homeSelected=true;homePanel.visibility=View.VISIBLE;homeTab.isSelected=true
+        offersPanel.visibility=View.GONE;geckoView.visibility=View.GONE;geckoView.clearFocus()
+        facebookTab.isSelected=false;offersTab.isSelected=false;browserControls.visibility=View.GONE
+        banner.visibility=View.GONE;automationSummary.visibility=View.GONE
+    }
+    private fun startFromHome(){
+        lifecycleScope.launch{
+            val paired=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){runCatching{WatcherLink.load(this@PocActivity)!=null}.getOrDefault(false)}
+            if(!paired){watcherConnection();return@launch}
+            if(!WatcherAutomation.enabled(this@PocActivity)){automationSettings();return@launch}
+            runCatching{
+                closeSession()
+                val state=WatcherScanStatus.read(this@PocActivity)
+                if(state.active||state.phase in setOf("QUEUED","WAITING_UI","RETRY"))WatcherAutomation.resume(this@PocActivity)else WatcherAutomation.requestScan(this@PocActivity)
+            }.onSuccess{moveTaskToBack(true)}.onFailure{android.widget.Toast.makeText(this@PocActivity,"Nie udało się zlecić skanu. Sprawdź ustawienia automatu.",android.widget.Toast.LENGTH_LONG).show()}
+        }
     }
     private fun cancelReview(code:String){
         if(!reviewBusy)return
@@ -1022,14 +1050,15 @@ class PocActivity : ComponentActivity() {
             val hours=times.joinToString(" • ",transform=AutomationPolicy::label)
             val next=AutomationPolicy.next(java.time.Instant.now(),java.time.ZoneId.systemDefault(),times).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm"))
             val actions=android.widget.LinearLayout(this@PocActivity).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(24,8,24,8)}
+            actions.addView(WatcherUi.label(this,"Godziny: $hours",16f,bold=true))
+            actions.addView(WatcherUi.label(this,"Następny termin: $next",14f,muted=true))
             val dialog=AlertDialog.Builder(this@PocActivity).setTitle("Automat: "+if(enabled)"włączony" else "wyłączony")
                 .setView(android.widget.ScrollView(this).apply{tag="automation.scroll";isFillViewport=false;addView(actions)})
                 .setNegativeButton("Zamknij",null)
-                .setNeutralButton("Ponów wysyłkę"){_,_->lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO){WatcherOutbox(this@PocActivity).use{it.retry()};if(WatcherAutomation.enabled(this@PocActivity))WatcherAutomation.retry(this@PocActivity)}}
                 .setPositiveButton(if(enabled)"Wyłącz automat" else "Włącz automat"){_,_->
                     if(enabled)WatcherAutomation.configure(this@PocActivity,false)
                     else lifecycleScope.launch {
-                        val paired=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){runCatching{WatcherLink.load(this@PocActivity)!=null}.getOrDefault(false)}
+                        val paired=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){runCatching{runCatching{WatcherLink.load(this@PocActivity)!=null}.getOrDefault(false)}.getOrDefault(false)}
                         if(!paired){output.text="Najpierw połącz Watchera z Managerem.";return@launch}
                         closeSession()
                         if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
@@ -1038,27 +1067,31 @@ class PocActivity : ComponentActivity() {
                         output.text="Automat włączony. Po opuszczeniu aplikacji może wykonać zaległe okno. Godziny i dziennik są w panelu automatu."
                     }
                 }.create()
-            actions.addView(android.widget.CheckBox(this@PocActivity).apply{
+            val advanced=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL}
+            advanced.addView(android.widget.CheckBox(this@PocActivity).apply{
                 tag="automation.render.diagnostics";text="Diagnostyka obrazu — maks. 30 minut";isSaveEnabled=false
                 isChecked=RenderDiagnostics.enabled(this@PocActivity)
                 setOnCheckedChangeListener{_,checked->RenderDiagnostics.set(this@PocActivity,checked)}
             })
-            actions.addView(android.widget.TextView(this).apply{text="Opcjonalne liczniki obrazu, czasy i stan pamięci. Bez treści ofert, zdjęć i danych logowania. Sposób skanowania pozostaje taki sam.";textSize=13f})
+            advanced.addView(android.widget.TextView(this).apply{text="Opcjonalne liczniki obrazu, czasy i stan pamięci. Bez treści ofert, zdjęć i danych logowania. Sposób skanowania pozostaje taki sam.";textSize=13f})
             actions.addView(android.widget.Button(this@PocActivity).apply{text="Podgląd postępu na żywo";tag="automation.live.open";setOnClickListener{dialog.dismiss();startActivity(Intent(this@PocActivity,ScanStatusActivity::class.java))}})
-            actions.addView(android.widget.Button(this@PocActivity).apply{text="Porównaj obraz: okno i tło";tag="automation.render.compare";setOnClickListener{closeSession();dialog.dismiss();startActivity(Intent(this@PocActivity,RenderComparisonActivity::class.java))}})
-            actions.addView(android.widget.Button(this@PocActivity).apply{text="Usuń zapisane przed datą…";tag="automation.cleanup";setOnClickListener{dialog.dismiss();askSavedCleanup()}})
+            advanced.addView(android.widget.Button(this@PocActivity).apply{text="Porównaj obraz: okno i tło";tag="automation.render.compare";setOnClickListener{closeSession();dialog.dismiss();startActivity(Intent(this@PocActivity,RenderComparisonActivity::class.java))}})
+            advanced.addView(android.widget.Button(this@PocActivity).apply{text="Usuń zapisane przed datą…";tag="automation.cleanup";setOnClickListener{dialog.dismiss();askSavedCleanup()}})
             actions.addView(android.widget.Button(this@PocActivity).apply{text="Liczba i godziny skanów";tag="automation.edit";setOnClickListener{dialog.dismiss();editAutomationSchedule()}})
             actions.addView(android.widget.Button(this@PocActivity).apply{
                 text="Skan teraz w tle";tag="automation.scan.now";isEnabled=enabled
                 setOnClickListener{closeSession();WatcherAutomation.requestScan(this@PocActivity);dialog.dismiss();output.text="Skan zlecony. Schowaj aplikację, aby rozpocząć. Postęp znajdziesz w powiadomieniu. Otwarty podgląd wstrzyma ręczny skan."}
             })
-            actions.addView(android.widget.Button(this@PocActivity).apply{
+            advanced.addView(android.widget.Button(this@PocActivity).apply{
                 text="Ustawienia Androida";setOnClickListener{startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:$packageName")))}
             })
-            actions.addView(android.widget.TextView(this).apply{
+            advanced.addView(android.widget.TextView(this).apply{
                 tag="automation.status";text="Godziny: $hours\nNastępne okno: $next (czas telefonu).\n\nAutomat skanuje w tle po opuszczeniu aplikacji. Skan ręczny wymaga otwartego ekranu aplikacji. Android może opóźnić start; po wymuszonym zatrzymaniu trzeba ponownie otworzyć aplikację.\n\nOferty i przypisane miniatury trafiają do sparowanego Managera. Automat odczytuje też tekst ze zdjęć lokalnym OCR i uzupełnia brakujące dane; nie nadpisuje sprzecznych danych tekstowych. Kolejka ponawia wysyłkę bez duplikatów. Logowanie i baza pozostają na telefonie. CAPTCHA wymaga ręcznej obsługi.\n\n"+status
                 setTextIsSelectable(true)
             })
+            advanced.addView(Button(this).apply{text="Ponów wysyłkę";setOnClickListener{lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO){WatcherOutbox(this@PocActivity).use{it.retry()};if(WatcherAutomation.enabled(this@PocActivity))WatcherAutomation.retry(this@PocActivity)}}})
+            WatcherUi.collapsible(actions,"Diagnostyka i dane","automation.advanced",advanced)
+            WatcherUi.decorate(actions)
             automationStatusDialog?.dismiss();automationStatusDialog=dialog
             dialog.setOnDismissListener{if(automationStatusDialog===dialog)automationStatusDialog=null}
             dialog.show()
@@ -1669,7 +1702,7 @@ class PocActivity : ComponentActivity() {
             kind == PageKind.APPROVED_GROUP -> "Zatwierdzona grupa otwarta. Możesz uruchomić jeden skan."
             else -> "Sesja otwarta (${kind.name})."
         }
-        banner.setBackgroundColor(if (stop != null) Color.parseColor("#B3261E") else Color.parseColor("#1E5AA8"))
+        banner.setBackgroundColor(if (stop != null) Color.parseColor("#572D30") else WatcherUi.raised)
 
         val canScan = open && !reviewWorking() && !desktopBusy && !shareBusy && !responseBusy && !scanning && stop == null && !preferences.getBoolean(groupPreference(KEY_ONE_SCAN_USED), false) && PocPolicy.canScan(kind) && channel?.isConnected == true
         buttons["open"]?.isEnabled = !watcherBusy
@@ -1690,7 +1723,7 @@ class PocActivity : ComponentActivity() {
         buttons["tools"]?.isEnabled = !watcherBusy && !reviewWorking() && !desktopBusy && !shareBusy && !responseBusy && !visibleBusy && !scanning && !inspectingDom && !measuringLoad
         if(::offersTab.isInitialized){
             val enabled=!busyForTabs()
-            facebookTab.isEnabled=enabled;offersTab.isEnabled=enabled
+            facebookTab.isEnabled=enabled;offersTab.isEnabled=enabled;homeTab.isEnabled=enabled
             offersTab.text="Oferty (${displayedRows().count{OfferQuality.reason(it,offerPictures(it.postId).count{b->!b.isRecycled},savedResult?.postTexts?.get(it.postId))==null}})"
         }
         listOf("desktopResult","reviewResult","ocrResult","deleteResults","savedOcr","photoDiagnosis","watcherGroups","watcherConnect").forEach{buttons[it]?.isEnabled=!busyForTabs()}
@@ -1718,7 +1751,7 @@ class PocActivity : ComponentActivity() {
         fun button(key: String, label: String, onClick: () -> Unit) = Button(this).apply {
             text = label
             isAllCaps = false
-            textSize = 13f
+            WatcherUi.button(this)
             tag = "poc.tool.$key"
             setOnClickListener {
                 if (key in setOf("open", "group", "tools")) onClick()
@@ -1748,13 +1781,13 @@ class PocActivity : ComponentActivity() {
         diagnostics = TextView(this).apply {
             typeface = Typeface.MONOSPACE
             textSize = 10.5f
-            setTextColor(Color.parseColor("#1B1B1F"))
+            setTextColor(WatcherUi.muted)
             setTextIsSelectable(true)
         }
         output = TextView(this).apply {
             typeface = Typeface.MONOSPACE
             textSize = 10.5f
-            setTextColor(Color.parseColor("#1B1B1F"))
+            setTextColor(WatcherUi.muted)
             setTextIsSelectable(true)
         }
         val info = LinearLayout(this).apply {
@@ -1808,66 +1841,72 @@ class PocActivity : ComponentActivity() {
         }
         toolPanel.visibility=View.GONE
         val mainTools=LinearLayout(this).apply{
-            orientation=LinearLayout.VERTICAL
-            addView(android.widget.ImageView(this@PocActivity).apply{
-                setImageResource(R.drawable.metron_company)
-                contentDescription="MetrON — Nieruchomości i Inwestycje"
-                scaleType=android.widget.ImageView.ScaleType.FIT_CENTER
-                setBackgroundColor(Color.rgb(6,15,28))
-                layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,(112*dp).toInt())
-            })
-            addView(row(button("desktopPreview","Automatyczny podgląd • 30 s"){startDesktopPreview()}))
-            addView(row(button("desktopResult","Oferty"){selectContentTab(true)}))
-            addView(row(button("watcherConnect","Połącz / synchronizuj Watchera"){watcherConnection()}))
-            addView(row(button("automation","Automat — harmonogram i stan"){automationSettings()}))
-            addView(row(button("watcherGroups","Wybierz grupę Watchera"){chooseWatcherGroup()}))
-            addView(row(button("deleteResults","Kasuj bazę"){askDeleteResults()}))
-            addView(row(button("reviewResult","Ostatni wynik uzupełniania"){showReviewResult()}))
-            addView(row(button("ocrResult","Ostatni wynik OCR"){showOcrReport()}))
-            addView(row(button("savedOcr","OCR zapisanych zdjęć"){askSavedOcr()}))
-            addView(row(button("photoDiagnosis","Ostatnia diagnoza zdjęcia"){showPhotoDiagnosis()}))
-            addView(row(Button(this@PocActivity).apply{text="Archiwum narzędzi";setOnClickListener{toolPanel.visibility=if(toolPanel.visibility==View.VISIBLE)View.GONE else View.VISIBLE}}))
-            addView(toolPanel)
+            orientation=LinearLayout.VERTICAL;setPadding((16*dp).toInt(),(8*dp).toInt(),(16*dp).toInt(),(16*dp).toInt())
+            addView(WatcherUi.label(this@PocActivity,"Codzienna praca",18f,bold=true))
+            addView(row(button("automation","Automat i harmonogram"){automationSettings()}))
+            addView(row(button("watcherConnect","Połączenie z Managerem"){watcherConnection()}))
+            val advanced=LinearLayout(this@PocActivity).apply{
+                orientation=LinearLayout.VERTICAL
+                addView(row(button("watcherGroups","Grupa w lokalnym podglądzie"){chooseWatcherGroup()}))
+                addView(row(button("desktopResult","Zachowane oferty"){selectContentTab(true)}))
+                addView(row(button("desktopPreview","Ręczny podgląd • 30 s"){startDesktopPreview()}))
+                addView(row(button("deleteResults","Usuń lokalną bazę…"){askDeleteResults()}))
+                addView(row(button("reviewResult","Raport uzupełniania"){showReviewResult()}))
+                addView(row(button("ocrResult","Raport OCR"){showOcrReport()}))
+                addView(row(button("savedOcr","OCR zapisanych zdjęć"){askSavedOcr()}))
+                addView(row(button("photoDiagnosis","Diagnoza zdjęcia"){showPhotoDiagnosis()}))
+                WatcherUi.collapsible(this,"Archiwum testów","workspace.archive",toolPanel)
+            }
+            WatcherUi.collapsible(this,"Zaawansowane","workspace.advanced",advanced)
+            addView(WatcherUi.label(this@PocActivity,"Flip Watcher · ${BuildConfig.VERSION_NAME}",12f,muted=true))
         }
+        WatcherUi.decorate(toolPanel)
         val menuScroll = ScrollView(this).apply { addView(mainTools) }
-        diagnosticsDialog = AlertDialog.Builder(this).setTitle("Narzędzia i raport")
-            .setView(menuScroll).setNegativeButton("Wróć do Facebooka", null).create()
+        diagnosticsDialog = AlertDialog.Builder(this).setTitle("Ustawienia Watchera")
+            .setView(menuScroll).setNegativeButton("Zamknij", null).create()
         val root = LinearLayout(this).apply {
             tag = "poc.root"
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#FAFAFC"))
-            addView(banner)
+            setBackgroundColor(WatcherUi.background)
+            addView(row(WatcherUi.label(this@PocActivity,"Flip Watcher",22f,bold=true).apply{layoutParams=LinearLayout.LayoutParams(0,-2,1f)},button("tools","Ustawienia"){diagnosticsDialog?.show()}).apply{setPadding((16*dp).toInt(),(8*dp).toInt(),(16*dp).toInt(),(8*dp).toInt())})
+            addView(banner.apply{visibility=View.GONE})
             automationSummary=TextView(this@PocActivity).apply{
                 tag="poc.automation.summary";text="Automat — podgląd postępu";textSize=12f;maxLines=1
                 includeFontPadding=false;ellipsize=android.text.TextUtils.TruncateAt.END
                 setPadding((10*dp).toInt(),dp.toInt(),(10*dp).toInt(),dp.toInt())
-                setBackgroundColor(Color.parseColor("#E8F1FA"));isClickable=true;isFocusable=true
+                setBackgroundColor(WatcherUi.raised);setTextColor(WatcherUi.muted);visibility=View.GONE;isClickable=true;isFocusable=true
                 setOnClickListener{startActivity(Intent(this@PocActivity,ScanStatusActivity::class.java))}
             }
             addView(automationSummary)
-            addView(row(
-                button("open", "Otwórz sesję") { if(ocrBusy)cancelOcr("CANCELLED") else if(reviewClosing)Unit else if(reviewBusy)cancelReview("CANCELLED") else if(desktopBusy)finishDesktop("CANCELLED",show=false) else if (session == null) askConsentAndOpen() else closeSession() },
-                button("group", "Otwórz grupę") { load(PocPolicy.APPROVED_GROUP_URL, login = false) },
-                button("tools", "Narzędzia / raport") { diagnosticsDialog?.show() },
-            ))
+            browserControls=row(
+                button("open", "Otwórz sesję") { if(ocrBusy)cancelOcr("CANCELLED") else if(reviewClosing)Unit else if(reviewBusy)cancelReview("CANCELLED") else if(desktopBusy)finishDesktop("CANCELLED",show=false) else if(session==null)askConsentAndOpen()else closeSession() },
+                button("group", "Otwórz grupę") { load(PocPolicy.APPROVED_GROUP_URL,login=false) }
+            ).apply{visibility=View.GONE}
+            addView(browserControls)
             addView(LinearLayout(this@PocActivity).apply{
                 orientation=LinearLayout.VERTICAL
                 layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1f)
-                facebookTab=Button(this@PocActivity).apply{tag="poc.tab.facebook";text="Facebook";isSelected=true;setTypeface(null,Typeface.BOLD);isAllCaps=false;setOnClickListener{selectContentTab(false)}}
+                facebookTab=Button(this@PocActivity).apply{tag="poc.tab.facebook";text="Facebook";isSelected=false;setTypeface(null,Typeface.BOLD);isAllCaps=false;setOnClickListener{selectContentTab(false)}}
                 offersTab=Button(this@PocActivity).apply{tag="poc.tab.offers";text="Oferty (0)";isAllCaps=false;setOnClickListener{selectContentTab(true)}}
-                addView(row(facebookTab,offersTab).apply{
+                WatcherUi.button(facebookTab);WatcherUi.button(offersTab)
+                homeTab=Button(this@PocActivity).apply{tag="poc.tab.home";text="Start";isSelected=true;WatcherUi.button(this);setOnClickListener{showHome()}}
+                addView(row(homeTab,offersTab,facebookTab).apply{
                     for(i in 0 until childCount)getChildAt(i).layoutParams=LinearLayout.LayoutParams(0,(48*dp).toInt(),1f)
                 })
                 addView(FrameLayout(this@PocActivity).apply{
                     layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1f)
                     geckoView.layoutParams=FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT)
-                    addView(geckoView)
+                    addView(geckoView.apply{visibility=View.GONE})
                     offersPanel=OffersPanel(this@PocActivity,{openOffer(it)},{showReviewOrDesktopResult()},onEnrich={askReviewData()},onOcr={askOcr()},ocrAvailable={desktopThumbnails.ocrRows(it).isNotEmpty()},ocrResult={if(desktopRows.isEmpty())savedResult?.ocr?.firstOrNull{r->r.postId==it} else ocrResults[it]},onDelete={askDeleteResults()},onSavedOcr={askSavedOcr()},savedCrops={savedResult?.photos?.count{it.crop}?:0},onInspect={askReviewData(withOcr=true,selectedPostId=it.postId)},onPhotos={askPhotos()},photoAvailable=::hasOfferPhoto).apply{
                         layoutParams=FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT)
                         visibility=View.GONE
                         showRows(emptyList())
                     }
                     addView(offersPanel)
+                    homePanel=WatcherHomePanel(this@PocActivity,::startFromHome,
+                        {runCatching{ScanUserControl.stop(this@PocActivity)}.onFailure{android.widget.Toast.makeText(this@PocActivity,"Nie udało się zatrzymać skanu. Spróbuj ponownie.",android.widget.Toast.LENGTH_LONG).show()};monitorAutomation()},
+                        {startActivity(Intent(this@PocActivity,ScanStatusActivity::class.java))},::editAutomationSchedule,::watcherConnection)
+                    addView(homePanel,FrameLayout.LayoutParams(-1,-1))
                 })
             })
         }
