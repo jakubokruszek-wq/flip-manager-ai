@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "importedAt": "2026-12-03T07:29:08.432Z",
+  "importedAt": "2026-12-04T14:55:13.599Z",
   "latestRegistryVersion": "2026-11-12T16:04:23",
   "sourceUrl": "https://nowa.mapa.lodz.pl/dla-profesjonalistow/",
   "boundarySourceUrl": "https://www.mapa.lodz.pl/3/rest/services/SMM/MapServer/14",
-  "archiveCount": 13,
+  "archiveCount": 14,
   "observationCount": 43421,
   "locatedCandidateCount": 520,
   "unlocatedCandidateCount": 1,
