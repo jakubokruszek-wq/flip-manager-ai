@@ -17,6 +17,16 @@ test('rentals: purchase, tenant, monthly dues without duplicates, partial paymen
  const tabs=page.getByRole('navigation',{name:'Sekcje wynajmu'});await tabs.getByRole('button',{name:'Najem',exact:true}).click();await page.getByRole('button',{name:'Dodaj najem',exact:true}).click();await editor.getByLabel('Najemca',{exact:true}).fill('Jan Testowy');await editor.getByLabel('Początek najmu',{exact:true}).fill('2026-01-01');await editor.getByLabel('Czynsz dla Ciebie (zł)',{exact:true}).fill('2500');await editor.getByLabel('Administracja i media (zł)',{exact:true}).fill('600');await editor.getByLabel('Kaucja umowna (zł)',{exact:true}).fill('3000');await editor.getByRole('button',{name:'Zapisz',exact:true}).click();await page.getByText('Jan Testowy',{exact:true}).waitFor();
  const today=await page.evaluate(()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));const month=today.slice(0,7);await page.getByLabel('Miesiąc podsumowania',{exact:true}).fill(month);await tabs.getByRole('button',{name:'Rozliczenia',exact:true}).click();const rental=[...records.values()][0];await page.getByLabel('Najem do naliczenia',{exact:true}).selectOption(rental.data.leases[0].id);await page.getByRole('button',{name:'Nalicz miesiąc z umowy',exact:true}).click();await until(async()=>records.get(rental.id).data.charges.length===2);await page.getByRole('button',{name:'Nalicz miesiąc z umowy',exact:true}).click();await page.getByText('Ten miesiąc ma już należności.',{exact:true}).waitFor();assert.equal(records.get(rental.id).data.charges.length,2);
  await page.getByRole('button',{name:'Nie — jeszcze nie zapłacili',exact:true}).first().click();await until(async()=>records.get(rental.id).data.charges.some(c=>c.paymentStatus==='unpaid'));await page.getByRole('button',{name:'Kiedy zapłacą?',exact:true}).first().click();await page.getByLabel('Obiecana data zapłaty',{exact:true}).fill('2026-12-02');await page.getByRole('button',{name:'Zapisz zapowiedź',exact:true}).click();await until(async()=>records.get(rental.id).data.charges.some(c=>c.expectedDate==='2026-12-02'));
+ // Open the payment editor from the bottom of the current month's dues on a phone.
+ await page.getByRole('button',{name:'Tak — zapisz wpłatę',exact:true}).last().click();
+ await page.getByRole('dialog',{name:'Zapisz wpłatę',exact:true}).waitFor();
+ const editorPosition=await editor.boundingBox();
+ assert.ok(editorPosition.y>=0&&editorPosition.y<400,'Payment form should open in the visible phone viewport');
+ assert.equal(await editor.getByLabel('Rozliczana należność',{exact:true}).inputValue(),records.get(rental.id).data.charges.at(-1).id);
+ assert.equal(await editor.getByLabel('Kwota wpłaty (zł)',{exact:true}).inputValue(),'600');
+ await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog').count(),0);
+ await page.getByRole('button',{name:'Tak — zapisz wpłatę',exact:true}).last().click();
+ await editor.getByRole('button',{name:'Anuluj edycję',exact:true}).click();
  await page.getByRole('button',{name:'Zapisz wpłatę',exact:true}).click();await editor.getByLabel('Rozliczana należność',{exact:true}).selectOption(records.get(rental.id).data.charges.find(c=>c.kind==='rent').id);await editor.getByLabel('Kwota wpłaty (zł)',{exact:true}).fill('1000');await editor.getByRole('button',{name:'Zapisz',exact:true}).click();await until(async()=>records.get(rental.id).data.payments.length===1);assert.equal(records.get(rental.id).data.payments[0].amount,100000);
  await page.getByRole('button',{name:'Rozlicz kaucję',exact:true}).click();await editor.getByLabel('Kwota kaucji (zł)',{exact:true}).fill('3000');await editor.getByRole('button',{name:'Zapisz',exact:true}).click();await until(async()=>records.get(rental.id).data.deposits.length===1);
  await tabs.getByRole('button',{name:'Wydatki',exact:true}).click();await page.getByRole('button',{name:'Dodaj wydatek',exact:true}).click();await editor.getByLabel('Opis wydatku',{exact:true}).fill('Administracja');await editor.getByLabel('Kategoria',{exact:true}).selectOption('operating');await editor.getByLabel('Kwota (zł)',{exact:true}).fill('600');await editor.getByRole('button',{name:'Zapisz',exact:true}).click();await until(async()=>records.get(rental.id).data.expenses.length===1);
@@ -27,7 +37,57 @@ test('rentals: purchase, tenant, monthly dues without duplicates, partial paymen
  await page.getByLabel('Wybierz wiele zdjęć',{exact:true}).setInputFiles([{name:'mieszkanie.png',mimeType:'image/png',buffer:png},{name:'drugie.png',mimeType:'image/png',buffer:Buffer.concat([png,Buffer.from([1])])}]);await page.getByRole('button',{name:/Prześlij wybrane pliki/}).click();await page.getByText('Dodano plików: 1. Już zapisane: 1.',{exact:true}).waitFor();assert.equal(uploads,2);assert.equal(files.length,2);await page.getByRole('button',{name:'Ustaw jako zdjęcie główne',exact:true}).nth(1).click();await until(async()=>records.get(rental.id).data.coverFileId===files[1].id);await page.getByRole('button',{name:'Zdjęcie główne',exact:true}).waitFor();const downloadEvent=page.waitForEvent('download');await page.getByRole('link',{name:'Pobierz zdjęcie',exact:true}).first().click();const download=await downloadEvent;assert.equal(download.suggestedFilename(),'mieszkanie.png');assert.equal(await download.failure(),null);
 
  await tabs.getByRole('button',{name:'Najem',exact:true}).click();await page.getByRole('button',{name:'Uzupełnij wpłaty za okres',exact:true}).click();const history=page.getByRole('form',{name:'Wpłaty historyczne',exact:true});await history.getByLabel('Od miesiąca',{exact:true}).fill('2026-02');await history.getByLabel('Do miesiąca',{exact:true}).fill('2026-03');await history.getByRole('checkbox').check();await history.getByRole('button',{name:'Zapisz potwierdzone wpłaty',exact:true}).click();await until(async()=>records.get(rental.id).data.payments.length===5);assert.equal(records.get(rental.id).data.payments.filter(p=>p.date.startsWith('2026-02')||p.date.startsWith('2026-03')).length,4);
+ // The first apartment screen asks about the current month, regardless of report month.
+ await tabs.getByRole('button',{name:'Podsumowanie',exact:true}).click();
+ const prompt=page.getByRole('region',{name:'Płatność za bieżący miesiąc',exact:true});
+ await prompt.getByText('Czy najemca zapłacił?',{exact:false}).waitFor();
+ await page.evaluate(()=>window.scrollTo(0,0));
+ assert.ok((await prompt.boundingBox()).y<600,'Payment question should be visible before the long monthly report');
+ const previousVersion=records.get(rental.id).version;
+ await prompt.getByRole('button',{name:'Tak — dodaj wpłatę',exact:true}).click();
+ assert.equal(records.get(rental.id).version,previousVersion,'Opening must not record a payment');
+ await prompt.getByRole('button',{name:'Anuluj',exact:true}).click();
+ assert.equal(records.get(rental.id).data.payments.length,5);
+ await prompt.getByRole('button',{name:'Kiedy zapłaci?',exact:true}).click();
+ await prompt.getByLabel('Zapowiedziana data zapłaty',{exact:true}).fill(month+'-20');
+ await prompt.getByRole('button',{name:'Zapisz zapowiedź płatności',exact:true}).click();
+ await until(async()=>records.get(rental.id).data.charges.filter(c=>c.period===month).every(c=>c.expectedDate===month+'-20'));
+ assert.equal(records.get(rental.id).data.payments.length,5,'Promises must not generate income');
+ await prompt.getByRole('button',{name:'Tak — dodaj wpłatę',exact:true}).click();
+ const paymentForm=prompt.getByRole('form',{name:'Wpłata za bieżący miesiąc',exact:true});
+ await paymentForm.getByLabel(/Otrzymany czynsz/).fill('0');
+ await paymentForm.getByLabel(/Otrzymane opłaty/).fill('100,00');
+ await paymentForm.getByRole('button',{name:'Zapisz otrzymaną wpłatę',exact:true}).click();
+ await until(async()=>records.get(rental.id).data.payments.length===6);
+ await paymentForm.waitFor({state:'hidden'});
+ assert.equal(records.get(rental.id).data.payments.at(-1).amount,10000);
+ assert.equal(records.get(rental.id).data.payments.at(-1).chargeId,records.get(rental.id).data.charges.find(c=>c.period===month&&c.kind==='fees').id);
+ assert.match(await prompt.innerText(),/2[\s\u00a0]?000,00/);
+ await prompt.getByRole('button',{name:'Tak — dodaj wpłatę',exact:true}).click();
+ assert.equal(await paymentForm.getByLabel(/Otrzymany czynsz/).inputValue(),'1500');
+ assert.equal(await paymentForm.getByLabel(/Otrzymane opłaty/).inputValue(),'500');
+ await paymentForm.getByRole('button',{name:'Zapisz otrzymaną wpłatę',exact:true}).click();
+ await until(async()=>records.get(rental.id).data.payments.length===8);
+ await prompt.getByText('Miesiąc opłacony',{exact:false}).waitFor();
+ assert.equal(await prompt.getByRole('button',{name:'Tak — dodaj wpłatę',exact:true}).count(),0);
+ await page.reload();await prompt.getByText('Miesiąc opłacony',{exact:false}).waitFor();
  await page.getByRole('link',{name:'Wszystkie mieszkania i zarobki',exact:true}).click();await page.getByRole('button',{name:'Dodaj mieszkanie',exact:true}).click();await editor.getByLabel('Nazwa mieszkania',{exact:true}).fill('Karola Miarki 3 m. 17');await editor.getByLabel('Status',{exact:true}).selectOption('renovation');await editor.getByRole('button',{name:'Zapisz',exact:true}).click();await page.getByRole('heading',{name:'Karola Miarki 3 m. 17',exact:true}).first().waitFor();assert.equal(records.size,2);const miarki=[...records.values()].find(r=>r.data.name.startsWith('Karola'));assert.equal(miarki.data.leases.length,0);assert.equal(await page.getByRole('region',{name:'Wybrane mieszkanie'}).evaluate(e=>getComputedStyle(e).borderTopColor),'rgb(212, 175, 80)');await tabs.getByRole('button',{name:'Wydatki',exact:true}).click();await page.getByRole('button',{name:'Dodaj stałą opłatę',exact:true}).click();await editor.getByLabel('Nazwa stałej opłaty',{exact:true}).fill('Spółdzielnia podczas remontu');await editor.getByLabel('Miesięczna kwota (zł)',{exact:true}).fill('1100');await editor.getByRole('button',{name:'Zapisz',exact:true}).click();await until(async()=>records.get(miarki.id).data.expenses.length===1);assert.equal(records.get(miarki.id).data.expenses[0].paid,false);assert.equal(records.get(miarki.id).data.charges.length,0);await page.getByRole('button',{name:'Potwierdź zapłatę wydatku',exact:true}).click();await until(async()=>records.get(miarki.id).data.expenses[0].paid);assert.equal(records.get(rental.id).data.expenses.some(e=>e.description==='Spółdzielnia podczas remontu'),false);records.get(miarki.id).data.expenses[0].amount=120000;records.get(miarki.id).version++;await page.getByRole('button',{name:'Odśwież dane i przelicz',exact:true}).click();await page.getByRole('region',{name:'Miesiąc na czysto',exact:true}).getByText('-1200,00 zł',{exact:true}).first().waitFor();
+ // Owner's bills remain available while vacant, without recording tenant income.
+ await tabs.getByRole('button',{name:'Podsumowanie',exact:true}).click();
+ const bills=page.getByRole('region',{name:'Twoje opłaty za bieżący miesiąc',exact:true});
+ const power=bills.locator('div').filter({has:page.getByRole('heading',{name:'Prąd',exact:true})});
+ await power.getByRole('button',{name:'Wpisz zapłatę',exact:true}).click();
+ await page.getByRole('dialog',{name:'Zapisz wydatek',exact:true}).waitFor();
+ assert.equal(await editor.getByLabel('Kategoria',{exact:true}).inputValue(),'electricity');
+ await editor.getByLabel('Kwota (zł)',{exact:true}).fill('123,45');
+ await editor.getByRole('button',{name:'Zapisz',exact:true}).click();
+ await until(async()=>records.get(miarki.id).data.expenses.some(e=>e.kind==='electricity'&&e.paid&&e.amount===12345));
+ assert.equal(records.get(miarki.id).data.payments.length,0);
+ assert.equal(records.get(miarki.id).data.charges.length,0);
+ await page.getByRole('dialog',{name:'Zapisz wydatek',exact:true}).waitFor({state:'hidden'});
+ await bills.getByText(/Zapłacono 123,45/).waitFor();
+ assert.match(await bills.innerText(),/123,45/);
+ await page.reload();await bills.getByText(/Zapłacono 123,45/).waitFor();
  assert.equal(await page.getByRole('navigation',{name:'Nawigacja mobilna',exact:true}).getByRole('link').count(),7);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false);await page.screenshot({path:path.join(proof,'rentals-390.png'),fullPage:true});await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:path.join(proof,'rentals-1440.png'),fullPage:true});assert.deepEqual(errors,[]);
  }catch(error){if(page){await page.screenshot({path:path.join(proof,'failure.png'),fullPage:true}).catch(()=>{});fs.writeFileSync(path.join(proof,'failure.txt'),await page.locator('body').innerText().catch(()=>''));}console.error(error);throw error;}finally{await browser?.close();app?.kill('SIGTERM');await new Promise(resolve=>auth.server.close(resolve));}
 });
