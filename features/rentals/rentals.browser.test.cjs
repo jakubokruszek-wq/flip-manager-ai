@@ -41,6 +41,8 @@ test('rentals: purchase, tenant, monthly dues without duplicates, partial paymen
  await tabs.getByRole('button',{name:'Podsumowanie',exact:true}).click();
  const prompt=page.getByRole('region',{name:'Płatność za bieżący miesiąc',exact:true});
  await prompt.getByText('Czy najemca zapłacił?',{exact:false}).waitFor();
+ await page.evaluate(()=>window.scrollTo(0,0));
+ assert.ok((await prompt.boundingBox()).y<600,'Payment question should be visible before the long monthly report');
  const previousVersion=records.get(rental.id).version;
  await prompt.getByRole('button',{name:'Tak — dodaj wpłatę',exact:true}).click();
  assert.equal(records.get(rental.id).version,previousVersion,'Opening must not record a payment');
