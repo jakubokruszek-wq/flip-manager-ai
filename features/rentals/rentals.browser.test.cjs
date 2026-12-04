@@ -59,6 +59,7 @@ test('rentals: purchase, tenant, monthly dues without duplicates, partial paymen
  await paymentForm.getByLabel(/Otrzymane opłaty/).fill('100,00');
  await paymentForm.getByRole('button',{name:'Zapisz otrzymaną wpłatę',exact:true}).click();
  await until(async()=>records.get(rental.id).data.payments.length===6);
+ await paymentForm.waitFor({state:'hidden'});
  assert.equal(records.get(rental.id).data.payments.at(-1).amount,10000);
  assert.equal(records.get(rental.id).data.payments.at(-1).chargeId,records.get(rental.id).data.charges.find(c=>c.period===month&&c.kind==='fees').id);
  assert.match(await prompt.innerText(),/2[\s\u00a0]?000,00/);
