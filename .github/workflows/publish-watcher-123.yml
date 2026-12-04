@@ -1,0 +1,58 @@
+name: Publish verified Watcher 123 installer
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-watcher-123.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Require the successful tested source
+        run: |
+          gh api repos/jakubokruszek-wq/flip-manager-ai/actions/runs/47213099509 > run.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('run.json'))
+          assert r['head_sha']=='04027f02e2c7ef1aa6e81d03902c4de5fcc0e186' and r['status']=='completed' and r['conclusion']=='success'
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          repository: jakubokruszek-wq/flip-manager-ai
+          run-id: 47213099509
+          name: flip-watcher-gecko-poc-arm64-749
+          github-token: ${{ github.token }}
+          path: tested
+      - name: Verify the unchanged APK and root-file ZIP
+        run: |
+          python3 - <<'PY'
+          import pathlib,hashlib,zipfile,json
+          files=list(pathlib.Path('tested').rglob('app-arm64-v8a-debug.apk'));assert len(files)==1
+          data=files[0].read_bytes()
+          assert len(data)==112476151 and hashlib.sha256(data).hexdigest()=='7812f6457f9ae050cb13804f1e9264f4dcb7265b8b93c7de9d0a0f24ffca1234'
+          with zipfile.ZipFile(files[0]) as z:
+              assert json.loads(z.read('assets/ext/flip_poc/manifest.json'))['version']=='0.5.123'
+              assert hashlib.sha256(z.read('assets/ext/flip_poc/collector-core.js')).hexdigest()=='32c98525cfac6b580b93b4847140d4872ee4119b26981786322235df42e5b88b'
+          apk=pathlib.Path('flip-watcher-0.5.123-arm64.apk');apk.write_bytes(data)
+          out=apk.with_suffix('.zip');info=zipfile.ZipInfo(apk.name,date_time=(2026,12,4,0,0,0));info.compress_type=zipfile.ZIP_STORED;info.external_attr=0o100644<<16
+          with zipfile.ZipFile(out,'w') as z:z.writestr(info,data)
+          assert out.stat().st_size==112476309 and hashlib.sha256(out.read_bytes()).hexdigest()=='6b43de64f15acf960698373187f78c35e1d1f1f01600ee651b37d5b9021ffe87'
+          pathlib.Path('SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in [apk,out]))
+          PY
+      - name: Publish reviewed installer without rebuilding
+        run: |
+          cat > notes.txt <<'NOTES'
+          Watcher 0.5.123 porządkuje interfejs: ekran Start ze stanem skanu i harmonogramem, zakładki Oferty i Facebook, ciemny motyw oraz zwijane narzędzia zaawansowane i szczegóły ofert.
+          Testy: JavaScript, JVM, 96 testów Androida i dwa testy aktualizacji. Sprawdzono rzeczywisty zrzut ekranu. Silnik skanowania, sesja Facebooka, kolejka i harmonogram pozostają zachowane.
+          Instaluj jako aktualizację, bez odinstalowywania Watchera. APK pochodzi bez zmian ze zweryfikowanego przebiegu 47213099509.
+          NOTES
+          gh release create gecko-poc-0.5.123 flip-watcher-0.5.123-arm64.apk flip-watcher-0.5.123-arm64.zip SHA256SUMS --repo jakubokruszek-wq/flip-manager-ai --target 04027f02e2c7ef1aa6e81d03902c4de5fcc0e186 --title 'Watcher 0.5.123 — uporządkowany interfejs' --prerelease --latest=false --notes-file notes.txt

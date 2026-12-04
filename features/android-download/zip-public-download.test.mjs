@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {androidRelease,androidRelease122,androidZip122 as apk} from './release.ts';
-// The page and ZIP use the same verified 122 release.
-test('public download points at the verified 122 release',()=>assert.deepEqual(androidRelease,androidRelease122));
+import {androidRelease,androidRelease123,androidZip123 as apk} from './release.ts';
+// The page and ZIP use the same verified 123 release.
+test('public download points at the verified 123 release',()=>assert.deepEqual(androidRelease,androidRelease123));
 test('ZIP alternative completes, resumes, and finishes saving in Chrome',{skip:process.env.ANDROID_APK_PUBLIC_CHECK!=='1',timeout:720000},async()=>{
  const url=`https://flip-manager-ai.vercel.app${apk.path}`,etag=`"sha256-${apk.sha256}"`;
  let ready=false;
@@ -39,11 +39,11 @@ test('ZIP alternative completes, resumes, and finishes saving in Chrome',{skip:p
   assert.equal(chromeBytes,apk.bytes);assert.equal(hash.digest('hex'),apk.sha256);
   const extracted=execFileSync('python3',['-c',`import zipfile,hashlib,sys
 with zipfile.ZipFile(sys.argv[1]) as z:
- assert z.namelist()==['flip-watcher-0.5.122-arm64.apk']
+ assert z.namelist()==['flip-watcher-0.5.123-arm64.apk']
  h=hashlib.sha256()
  with z.open(z.namelist()[0]) as f:
   for chunk in iter(lambda:f.read(1048576),b''):h.update(chunk)
- assert h.hexdigest()=='43e8e0d4bedb866863085111281266c6ba3803ad419b8156fc16b94e43f6f8c1'
+ assert h.hexdigest()=='7812f6457f9ae050cb13804f1e9264f4dcb7265b8b93c7de9d0a0f24ffca1234'
  print('Extracted signed APK hash verified')`,path],{encoding:'utf8'});
   assert.match(extracted,/Extracted signed APK hash verified/);
   console.log(`ZIP full/resume/Chrome verified: ${apk.version}, ${chromeBytes} bytes, SHA-256 ${apk.sha256}`);
