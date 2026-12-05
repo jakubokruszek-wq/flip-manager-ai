@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "importedAt": "2026-12-04T14:55:13.599Z",
+  "importedAt": "2026-12-05T15:41:14.421Z",
   "latestRegistryVersion": "2026-11-12T16:04:23",
   "sourceUrl": "https://nowa.mapa.lodz.pl/dla-profesjonalistow/",
   "boundarySourceUrl": "https://www.mapa.lodz.pl/3/rest/services/SMM/MapServer/14",
   "archiveCount": 14,
   "observationCount": 43421,
-  "locatedCandidateCount": 520,
+  "locatedCandidateCount": 513,
   "unlocatedCandidateCount": 1,
   "candidates": [
     {
@@ -32,7 +32,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-104",
+      "id": "rcn-city-101",
       "street": "Stefana Okrzei",
       "building": "40",
       "area": 38.55,
@@ -54,7 +54,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-271",
+      "id": "rcn-city-266",
       "street": "Sebastiana Felsztyńskiego",
       "building": "37",
       "area": 34.66,
@@ -76,7 +76,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-244",
+      "id": "rcn-city-239",
       "street": "Sosnowa",
       "building": "15",
       "area": 23.78,
@@ -98,7 +98,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-117",
+      "id": "rcn-city-114",
       "street": "Ciasna",
       "building": "13",
       "area": 46.69,
@@ -120,7 +120,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-166",
+      "id": "rcn-city-162",
       "street": "Rojna",
       "building": "3",
       "area": 44.44,
@@ -142,7 +142,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-59",
+      "id": "rcn-city-57",
       "street": "Ignacego Paderewskiego",
       "building": "3",
       "area": 32.11,
@@ -164,7 +164,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-198",
+      "id": "rcn-city-194",
       "street": "Tadeusza Boya-Żeleńskiego",
       "building": "8",
       "area": 37.62,
@@ -186,7 +186,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-221",
+      "id": "rcn-city-217",
       "street": "Andrzeja Sacharowa",
       "building": "17",
       "area": 35.15,
@@ -208,7 +208,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-164",
+      "id": "rcn-city-160",
       "street": "Stefana Czarnieckiego",
       "building": "6",
       "area": 46.55,
@@ -230,7 +230,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-179",
+      "id": "rcn-city-175",
       "street": "Traktorowa",
       "building": "24",
       "area": 38.75,
@@ -252,7 +252,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-242",
+      "id": "rcn-city-237",
       "street": "Batalionów Chłopskich",
       "building": "10",
       "area": 49.15,
@@ -274,7 +274,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-349",
+      "id": "rcn-city-343",
       "street": "Mikołaja Reja",
       "building": "3/5",
       "area": 36.15,
@@ -296,7 +296,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-49",
+      "id": "rcn-city-47",
       "street": "Konstantego Ciołkowskiego",
       "building": "5",
       "area": 34.5,
@@ -318,7 +318,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-405",
+      "id": "rcn-city-398",
       "street": "Parcelacyjna",
       "building": "9B",
       "area": 45.1,
@@ -340,7 +340,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-292",
+      "id": "rcn-city-287",
       "street": "Karpacka",
       "building": "16",
       "area": 36.08,
@@ -362,7 +362,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-352",
+      "id": "rcn-city-346",
       "street": "Oskara Flatta",
       "building": "17",
       "area": 36.57,
@@ -384,7 +384,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-316",
+      "id": "rcn-city-310",
       "street": "Zachodnia",
       "building": "23B",
       "area": 44.98,
@@ -406,7 +406,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-222",
+      "id": "rcn-city-218",
       "street": "Andrzeja Sacharowa",
       "building": "81",
       "area": 57.29,
@@ -428,7 +428,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-44",
+      "id": "rcn-city-43",
       "street": "Powstańców Wielkopolskich",
       "building": "26",
       "area": 41.73,
@@ -450,7 +450,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-382",
+      "id": "rcn-city-375",
       "street": "Beli Bartoka",
       "building": "47",
       "area": 35.15,
@@ -472,7 +472,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-151",
+      "id": "rcn-city-148",
       "street": "Zbaraska",
       "building": "22",
       "area": 47.22,
@@ -494,7 +494,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-56",
+      "id": "rcn-city-54",
       "street": "Pojezierska",
       "building": "7",
       "area": 57,
@@ -516,7 +516,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-374",
+      "id": "rcn-city-368",
       "street": "Obrońców Westerplatte",
       "building": "6A",
       "area": 34.15,
@@ -538,7 +538,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-408",
+      "id": "rcn-city-401",
       "street": "Mazurska",
       "building": "23",
       "area": 33.26,
@@ -582,7 +582,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-38",
+      "id": "rcn-city-37",
       "street": "Turoszowska",
       "building": "8",
       "area": 36.57,
@@ -604,7 +604,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-60",
+      "id": "rcn-city-58",
       "street": "Ignacego Paderewskiego",
       "building": "29",
       "area": 44.92,
@@ -626,7 +626,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-201",
+      "id": "rcn-city-197",
       "street": "Przemysłowa",
       "building": "28",
       "area": 48.14,
@@ -648,7 +648,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-209",
+      "id": "rcn-city-205",
       "street": "6 Sierpnia",
       "building": "19A",
       "area": 29.05,
@@ -670,7 +670,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-393",
+      "id": "rcn-city-386",
       "street": "Wici",
       "building": "72",
       "area": 45.1,
@@ -692,7 +692,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-414",
+      "id": "rcn-city-407",
       "street": "Konstytucyjna",
       "building": "42B",
       "area": 44.88,
@@ -714,7 +714,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-70",
+      "id": "rcn-city-68",
       "street": "Srebrzyńska",
       "building": "47",
       "area": 39.3,
@@ -736,7 +736,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-210",
+      "id": "rcn-city-206",
       "street": "6 Sierpnia",
       "building": "19A",
       "area": 38.41,
@@ -758,7 +758,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-215",
+      "id": "rcn-city-211",
       "street": "Emilii Plater",
       "building": "27",
       "area": 42.91,
@@ -780,7 +780,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-96",
+      "id": "rcn-city-93",
       "street": "Zgierska",
       "building": "75/81",
       "area": 46.92,
@@ -802,7 +802,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-180",
+      "id": "rcn-city-176",
       "street": "Traktorowa",
       "building": "88",
       "area": 44.91,
@@ -824,7 +824,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-124",
+      "id": "rcn-city-121",
       "street": "Stefana Rogozińskiego",
       "building": "23",
       "area": 34.73,
@@ -846,7 +846,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-97",
+      "id": "rcn-city-94",
       "street": "Zgierska",
       "building": "93/105",
       "area": 46.95,
@@ -868,7 +868,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-394",
+      "id": "rcn-city-387",
       "street": "Wici",
       "building": "70",
       "area": 37.4,
@@ -890,7 +890,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-216",
+      "id": "rcn-city-212",
       "street": "Emilii Plater",
       "building": "27",
       "area": 44.41,
@@ -912,7 +912,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-248",
+      "id": "rcn-city-243",
       "street": "Widzewska",
       "building": "42C",
       "area": 36.91,
@@ -934,7 +934,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-381",
+      "id": "rcn-city-374",
       "street": "Karola Adwentowicza",
       "building": "3",
       "area": 61.6,
@@ -956,7 +956,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-454",
+      "id": "rcn-city-447",
       "street": "Inowrocławska",
       "building": "13",
       "area": 45.13,
@@ -978,7 +978,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-249",
+      "id": "rcn-city-244",
       "street": "Widzewska",
       "building": "40A",
       "area": 44.11,
@@ -1000,7 +1000,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-403",
+      "id": "rcn-city-396",
       "street": "Aleksandrowska",
       "building": "10",
       "area": 37.08,
@@ -1022,7 +1022,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-245",
+      "id": "rcn-city-240",
       "street": "Sosnowa",
       "building": "15",
       "area": 13.32,
@@ -1044,7 +1044,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-264",
+      "id": "rcn-city-259",
       "street": "Bratysławska",
       "building": "10",
       "area": 42.98,
@@ -1066,7 +1066,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-296",
+      "id": "rcn-city-291",
       "street": "Generała Stanisława Maczka (1892 - 1994)",
       "building": "6B",
       "area": 55.2,
@@ -1088,7 +1088,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-353",
+      "id": "rcn-city-347",
       "street": "Hubala",
       "building": "1",
       "area": 49.15,
@@ -1110,7 +1110,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-39",
+      "id": "rcn-city-38",
       "street": "Turoszowska",
       "building": "12",
       "area": 44.41,
@@ -1132,7 +1132,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-181",
+      "id": "rcn-city-177",
       "street": "Traktorowa",
       "building": "24",
       "area": 40.11,
@@ -1154,7 +1154,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-336",
+      "id": "rcn-city-330",
       "street": "Maratońska",
       "building": "87B",
       "area": 59.11,
@@ -1176,7 +1176,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-113",
+      "id": "rcn-city-110",
       "street": "Kosmonautów",
       "building": "8",
       "area": 47.89,
@@ -1198,7 +1198,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-125",
+      "id": "rcn-city-122",
       "street": "Stefana Rogozińskiego",
       "building": "19",
       "area": 50.3,
@@ -1220,7 +1220,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-297",
+      "id": "rcn-city-292",
       "street": "Generała Stanisława Maczka (1892 - 1994)",
       "building": "8B",
       "area": 61.41,
@@ -1242,7 +1242,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-211",
+      "id": "rcn-city-207",
       "street": "6 Sierpnia",
       "building": "39",
       "area": 44.92,
@@ -1264,7 +1264,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-250",
+      "id": "rcn-city-245",
       "street": "Widzewska",
       "building": "42C",
       "area": 41.52,
@@ -1286,7 +1286,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-298",
+      "id": "rcn-city-293",
       "street": "Generała Stanisława Maczka (1892 - 1994)",
       "building": "8",
       "area": 40.77,
@@ -1308,7 +1308,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-121",
+      "id": "rcn-city-118",
       "street": "Górna",
       "building": "37/43",
       "area": 37.22,
@@ -1330,7 +1330,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-212",
+      "id": "rcn-city-208",
       "street": "6 Sierpnia",
       "building": "19A",
       "area": 41.83,
@@ -1352,7 +1352,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-365",
+      "id": "rcn-city-359",
       "street": "Piotra Bardowskiego",
       "building": "52",
       "area": 37.29,
@@ -1374,7 +1374,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-313",
+      "id": "rcn-city-307",
       "street": "Listopadowa",
       "building": "107",
       "area": 35.33,
@@ -1396,7 +1396,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-105",
+      "id": "rcn-city-102",
       "street": "Stefana Okrzei",
       "building": "35",
       "area": 44.7,
@@ -1418,7 +1418,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-197",
+      "id": "rcn-city-193",
       "street": "Górnicza",
       "building": "43/45",
       "area": 37.27,
@@ -1440,7 +1440,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-299",
+      "id": "rcn-city-294",
       "street": "Generała Stanisława Maczka (1892 - 1994)",
       "building": "8",
       "area": 39.21,
@@ -1462,7 +1462,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-357",
+      "id": "rcn-city-351",
       "street": "Rysownicza",
       "building": "36",
       "area": 46.55,
@@ -1484,7 +1484,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-495",
+      "id": "rcn-city-488",
       "street": "Harcerzy Zatorowców",
       "building": "3",
       "area": 45.13,
@@ -1506,7 +1506,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-251",
+      "id": "rcn-city-246",
       "street": "Widzewska",
       "building": "42D",
       "area": 43.72,
@@ -1528,7 +1528,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-182",
+      "id": "rcn-city-178",
       "street": "Traktorowa",
       "building": "63D",
       "area": 44.8,
@@ -1550,7 +1550,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-71",
+      "id": "rcn-city-69",
       "street": "Srebrzyńska",
       "building": "53",
       "area": 36.8,
@@ -1572,7 +1572,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-329",
+      "id": "rcn-city-323",
       "street": "Organizacji \"Wolność I Niezawisłość\"",
       "building": "8",
       "area": 61.76,
@@ -1594,7 +1594,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-358",
+      "id": "rcn-city-352",
       "street": "Juliusza Kossaka",
       "building": "7",
       "area": 36.24,
@@ -1616,7 +1616,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-142",
+      "id": "rcn-city-139",
       "street": "Gen. Jarosława Dąbrowskiego",
       "building": "54",
       "area": 36.24,
@@ -1638,7 +1638,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-359",
+      "id": "rcn-city-353",
       "street": "Juliusza Kossaka",
       "building": "15",
       "area": 36.24,
@@ -1660,7 +1660,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-45",
+      "id": "rcn-city-44",
       "street": "Powstańców Wielkopolskich",
       "building": "26",
       "area": 35.6,
@@ -1682,7 +1682,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-118",
+      "id": "rcn-city-115",
       "street": "Wacława Wojewódzkiego",
       "building": "30A",
       "area": 63.95,
@@ -1704,7 +1704,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-252",
+      "id": "rcn-city-247",
       "street": "Widzewska",
       "building": "40A",
       "area": 62.83,
@@ -1726,7 +1726,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-283",
+      "id": "rcn-city-278",
       "street": "Cieszyńska",
       "building": "18",
       "area": 39.35,
@@ -1748,7 +1748,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-239",
+      "id": "rcn-city-234",
       "street": "Wołowa",
       "building": "2D",
       "area": 41.91,
@@ -1770,7 +1770,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-50",
+      "id": "rcn-city-48",
       "street": "Konstantego Ciołkowskiego",
       "building": "9",
       "area": 47.62,
@@ -1792,7 +1792,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-122",
+      "id": "rcn-city-119",
       "street": "Górna",
       "building": "23/25",
       "area": 53.07,
@@ -1814,7 +1814,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-491",
+      "id": "rcn-city-484",
       "street": "Plantowa",
       "building": "9",
       "area": 44.7,
@@ -1836,7 +1836,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-143",
+      "id": "rcn-city-140",
       "street": "Gen. Jarosława Dąbrowskiego",
       "building": "69",
       "area": 36.45,
@@ -1858,7 +1858,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-468",
+      "id": "rcn-city-461",
       "street": "Leopolda Staffa",
       "building": "8",
       "area": 39.44,
@@ -1880,7 +1880,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-61",
+      "id": "rcn-city-59",
       "street": "Ignacego Paderewskiego",
       "building": "21",
       "area": 32.09,
@@ -1902,7 +1902,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-253",
+      "id": "rcn-city-248",
       "street": "Widzewska",
       "building": "42B",
       "area": 65.71,
@@ -1924,7 +1924,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-254",
+      "id": "rcn-city-249",
       "street": "Widzewska",
       "building": "40A",
       "area": 46.24,
@@ -1946,7 +1946,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-273",
+      "id": "rcn-city-268",
       "street": "Władysława Umińskiego",
       "building": "6A",
       "area": 35.11,
@@ -1968,7 +1968,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-472",
+      "id": "rcn-city-465",
       "street": "Bł. Wincentego Kadłubka",
       "building": "16/20",
       "area": 37.07,
@@ -2012,7 +2012,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-255",
+      "id": "rcn-city-250",
       "street": "Widzewska",
       "building": "42B",
       "area": 45.07,
@@ -2034,7 +2034,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-318",
+      "id": "rcn-city-312",
       "street": "Stefana Żeromskiego",
       "building": "61",
       "area": 12.4,
@@ -2056,7 +2056,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-300",
+      "id": "rcn-city-295",
       "street": "Generała Stanisława Maczka (1892 - 1994)",
       "building": "6A",
       "area": 39.33,
@@ -2078,7 +2078,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-443",
+      "id": "rcn-city-436",
       "street": "Alojzego Felińskiego",
       "building": "10",
       "area": 37,
@@ -2100,7 +2100,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-139",
+      "id": "rcn-city-136",
       "street": "Tatrzańska",
       "building": "98",
       "area": 37.48,
@@ -2122,7 +2122,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-114",
+      "id": "rcn-city-111",
       "street": "Kosmonautów",
       "building": "5",
       "area": 54.11,
@@ -2144,7 +2144,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-167",
+      "id": "rcn-city-163",
       "street": "Rojna",
       "building": "3",
       "area": 45.1,
@@ -2166,7 +2166,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-400",
+      "id": "rcn-city-393",
       "street": "Rydzowa",
       "building": "23",
       "area": 38.3,
@@ -2188,7 +2188,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-464",
+      "id": "rcn-city-457",
       "street": "Karolewska",
       "building": "24/28",
       "area": 29.31,
@@ -2210,7 +2210,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-301",
+      "id": "rcn-city-296",
       "street": "Generała Stanisława Maczka (1892 - 1994)",
       "building": "8",
       "area": 45.82,
@@ -2232,7 +2232,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-280",
+      "id": "rcn-city-275",
       "street": "Komfortowa",
       "building": "3",
       "area": 39.33,
@@ -2254,7 +2254,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-302",
+      "id": "rcn-city-297",
       "street": "Generała Stanisława Maczka (1892 - 1994)",
       "building": "2",
       "area": 57.21,
@@ -2276,7 +2276,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-428",
+      "id": "rcn-city-421",
       "street": "Podgórna",
       "building": "57",
       "area": 39.21,
@@ -2298,7 +2298,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-256",
+      "id": "rcn-city-251",
       "street": "Widzewska",
       "building": "42C",
       "area": 44.04,
@@ -2320,7 +2320,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-444",
+      "id": "rcn-city-437",
       "street": "Alojzego Felińskiego",
       "building": "1",
       "area": 42.34,
@@ -2342,7 +2342,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-479",
+      "id": "rcn-city-472",
       "street": "Ludwika Waryńskiego",
       "building": "7",
       "area": 54.9,
@@ -2408,7 +2408,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-183",
+      "id": "rcn-city-179",
       "street": "Traktorowa",
       "building": "24",
       "area": 49.04,
@@ -2430,7 +2430,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-303",
+      "id": "rcn-city-298",
       "street": "Generała Stanisława Maczka (1892 - 1994)",
       "building": "6B",
       "area": 42.09,
@@ -2452,7 +2452,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-304",
+      "id": "rcn-city-299",
       "street": "Generała Stanisława Maczka (1892 - 1994)",
       "building": "8",
       "area": 44.03,
@@ -2474,7 +2474,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-337",
+      "id": "rcn-city-331",
       "street": "Maratońska",
       "building": "27",
       "area": 42.42,
@@ -2496,7 +2496,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-204",
+      "id": "rcn-city-200",
       "street": "Łanowa",
       "building": "6",
       "area": 44.79,
@@ -2518,7 +2518,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-489",
+      "id": "rcn-city-482",
       "street": "Mieczysławy Ćwiklińskiej",
       "building": "20",
       "area": 37.05,
@@ -2540,7 +2540,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-387",
+      "id": "rcn-city-380",
       "street": "Lniana",
       "building": "11",
       "area": 37.48,
@@ -2562,7 +2562,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-200",
+      "id": "rcn-city-196",
       "street": "Franciszka Lubeckiego",
       "building": "14",
       "area": 44.85,
@@ -2584,7 +2584,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-279",
+      "id": "rcn-city-274",
       "street": "Rymanowska",
       "building": "13",
       "area": 45.19,
@@ -2606,7 +2606,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-289",
+      "id": "rcn-city-284",
       "street": "Zaolziańska",
       "building": "45/47",
       "area": 48.13,
@@ -2628,7 +2628,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-436",
+      "id": "rcn-city-429",
       "street": "Joachima Lelewela",
       "building": "25",
       "area": 32.42,
@@ -2650,7 +2650,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-168",
+      "id": "rcn-city-164",
       "street": "Rojna",
       "building": "50A",
       "area": 36.64,
@@ -2672,7 +2672,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-257",
+      "id": "rcn-city-252",
       "street": "Widzewska",
       "building": "42C",
       "area": 41.1,
@@ -2694,7 +2694,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-91",
+      "id": "rcn-city-88",
       "street": "Bolesława Limanowskiego",
       "building": "63",
       "area": 57,
@@ -2716,7 +2716,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-131",
+      "id": "rcn-city-128",
       "street": "Skierniewicka",
       "building": "11",
       "area": 14.8,
@@ -2738,7 +2738,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-402",
+      "id": "rcn-city-395",
       "street": "Józefa Elsnera",
       "building": "5",
       "area": 37.05,
@@ -2760,7 +2760,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-243",
+      "id": "rcn-city-238",
       "street": "Batalionów Chłopskich",
       "building": "10",
       "area": 49.15,
@@ -2782,7 +2782,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-332",
+      "id": "rcn-city-326",
       "street": "Wojska Polskiego",
       "building": "98",
       "area": 51.6,
@@ -2804,7 +2804,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-350",
+      "id": "rcn-city-344",
       "street": "Mikołaja Reja",
       "building": "2",
       "area": 36.99,
@@ -2826,7 +2826,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-322",
+      "id": "rcn-city-316",
       "street": "Falista",
       "building": "181",
       "area": 55.55,
@@ -2848,7 +2848,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-258",
+      "id": "rcn-city-253",
       "street": "Widzewska",
       "building": "40A",
       "area": 67.25,
@@ -2870,7 +2870,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-293",
+      "id": "rcn-city-288",
       "street": "Karpacka",
       "building": "16",
       "area": 36.3,
@@ -2892,7 +2892,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-226",
+      "id": "rcn-city-222",
       "street": "Michała Lermontowa",
       "building": "20",
       "area": 46.03,
@@ -2914,7 +2914,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-361",
+      "id": "rcn-city-355",
       "street": "Ziemowita",
       "building": "21",
       "area": 61.01,
@@ -2936,7 +2936,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-51",
+      "id": "rcn-city-49",
       "street": "Konstantego Ciołkowskiego",
       "building": "7",
       "area": 47.76,
@@ -2958,7 +2958,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-217",
+      "id": "rcn-city-213",
       "street": "Emilii Plater",
       "building": "31/33",
       "area": 44.86,
@@ -2980,7 +2980,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-426",
+      "id": "rcn-city-419",
       "street": "Walerego Przyborowskiego",
       "building": "3",
       "area": 40.2,
@@ -3002,7 +3002,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-487",
+      "id": "rcn-city-480",
       "street": "Sitowie",
       "building": "19",
       "area": 63.56,
@@ -3024,7 +3024,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-305",
+      "id": "rcn-city-300",
       "street": "Generała Stanisława Maczka (1892 - 1994)",
       "building": "6B",
       "area": 42.09,
@@ -3068,7 +3068,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-148",
+      "id": "rcn-city-145",
       "street": "Piotrkowska",
       "building": "256A",
       "area": 48.94,
@@ -3090,7 +3090,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-159",
+      "id": "rcn-city-155",
       "street": "Płocka",
       "building": "4",
       "area": 34.74,
@@ -3112,7 +3112,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-513",
+      "id": "rcn-city-506",
       "street": "Stefana",
       "building": "6",
       "area": 54.66,
@@ -3134,7 +3134,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-101",
+      "id": "rcn-city-98",
       "street": "Łagiewnicka",
       "building": "80/98",
       "area": 29.64,
@@ -3156,7 +3156,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-184",
+      "id": "rcn-city-180",
       "street": "Traktorowa",
       "building": "25",
       "area": 37.52,
@@ -3178,7 +3178,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-308",
+      "id": "rcn-city-303",
       "street": "Legionów",
       "building": "71/73",
       "area": 67.45,
@@ -3200,7 +3200,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-36",
+      "id": "rcn-city-35",
       "street": "Lutomierska",
       "building": "109A",
       "area": 25.1,
@@ -3222,7 +3222,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-363",
+      "id": "rcn-city-357",
       "street": "Tadeusza Kościuszki",
       "building": "130",
       "area": 27.26,
@@ -3266,7 +3266,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-62",
+      "id": "rcn-city-60",
       "street": "Ignacego Paderewskiego",
       "building": "20",
       "area": 27.04,
@@ -3288,7 +3288,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-106",
+      "id": "rcn-city-103",
       "street": "Stefana Okrzei",
       "building": "22",
       "area": 44.07,
@@ -3310,7 +3310,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-259",
+      "id": "rcn-city-254",
       "street": "Widzewska",
       "building": "40A",
       "area": 59.44,
@@ -3332,7 +3332,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-378",
+      "id": "rcn-city-371",
       "street": "Łęczycka",
       "building": "58",
       "area": 43.19,
@@ -3376,7 +3376,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-233",
+      "id": "rcn-city-229",
       "street": "Juliusza Jurczyńskiego",
       "building": "34",
       "area": 62.46,
@@ -3398,7 +3398,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-92",
+      "id": "rcn-city-89",
       "street": "Bolesława Limanowskiego",
       "building": "186",
       "area": 38.29,
@@ -3420,7 +3420,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-228",
+      "id": "rcn-city-224",
       "street": "Słowiańska",
       "building": "6",
       "area": 26.61,
@@ -3442,7 +3442,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-260",
+      "id": "rcn-city-255",
       "street": "Widzewska",
       "building": "40A",
       "area": 58.76,
@@ -3464,7 +3464,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-169",
+      "id": "rcn-city-165",
       "street": "Rojna",
       "building": "45",
       "area": 38.3,
@@ -3486,7 +3486,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-266",
+      "id": "rcn-city-261",
       "street": "Obywatelska",
       "building": "158A",
       "area": 58.04,
@@ -3508,7 +3508,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-119",
+      "id": "rcn-city-116",
       "street": "Wacława Wojewódzkiego",
       "building": "32D",
       "area": 55.08,
@@ -3530,7 +3530,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-376",
+      "id": "rcn-city-369",
       "street": "Młynarska",
       "building": "40",
       "area": 52.2,
@@ -3574,7 +3574,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-213",
+      "id": "rcn-city-209",
       "street": "6 Sierpnia",
       "building": "76",
       "area": 36.68,
@@ -3596,7 +3596,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-165",
+      "id": "rcn-city-161",
       "street": "Stefana Czarnieckiego",
       "building": "3",
       "area": 51.54,
@@ -3618,7 +3618,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-95",
+      "id": "rcn-city-92",
       "street": "Rybna",
       "building": "7A",
       "area": 29.31,
@@ -3640,7 +3640,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-333",
+      "id": "rcn-city-327",
       "street": "Hermana Konstadta",
       "building": "7",
       "area": 22.55,
@@ -3684,7 +3684,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-373",
+      "id": "rcn-city-367",
       "street": "Dowborczyków",
       "building": "12",
       "area": 39.7,
@@ -3706,7 +3706,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-360",
+      "id": "rcn-city-354",
       "street": "Wapienna",
       "building": "16",
       "area": 38.25,
@@ -3728,7 +3728,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-497",
+      "id": "rcn-city-490",
       "street": "Ozorkowska",
       "building": "10",
       "area": 19.25,
@@ -3750,7 +3750,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-456",
+      "id": "rcn-city-449",
       "street": "Jana Brzechwy",
       "building": "7",
       "area": 47.22,
@@ -3772,7 +3772,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-72",
+      "id": "rcn-city-70",
       "street": "Srebrzyńska",
       "building": "12",
       "area": 52.65,
@@ -3794,7 +3794,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-144",
+      "id": "rcn-city-141",
       "street": "Gen. Jarosława Dąbrowskiego",
       "building": "99",
       "area": 37.2,
@@ -3816,7 +3816,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-240",
+      "id": "rcn-city-235",
       "street": "Walerego Wróblewskiego",
       "building": "21H",
       "area": 50.81,
@@ -3838,7 +3838,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-458",
+      "id": "rcn-city-451",
       "street": "Lucjana Rydla",
       "building": "7",
       "area": 36.69,
@@ -3860,7 +3860,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-274",
+      "id": "rcn-city-269",
       "street": "Władysława Umińskiego",
       "building": "6",
       "area": 36.19,
@@ -3882,7 +3882,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-126",
+      "id": "rcn-city-123",
       "street": "Stefana Rogozińskiego",
       "building": "8",
       "area": 46.68,
@@ -3904,7 +3904,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-127",
+      "id": "rcn-city-124",
       "street": "Stefana Rogozińskiego",
       "building": "10",
       "area": 47.62,
@@ -3926,7 +3926,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-136",
+      "id": "rcn-city-133",
       "street": "Pomorska",
       "building": "175",
       "area": 36.29,
@@ -3948,7 +3948,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-367",
+      "id": "rcn-city-361",
       "street": "Tuszyńska",
       "building": "1",
       "area": 51.16,
@@ -3970,7 +3970,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-37",
+      "id": "rcn-city-36",
       "street": "Wielkopolska",
       "building": "49",
       "area": 37.19,
@@ -3992,7 +3992,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-205",
+      "id": "rcn-city-201",
       "street": "Łanowa",
       "building": "30",
       "area": 44.7,
@@ -4014,7 +4014,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-514",
+      "id": "rcn-city-507",
       "street": "Gen. Kazimierza Pułaskiego",
       "building": "10",
       "area": 45.13,
@@ -4036,7 +4036,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-470",
+      "id": "rcn-city-463",
       "street": "Jana Pietrusińskiego",
       "building": "24/28",
       "area": 44.9,
@@ -4058,7 +4058,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-399",
+      "id": "rcn-city-392",
       "street": "Ks. Abp Jana Pawła Woronicza",
       "building": "8",
       "area": 43.77,
@@ -4080,7 +4080,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-404",
+      "id": "rcn-city-397",
       "street": "Aleksandrowska",
       "building": "12",
       "area": 37.08,
@@ -4102,7 +4102,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-291",
+      "id": "rcn-city-286",
       "street": "Antoniego Wiwulskiego",
       "building": "13",
       "area": 37.6,
@@ -4124,7 +4124,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-218",
+      "id": "rcn-city-214",
       "street": "Emilii Plater",
       "building": "15/19",
       "area": 39.72,
@@ -4146,7 +4146,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-261",
+      "id": "rcn-city-256",
       "street": "Widzewska",
       "building": "40A",
       "area": 41.89,
@@ -4168,7 +4168,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-418",
+      "id": "rcn-city-411",
       "street": "Liściasta",
       "building": "21B",
       "area": 50.12,
@@ -4190,7 +4190,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-412",
+      "id": "rcn-city-405",
       "street": "Antoniego Odyńca",
       "building": "66",
       "area": 56.24,
@@ -4212,7 +4212,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-388",
+      "id": "rcn-city-381",
       "street": "Lniana",
       "building": "18",
       "area": 37.95,
@@ -4234,7 +4234,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-219",
+      "id": "rcn-city-215",
       "street": "Emilii Plater",
       "building": "29",
       "area": 36.95,
@@ -4256,7 +4256,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-445",
+      "id": "rcn-city-438",
       "street": "Alojzego Felińskiego",
       "building": "8",
       "area": 35.93,
@@ -4300,7 +4300,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-42",
+      "id": "rcn-city-41",
       "street": "Mokra",
       "building": "27",
       "area": 46.07,
@@ -4322,7 +4322,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-160",
+      "id": "rcn-city-156",
       "street": "Jana Matejki",
       "building": "8",
       "area": 37.17,
@@ -4344,7 +4344,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-438",
+      "id": "rcn-city-431",
       "street": "Stanisława Jachowicza",
       "building": "15",
       "area": 37.92,
@@ -4366,7 +4366,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-450",
+      "id": "rcn-city-443",
       "street": "Franciszkańska",
       "building": "69",
       "area": 45.61,
@@ -4388,7 +4388,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-185",
+      "id": "rcn-city-181",
       "street": "Traktorowa",
       "building": "24",
       "area": 52.52,
@@ -4410,7 +4410,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-485",
+      "id": "rcn-city-478",
       "street": "Gołębia",
       "building": "4",
       "area": 40.71,
@@ -4432,7 +4432,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-162",
+      "id": "rcn-city-158",
       "street": "Gdańska",
       "building": "152",
       "area": 13,
@@ -4476,7 +4476,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-429",
+      "id": "rcn-city-422",
       "street": "Władysława Broniewskiego",
       "building": "32A",
       "area": 52.01,
@@ -4498,7 +4498,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-492",
+      "id": "rcn-city-485",
       "street": "Plantowa",
       "building": "19",
       "area": 45.1,
@@ -4520,7 +4520,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-328",
+      "id": "rcn-city-322",
       "street": "Wincentego Pola",
       "building": "42/44",
       "area": 44.41,
@@ -4564,7 +4564,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-317",
+      "id": "rcn-city-311",
       "street": "Dr Adama Próchnika",
       "building": "10",
       "area": 28.53,
@@ -4586,7 +4586,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-507",
+      "id": "rcn-city-500",
       "street": "Kpt Pilota Franciszka Żwirki",
       "building": "18",
       "area": 37.8,
@@ -4608,7 +4608,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-306",
+      "id": "rcn-city-301",
       "street": "Generała Stanisława Maczka (1892 - 1994)",
       "building": "2",
       "area": 85.98,
@@ -4630,7 +4630,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-395",
+      "id": "rcn-city-388",
       "street": "Wici",
       "building": "46",
       "area": 45.13,
@@ -4652,7 +4652,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-469",
+      "id": "rcn-city-462",
       "street": "Leopolda Staffa",
       "building": "1",
       "area": 39.61,
@@ -4674,7 +4674,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-512",
+      "id": "rcn-city-505",
       "street": "Ziołowa",
       "building": "3",
       "area": 42.42,
@@ -4718,7 +4718,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-246",
+      "id": "rcn-city-241",
       "street": "Zarzewska",
       "building": "53/61",
       "area": 32.52,
@@ -4740,7 +4740,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-267",
+      "id": "rcn-city-262",
       "street": "Obywatelska",
       "building": "158",
       "area": 43.71,
@@ -4762,7 +4762,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-379",
+      "id": "rcn-city-372",
       "street": "Łęczycka",
       "building": "58",
       "area": 43.19,
@@ -4784,7 +4784,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-98",
+      "id": "rcn-city-95",
       "street": "Zgierska",
       "building": "246",
       "area": 49.15,
@@ -4806,7 +4806,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-63",
+      "id": "rcn-city-61",
       "street": "Ignacego Paderewskiego",
       "building": "22",
       "area": 36.55,
@@ -4828,7 +4828,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-170",
+      "id": "rcn-city-166",
       "street": "Rojna",
       "building": "62A",
       "area": 45.13,
@@ -4850,7 +4850,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-314",
+      "id": "rcn-city-308",
       "street": "Listopadowa",
       "building": "107",
       "area": 82.68,
@@ -4872,7 +4872,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-140",
+      "id": "rcn-city-137",
       "street": "Tatrzańska",
       "building": "94",
       "area": 37.48,
@@ -4894,7 +4894,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-132",
+      "id": "rcn-city-129",
       "street": "Żytnia",
       "building": "7",
       "area": 14.6,
@@ -4916,7 +4916,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-415",
+      "id": "rcn-city-408",
       "street": "Konstytucyjna",
       "building": "42A",
       "area": 44.16,
@@ -4938,7 +4938,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-128",
+      "id": "rcn-city-125",
       "street": "Stefana Rogozińskiego",
       "building": "14",
       "area": 37.72,
@@ -4960,7 +4960,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-153",
+      "id": "rcn-city-150",
       "street": "Marysińska",
       "building": "69",
       "area": 46.55,
@@ -4982,7 +4982,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-203",
+      "id": "rcn-city-199",
       "street": "Ks. Stanisława Staszica",
       "building": "23",
       "area": 41.17,
@@ -5004,7 +5004,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-109",
+      "id": "rcn-city-106",
       "street": "Konspiracyjnego Wojska Polskiego",
       "building": "6/10",
       "area": 44.04,
@@ -5026,7 +5026,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-69",
+      "id": "rcn-city-67",
       "street": "Sanocka",
       "building": "22",
       "area": 36.86,
@@ -5048,7 +5048,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-288",
+      "id": "rcn-city-283",
       "street": "Łączna",
       "building": "57",
       "area": 54.3,
@@ -5070,7 +5070,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-319",
+      "id": "rcn-city-313",
       "street": "Stefana Żeromskiego",
       "building": "61",
       "area": 12.4,
@@ -5092,7 +5092,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-112",
+      "id": "rcn-city-109",
       "street": "Sukiennicza",
       "building": "5",
       "area": 57,
@@ -5114,7 +5114,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-338",
+      "id": "rcn-city-332",
       "street": "Maratońska",
       "building": "87",
       "area": 52.97,
@@ -5136,7 +5136,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-206",
+      "id": "rcn-city-202",
       "street": "Łanowa",
       "building": "111",
       "area": 44.7,
@@ -5158,7 +5158,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-230",
+      "id": "rcn-city-226",
       "street": "Grabowa",
       "building": "18",
       "area": 25.33,
@@ -5202,7 +5202,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-52",
+      "id": "rcn-city-50",
       "street": "Konstantego Ciołkowskiego",
       "building": "3",
       "area": 47.98,
@@ -5224,7 +5224,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-268",
+      "id": "rcn-city-263",
       "street": "Obywatelska",
       "building": "158A",
       "area": 43.79,
@@ -5246,7 +5246,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-262",
+      "id": "rcn-city-257",
       "street": "Widzewska",
       "building": "42D",
       "area": 65.31,
@@ -5268,7 +5268,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-417",
+      "id": "rcn-city-410",
       "street": "Józefa",
       "building": "5",
       "area": 31.98,
@@ -5290,7 +5290,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-409",
+      "id": "rcn-city-402",
       "street": "Mazurska",
       "building": "30",
       "area": 16.04,
@@ -5312,7 +5312,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-490",
+      "id": "rcn-city-483",
       "street": "Mieczysławy Ćwiklińskiej",
       "building": "7",
       "area": 51.12,
@@ -5334,7 +5334,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-53",
+      "id": "rcn-city-51",
       "street": "Konstantego Ciołkowskiego",
       "building": "7",
       "area": 47.76,
@@ -5356,7 +5356,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-54",
+      "id": "rcn-city-52",
       "street": "Konstantego Ciołkowskiego",
       "building": "3",
       "area": 47.98,
@@ -5378,7 +5378,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-207",
+      "id": "rcn-city-203",
       "street": "Łanowa",
       "building": "6A",
       "area": 44.7,
@@ -5400,7 +5400,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-446",
+      "id": "rcn-city-439",
       "street": "Alojzego Felińskiego",
       "building": "6",
       "area": 26.98,
@@ -5422,7 +5422,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-73",
+      "id": "rcn-city-71",
       "street": "Srebrzyńska",
       "building": "12",
       "area": 39.18,
@@ -5444,7 +5444,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-74",
+      "id": "rcn-city-72",
       "street": "Srebrzyńska",
       "building": "12",
       "area": 52.66,
@@ -5466,7 +5466,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-145",
+      "id": "rcn-city-142",
       "street": "Gen. Jarosława Dąbrowskiego",
       "building": "95A",
       "area": 37.2,
@@ -5488,7 +5488,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-416",
+      "id": "rcn-city-409",
       "street": "Konstytucyjna",
       "building": "44",
       "area": 44.12,
@@ -5510,7 +5510,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-171",
+      "id": "rcn-city-167",
       "street": "Rojna",
       "building": "62B",
       "area": 37.48,
@@ -5532,7 +5532,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-186",
+      "id": "rcn-city-182",
       "street": "Traktorowa",
       "building": "24",
       "area": 40.02,
@@ -5554,7 +5554,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-227",
+      "id": "rcn-city-223",
       "street": "Michała Lermontowa",
       "building": "20",
       "area": 35.15,
@@ -5576,7 +5576,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-339",
+      "id": "rcn-city-333",
       "street": "Maratońska",
       "building": "49",
       "area": 59.03,
@@ -5598,7 +5598,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-340",
+      "id": "rcn-city-334",
       "street": "Maratońska",
       "building": "51",
       "area": 42.42,
@@ -5620,7 +5620,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-100",
+      "id": "rcn-city-97",
       "street": "Gen. Karola Kniaziewicza",
       "building": "9",
       "area": 42.21,
@@ -5642,7 +5642,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-410",
+      "id": "rcn-city-403",
       "street": "Mazurska",
       "building": "44/46",
       "area": 54.45,
@@ -5664,7 +5664,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-354",
+      "id": "rcn-city-348",
       "street": "Hubala",
       "building": "2",
       "area": 51.03,
@@ -5686,7 +5686,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-430",
+      "id": "rcn-city-423",
       "street": "Władysława Broniewskiego",
       "building": "58",
       "area": 39.75,
@@ -5708,7 +5708,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-455",
+      "id": "rcn-city-448",
       "street": "Inowrocławska",
       "building": "5",
       "area": 38.3,
@@ -5730,7 +5730,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-437",
+      "id": "rcn-city-430",
       "street": "Joachima Lelewela",
       "building": "17",
       "area": 42.98,
@@ -5752,7 +5752,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-102",
+      "id": "rcn-city-99",
       "street": "Łagiewnicka",
       "building": "79",
       "area": 48.86,
@@ -5774,7 +5774,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-149",
+      "id": "rcn-city-146",
       "street": "Piotrkowska",
       "building": "256A",
       "area": 46.84,
@@ -5796,7 +5796,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-406",
+      "id": "rcn-city-399",
       "street": "Parcelacyjna",
       "building": "14A",
       "area": 45,
@@ -5818,7 +5818,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-502",
+      "id": "rcn-city-495",
       "street": "Biegunowa",
       "building": "11",
       "area": 52.24,
@@ -5840,7 +5840,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-64",
+      "id": "rcn-city-62",
       "street": "Ignacego Paderewskiego",
       "building": "20",
       "area": 36.12,
@@ -5884,7 +5884,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-46",
+      "id": "rcn-city-45",
       "street": "Powstańców Wielkopolskich",
       "building": "5",
       "area": 34.41,
@@ -5906,7 +5906,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-75",
+      "id": "rcn-city-73",
       "street": "Srebrzyńska",
       "building": "12",
       "area": 84.15,
@@ -5928,7 +5928,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-107",
+      "id": "rcn-city-104",
       "street": "Zygmunta Lorentza",
       "building": "1B",
       "area": 49.39,
@@ -5950,7 +5950,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-196",
+      "id": "rcn-city-192",
       "street": "Rąbieńska",
       "building": "60B",
       "area": 58.29,
@@ -5972,7 +5972,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-364",
+      "id": "rcn-city-358",
       "street": "Tadeusza Kościuszki",
       "building": "130",
       "area": 43.48,
@@ -5994,7 +5994,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-172",
+      "id": "rcn-city-168",
       "street": "Rojna",
       "building": "26B",
       "area": 37.29,
@@ -6016,7 +6016,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-431",
+      "id": "rcn-city-424",
       "street": "Władysława Broniewskiego",
       "building": "6A",
       "area": 54.48,
@@ -6038,7 +6038,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-284",
+      "id": "rcn-city-279",
       "street": "Rabindranatha Tagore",
       "building": "1A",
       "area": 31.78,
@@ -6060,7 +6060,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-473",
+      "id": "rcn-city-466",
       "street": "Bł. Wincentego Kadłubka",
       "building": "11/19",
       "area": 43.19,
@@ -6104,7 +6104,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-307",
+      "id": "rcn-city-302",
       "street": "Generała Stanisława Maczka (1892 - 1994)",
       "building": "4",
       "area": 44.42,
@@ -6126,7 +6126,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-401",
+      "id": "rcn-city-394",
       "street": "Rydzowa",
       "building": "9",
       "area": 38.3,
@@ -6148,7 +6148,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-115",
+      "id": "rcn-city-112",
       "street": "Kosmonautów",
       "building": "2",
       "area": 48.83,
@@ -6170,7 +6170,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-76",
+      "id": "rcn-city-74",
       "street": "Srebrzyńska",
       "building": "12",
       "area": 52.77,
@@ -6192,7 +6192,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-90",
+      "id": "rcn-city-87",
       "street": "Piaseczna",
       "building": "4",
       "area": 114.28,
@@ -6214,7 +6214,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-320",
+      "id": "rcn-city-314",
       "street": "Stefana Żeromskiego",
       "building": "17",
       "area": 34.51,
@@ -6236,7 +6236,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-389",
+      "id": "rcn-city-382",
       "street": "Lniana",
       "building": "13",
       "area": 45.13,
@@ -6258,7 +6258,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-330",
+      "id": "rcn-city-324",
       "street": "Organizacji \"Wolność I Niezawisłość\"",
       "building": "31",
       "area": 48.31,
@@ -6280,7 +6280,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-427",
+      "id": "rcn-city-420",
       "street": "Walerego Przyborowskiego",
       "building": "15",
       "area": 36.18,
@@ -6302,7 +6302,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-499",
+      "id": "rcn-city-492",
       "street": "Rawska",
       "building": "5",
       "area": 49.4,
@@ -6324,7 +6324,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-441",
+      "id": "rcn-city-434",
       "street": "Leopolda Tyrmanda",
       "building": "3A",
       "area": 36.24,
@@ -6346,7 +6346,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-135",
+      "id": "rcn-city-132",
       "street": "Rewolucji 1905 R.",
       "building": "23",
       "area": 16.16,
@@ -6368,7 +6368,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-173",
+      "id": "rcn-city-169",
       "street": "Rojna",
       "building": "10",
       "area": 26.4,
@@ -6390,7 +6390,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-263",
+      "id": "rcn-city-258",
       "street": "Widzewska",
       "building": "42D",
       "area": 42.31,
@@ -6412,7 +6412,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-146",
+      "id": "rcn-city-143",
       "street": "Gen. Jarosława Dąbrowskiego",
       "building": "46A",
       "area": 37.64,
@@ -6434,7 +6434,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-459",
+      "id": "rcn-city-452",
       "street": "Lucjana Rydla",
       "building": "21",
       "area": 39.66,
@@ -6456,7 +6456,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-47",
+      "id": "rcn-city-46",
       "street": "Powstańców Wielkopolskich",
       "building": "24",
       "area": 32.33,
@@ -6478,7 +6478,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-110",
+      "id": "rcn-city-107",
       "street": "Konspiracyjnego Wojska Polskiego",
       "building": "7",
       "area": 35.43,
@@ -6500,7 +6500,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-154",
+      "id": "rcn-city-151",
       "street": "Marysińska",
       "building": "96",
       "area": 61.18,
@@ -6522,7 +6522,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-192",
+      "id": "rcn-city-188",
       "street": "Prof. Witolda Doroszewskiego",
       "building": "7",
       "area": 33.67,
@@ -6544,7 +6544,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-77",
+      "id": "rcn-city-75",
       "street": "Srebrzyńska",
       "building": "97",
       "area": 33.24,
@@ -6566,7 +6566,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-223",
+      "id": "rcn-city-219",
       "street": "Andrzeja Sacharowa",
       "building": "101",
       "area": 44.5,
@@ -6588,7 +6588,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-383",
+      "id": "rcn-city-376",
       "street": "Beli Bartoka",
       "building": "9",
       "area": 30.73,
@@ -6610,7 +6610,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-474",
+      "id": "rcn-city-467",
       "street": "Bł. Wincentego Kadłubka",
       "building": "44",
       "area": 36.28,
@@ -6632,7 +6632,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-310",
+      "id": "rcn-city-305",
       "street": "Hyrna",
       "building": "19D",
       "area": 37.99,
@@ -6654,7 +6654,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-425",
+      "id": "rcn-city-418",
       "street": "Kołowa",
       "building": "25",
       "area": 27.22,
@@ -6676,7 +6676,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-517",
+      "id": "rcn-city-510",
       "street": "Sasanek",
       "building": "47R",
       "area": 136.86,
@@ -6720,7 +6720,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-493",
+      "id": "rcn-city-486",
       "street": "Plantowa",
       "building": "15",
       "area": 37.46,
@@ -6742,7 +6742,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-193",
+      "id": "rcn-city-189",
       "street": "Mahatmy Gandhiego",
       "building": "9",
       "area": 36.28,
@@ -6764,7 +6764,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-481",
+      "id": "rcn-city-474",
       "street": "Tylna",
       "building": "3F",
       "area": 41.17,
@@ -6786,7 +6786,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-68",
+      "id": "rcn-city-66",
       "street": "Kominiarska",
       "building": "14",
       "area": 56.93,
@@ -6808,7 +6808,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-281",
+      "id": "rcn-city-276",
       "street": "Augusta Cieszkowskiego",
       "building": "4",
       "area": 52.12,
@@ -6852,7 +6852,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-385",
+      "id": "rcn-city-378",
       "street": "Stanisława Czernika",
       "building": "8",
       "area": 44.38,
@@ -6874,7 +6874,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-498",
+      "id": "rcn-city-491",
       "street": "Ozorkowska",
       "building": "29/31",
       "area": 37.38,
@@ -6896,7 +6896,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-57",
+      "id": "rcn-city-55",
       "street": "Pabianicka",
       "building": "64/72",
       "area": 44.56,
@@ -6918,7 +6918,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-214",
+      "id": "rcn-city-210",
       "street": "6 Sierpnia",
       "building": "13",
       "area": 71.34,
@@ -6940,7 +6940,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-141",
+      "id": "rcn-city-138",
       "street": "Tatrzańska",
       "building": "75",
       "area": 28.58,
@@ -6962,7 +6962,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-275",
+      "id": "rcn-city-270",
       "street": "Władysława Umińskiego",
       "building": "8A",
       "area": 44.8,
@@ -6984,7 +6984,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-411",
+      "id": "rcn-city-404",
       "street": "Mazurska",
       "building": "44/46",
       "area": 54.11,
@@ -7006,7 +7006,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-396",
+      "id": "rcn-city-389",
       "street": "Wici",
       "building": "2",
       "area": 45.13,
@@ -7028,7 +7028,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-488",
+      "id": "rcn-city-481",
       "street": "Karla Dedeciusa",
       "building": "4",
       "area": 36.24,
@@ -7050,7 +7050,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-496",
+      "id": "rcn-city-489",
       "street": "Harcerzy Zatorowców",
       "building": "7",
       "area": 37.48,
@@ -7072,7 +7072,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-78",
+      "id": "rcn-city-76",
       "street": "Srebrzyńska",
       "building": "12",
       "area": 49.32,
@@ -7094,7 +7094,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-309",
+      "id": "rcn-city-304",
       "street": "Gnieźnieńska",
       "building": "6/8",
       "area": 41.08,
@@ -7116,7 +7116,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-199",
+      "id": "rcn-city-195",
       "street": "Tadeusza Boya-Żeleńskiego",
       "building": "12",
       "area": 36.52,
@@ -7138,7 +7138,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-341",
+      "id": "rcn-city-335",
       "street": "Maratońska",
       "building": "49A",
       "area": 57.26,
@@ -7160,7 +7160,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-439",
+      "id": "rcn-city-432",
       "street": "Mjr Waleriana Łukasińskiego",
       "building": "2",
       "area": 44.07,
@@ -7182,7 +7182,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-370",
+      "id": "rcn-city-364",
       "street": "Wodna",
       "building": "17",
       "area": 37.62,
@@ -7204,7 +7204,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-43",
+      "id": "rcn-city-42",
       "street": "Mokra",
       "building": "27",
       "area": 46.85,
@@ -7226,7 +7226,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-282",
+      "id": "rcn-city-277",
       "street": "Augusta Cieszkowskiego",
       "building": "11A",
       "area": 41.59,
@@ -7248,7 +7248,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-451",
+      "id": "rcn-city-444",
       "street": "Franciszkańska",
       "building": "70/72",
       "area": 51.62,
@@ -7292,7 +7292,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-108",
+      "id": "rcn-city-105",
       "street": "Zygmunta Lorentza",
       "building": "10",
       "area": 43.6,
@@ -7314,7 +7314,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-187",
+      "id": "rcn-city-183",
       "street": "Traktorowa",
       "building": "41",
       "area": 45.1,
@@ -7336,7 +7336,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-269",
+      "id": "rcn-city-264",
       "street": "Obywatelska",
       "building": "158A",
       "area": 43.9,
@@ -7358,7 +7358,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-276",
+      "id": "rcn-city-271",
       "street": "Władysława Umińskiego",
       "building": "2",
       "area": 31.55,
@@ -7380,7 +7380,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-384",
+      "id": "rcn-city-377",
       "street": "Beli Bartoka",
       "building": "1",
       "area": 30.73,
@@ -7402,7 +7402,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-342",
+      "id": "rcn-city-336",
       "street": "Maratońska",
       "building": "49C",
       "area": 45.24,
@@ -7424,7 +7424,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-323",
+      "id": "rcn-city-317",
       "street": "Falista",
       "building": "181",
       "area": 35,
@@ -7446,7 +7446,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-225",
+      "id": "rcn-city-221",
       "street": "Harcerska",
       "building": "4",
       "area": 25.97,
@@ -7468,7 +7468,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-461",
+      "id": "rcn-city-454",
       "street": "Poli Gojawiczyńskiej",
       "building": "3",
       "area": 46.4,
@@ -7490,7 +7490,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-471",
+      "id": "rcn-city-464",
       "street": "Jana Pietrusińskiego",
       "building": "12/14",
       "area": 24.6,
@@ -7512,7 +7512,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-500",
+      "id": "rcn-city-493",
       "street": "Przedświt",
       "building": "56",
       "area": 51.27,
@@ -7534,7 +7534,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-55",
+      "id": "rcn-city-53",
       "street": "Konstantego Ciołkowskiego",
       "building": "7",
       "area": 47.76,
@@ -7556,7 +7556,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-515",
+      "id": "rcn-city-508",
       "street": "Andrzeja Radka",
       "building": "8",
       "area": 45.1,
@@ -7578,7 +7578,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-79",
+      "id": "rcn-city-77",
       "street": "Srebrzyńska",
       "building": "12",
       "area": 60.55,
@@ -7600,7 +7600,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-475",
+      "id": "rcn-city-468",
       "street": "Bł. Wincentego Kadłubka",
       "building": "32",
       "area": 37.76,
@@ -7622,7 +7622,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-40",
+      "id": "rcn-city-39",
       "street": "Turoszowska",
       "building": "20",
       "area": 37.54,
@@ -7644,7 +7644,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-65",
+      "id": "rcn-city-63",
       "street": "Ignacego Paderewskiego",
       "building": "26",
       "area": 43.19,
@@ -7688,7 +7688,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-202",
+      "id": "rcn-city-198",
       "street": "Przemysłowa",
       "building": "23",
       "area": 46.37,
@@ -7710,7 +7710,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-220",
+      "id": "rcn-city-216",
       "street": "Sporna",
       "building": "79A",
       "area": 49.89,
@@ -7732,7 +7732,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-442",
+      "id": "rcn-city-435",
       "street": "Bolesława Leśmiana",
       "building": "5",
       "area": 44.78,
@@ -7776,7 +7776,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-295",
+      "id": "rcn-city-290",
       "street": "Narciarska",
       "building": "8",
       "area": 37.2,
@@ -7798,7 +7798,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-419",
+      "id": "rcn-city-412",
       "street": "Liściasta",
       "building": "12",
       "area": 68.4,
@@ -7820,7 +7820,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-420",
+      "id": "rcn-city-413",
       "street": "Liściasta",
       "building": "21B",
       "area": 42.15,
@@ -7842,7 +7842,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-390",
+      "id": "rcn-city-383",
       "street": "Lniana",
       "building": "8",
       "area": 46.55,
@@ -7864,7 +7864,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-391",
+      "id": "rcn-city-384",
       "street": "Lniana",
       "building": "38",
       "area": 26.93,
@@ -7886,7 +7886,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-467",
+      "id": "rcn-city-460",
       "street": "Konstantego Ildefonsa Gałczyńskiego",
       "building": "4B",
       "area": 45.05,
@@ -7908,7 +7908,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-83",
+      "id": "rcn-city-81",
       "street": "Pienista",
       "building": "54A",
       "area": 57.35,
@@ -7930,7 +7930,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-80",
+      "id": "rcn-city-78",
       "street": "Srebrzyńska",
       "building": "12",
       "area": 51.23,
@@ -7952,7 +7952,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-377",
+      "id": "rcn-city-370",
       "street": "Podrzeczna",
       "building": "14A",
       "area": 47.33,
@@ -7974,7 +7974,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-435",
+      "id": "rcn-city-428",
       "street": "Winna",
       "building": "1",
       "area": 32.52,
@@ -7996,7 +7996,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-99",
+      "id": "rcn-city-96",
       "street": "Zgierska",
       "building": "246",
       "area": 49.15,
@@ -8018,7 +8018,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-351",
+      "id": "rcn-city-345",
       "street": "Bracka",
       "building": "25",
       "area": 33.8,
@@ -8062,7 +8062,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-188",
+      "id": "rcn-city-184",
       "street": "Traktorowa",
       "building": "47",
       "area": 37.46,
@@ -8084,7 +8084,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-324",
+      "id": "rcn-city-318",
       "street": "Falista",
       "building": "181",
       "area": 72.22,
@@ -8106,7 +8106,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-392",
+      "id": "rcn-city-385",
       "street": "Lniana",
       "building": "17",
       "area": 45.13,
@@ -8150,7 +8150,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-503",
+      "id": "rcn-city-496",
       "street": "Biegunowa",
       "building": "19",
       "area": 31.91,
@@ -8172,7 +8172,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-343",
+      "id": "rcn-city-337",
       "street": "Maratońska",
       "building": "87",
       "area": 42.42,
@@ -8216,7 +8216,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-397",
+      "id": "rcn-city-390",
       "street": "Wici",
       "building": "38",
       "area": 45.13,
@@ -8238,7 +8238,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-120",
+      "id": "rcn-city-117",
       "street": "Wacława Wojewódzkiego",
       "building": "28B",
       "area": 54.5,
@@ -8260,7 +8260,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-294",
+      "id": "rcn-city-289",
       "street": "Brzezińska",
       "building": "300N",
       "area": 53.97,
@@ -8304,7 +8304,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-208",
+      "id": "rcn-city-204",
       "street": "Łanowa",
       "building": "6A",
       "area": 44.7,
@@ -8326,7 +8326,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-519",
+      "id": "rcn-city-512",
       "street": "Antoniewska",
       "building": "47",
       "area": 39.82,
@@ -8348,7 +8348,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-287",
+      "id": "rcn-city-282",
       "street": "Sokola",
       "building": "3",
       "area": 62.15,
@@ -8370,7 +8370,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-510",
+      "id": "rcn-city-503",
       "street": "Finansowa",
       "building": "47",
       "area": 44.94,
@@ -8392,7 +8392,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-66",
+      "id": "rcn-city-64",
       "street": "Ignacego Paderewskiego",
       "building": "39",
       "area": 33.98,
@@ -8414,7 +8414,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-344",
+      "id": "rcn-city-338",
       "street": "Maratońska",
       "building": "49A",
       "area": 58.53,
@@ -8436,7 +8436,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-231",
+      "id": "rcn-city-227",
       "street": "Grabowa",
       "building": "18",
       "area": 24.8,
@@ -8458,7 +8458,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-345",
+      "id": "rcn-city-339",
       "street": "Maratońska",
       "building": "49A",
       "area": 28.07,
@@ -8502,7 +8502,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-152",
+      "id": "rcn-city-149",
       "street": "Zbaraska",
       "building": "4",
       "area": 28.58,
@@ -8524,7 +8524,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-482",
+      "id": "rcn-city-475",
       "street": "Rajmunda Rembielińskiego",
       "building": "33",
       "area": 101.83,
@@ -8546,7 +8546,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-335",
+      "id": "rcn-city-329",
       "street": "Chryzantem",
       "building": "5",
       "area": 26.02,
@@ -8568,7 +8568,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-421",
+      "id": "rcn-city-414",
       "street": "Liściasta",
       "building": "21B",
       "area": 41.66,
@@ -8590,7 +8590,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-476",
+      "id": "rcn-city-469",
       "street": "Bł. Wincentego Kadłubka",
       "building": "32",
       "area": 37.76,
@@ -8612,7 +8612,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-81",
+      "id": "rcn-city-79",
       "street": "Srebrzyńska",
       "building": "12",
       "area": 42.56,
@@ -8634,7 +8634,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-277",
+      "id": "rcn-city-272",
       "street": "Władysława Umińskiego",
       "building": "4A",
       "area": 43.74,
@@ -8656,7 +8656,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-278",
+      "id": "rcn-city-273",
       "street": "Władysława Umińskiego",
       "building": "2",
       "area": 40.87,
@@ -8678,7 +8678,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-174",
+      "id": "rcn-city-170",
       "street": "Rojna",
       "building": "50F",
       "area": 37.88,
@@ -8722,7 +8722,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-130",
+      "id": "rcn-city-127",
       "street": "Świtezianki",
       "building": "54B",
       "area": 48.46,
@@ -8744,7 +8744,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-321",
+      "id": "rcn-city-315",
       "street": "Stefana Żeromskiego",
       "building": "85",
       "area": 93.36,
@@ -8766,7 +8766,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-346",
+      "id": "rcn-city-340",
       "street": "Maratońska",
       "building": "85",
       "area": 42.42,
@@ -8788,7 +8788,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-189",
+      "id": "rcn-city-185",
       "street": "Traktorowa",
       "building": "80",
       "area": 44.92,
@@ -8810,7 +8810,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-331",
+      "id": "rcn-city-325",
       "street": "Organizacji \"Wolność I Niezawisłość\"",
       "building": "31",
       "area": 47.63,
@@ -8832,7 +8832,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-422",
+      "id": "rcn-city-415",
       "street": "Liściasta",
       "building": "21A",
       "area": 50.03,
@@ -8854,7 +8854,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-494",
+      "id": "rcn-city-487",
       "street": "Plantowa",
       "building": "17",
       "area": 37.52,
@@ -8876,7 +8876,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-466",
+      "id": "rcn-city-459",
       "street": "Zofii Nałkowskiej",
       "building": "6",
       "area": 35.95,
@@ -8898,7 +8898,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-356",
+      "id": "rcn-city-350",
       "street": "Przyszkole",
       "building": "17",
       "area": 62.13,
@@ -8920,7 +8920,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-265",
+      "id": "rcn-city-260",
       "street": "Bratysławska",
       "building": "17",
       "area": 37.31,
@@ -8942,7 +8942,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-398",
+      "id": "rcn-city-391",
       "street": "Wici",
       "building": "38",
       "area": 45.13,
@@ -8964,7 +8964,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-137",
+      "id": "rcn-city-134",
       "street": "Pomorska",
       "building": "175",
       "area": 48.88,
@@ -8986,7 +8986,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-224",
+      "id": "rcn-city-220",
       "street": "Andrzeja Sacharowa",
       "building": "5",
       "area": 57.29,
@@ -9008,7 +9008,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-325",
+      "id": "rcn-city-319",
       "street": "Falista",
       "building": "181",
       "area": 82.95,
@@ -9030,7 +9030,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-366",
+      "id": "rcn-city-360",
       "street": "Juliana Tuwima",
       "building": "40",
       "area": 49.95,
@@ -9052,7 +9052,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-286",
+      "id": "rcn-city-281",
       "street": "Lokatorska",
       "building": "17",
       "area": 54.68,
@@ -9074,7 +9074,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-133",
+      "id": "rcn-city-130",
       "street": "Wschodnia",
       "building": "51",
       "area": 54.34,
@@ -9096,7 +9096,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-462",
+      "id": "rcn-city-455",
       "street": "Poli Gojawiczyńskiej",
       "building": "17A",
       "area": 37.07,
@@ -9118,7 +9118,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-407",
+      "id": "rcn-city-400",
       "street": "Parcelacyjna",
       "building": "14B",
       "area": 45.07,
@@ -9140,7 +9140,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-483",
+      "id": "rcn-city-476",
       "street": "Rajdowa",
       "building": "9",
       "area": 52.97,
@@ -9162,7 +9162,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-116",
+      "id": "rcn-city-113",
       "street": "Kosmonautów",
       "building": "2",
       "area": 45.92,
@@ -9184,7 +9184,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-161",
+      "id": "rcn-city-157",
       "street": "Gen. Stefana Grota-Roweckiego",
       "building": "8",
       "area": 36.24,
@@ -9206,7 +9206,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-93",
+      "id": "rcn-city-90",
       "street": "Bolesława Limanowskiego",
       "building": "28",
       "area": 23.91,
@@ -9228,7 +9228,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-234",
+      "id": "rcn-city-230",
       "street": "Wólczańska",
       "building": "251A",
       "area": 41,
@@ -9250,7 +9250,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-67",
+      "id": "rcn-city-65",
       "street": "Ignacego Paderewskiego",
       "building": "31B",
       "area": 36.92,
@@ -9272,7 +9272,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-147",
+      "id": "rcn-city-144",
       "street": "Gen. Jarosława Dąbrowskiego",
       "building": "42A",
       "area": 36.24,
@@ -9294,7 +9294,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-94",
+      "id": "rcn-city-91",
       "street": "Marcina Kasprzaka",
       "building": "69",
       "area": 38.01,
@@ -9316,7 +9316,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-241",
+      "id": "rcn-city-236",
       "street": "Walerego Wróblewskiego",
       "building": "71A",
       "area": 45.97,
@@ -9338,7 +9338,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-511",
+      "id": "rcn-city-504",
       "street": "Trzcinowa",
       "building": "7",
       "area": 52.85,
@@ -9360,7 +9360,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-103",
+      "id": "rcn-city-100",
       "street": "Łagiewnicka",
       "building": "102/116",
       "area": 29.64,
@@ -9382,7 +9382,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-194",
+      "id": "rcn-city-190",
       "street": "Mahatmy Gandhiego",
       "building": "9",
       "area": 51.91,
@@ -9404,7 +9404,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-134",
+      "id": "rcn-city-131",
       "street": "Wschodnia",
       "building": "22",
       "area": 58.13,
@@ -9426,7 +9426,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-386",
+      "id": "rcn-city-379",
       "street": "Stanisława Czernika",
       "building": "12",
       "area": 44.5,
@@ -9470,7 +9470,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-89",
+      "id": "rcn-city-86",
       "street": "Zielona",
       "building": "65",
       "area": 56,
@@ -9492,7 +9492,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-175",
+      "id": "rcn-city-171",
       "street": "Rojna",
       "building": "50A",
       "area": 37.88,
@@ -9514,7 +9514,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-195",
+      "id": "rcn-city-191",
       "street": "Krzysztofa Cedry",
       "building": "6",
       "area": 48.87,
@@ -9536,7 +9536,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-347",
+      "id": "rcn-city-341",
       "street": "Maratońska",
       "building": "49C",
       "area": 42,
@@ -9580,7 +9580,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-129",
+      "id": "rcn-city-126",
       "street": "Częstochowska",
       "building": "57",
       "area": 29.63,
@@ -9602,7 +9602,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-355",
+      "id": "rcn-city-349",
       "street": "Hubala",
       "building": "3",
       "area": 49.15,
@@ -9624,7 +9624,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-457",
+      "id": "rcn-city-450",
       "street": "Wojciecha Gersona",
       "building": "5",
       "area": 44.11,
@@ -9646,7 +9646,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-176",
+      "id": "rcn-city-172",
       "street": "Rojna",
       "building": "3",
       "area": 44.69,
@@ -9668,7 +9668,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-371",
+      "id": "rcn-city-365",
       "street": "Wodna",
       "building": "17",
       "area": 37.36,
@@ -9690,7 +9690,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-84",
+      "id": "rcn-city-82",
       "street": "Pienista",
       "building": "54B",
       "area": 43.03,
@@ -9712,7 +9712,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-85",
+      "id": "rcn-city-83",
       "street": "Pienista",
       "building": "54B",
       "area": 45.25,
@@ -9756,7 +9756,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-41",
+      "id": "rcn-city-40",
       "street": "Turoszowska",
       "building": "8",
       "area": 44.41,
@@ -9778,7 +9778,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-348",
+      "id": "rcn-city-342",
       "street": "Maratońska",
       "building": "49B",
       "area": 60.05,
@@ -9800,7 +9800,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-290",
+      "id": "rcn-city-285",
       "street": "Zaolziańska",
       "building": "45/47",
       "area": 49.35,
@@ -9822,7 +9822,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-311",
+      "id": "rcn-city-306",
       "street": "Hyrna",
       "building": "19C",
       "area": 57.76,
@@ -9844,7 +9844,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-334",
+      "id": "rcn-city-328",
       "street": "Hermana Konstadta",
       "building": "6",
       "area": 55.84,
@@ -9866,7 +9866,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-501",
+      "id": "rcn-city-494",
       "street": "Piotra Czajkowskiego",
       "building": "6",
       "area": 59.5,
@@ -9888,7 +9888,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-272",
+      "id": "rcn-city-267",
       "street": "Henryka Wieniawskiego",
       "building": "5H",
       "area": 63.89,
@@ -9910,7 +9910,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-486",
+      "id": "rcn-city-479",
       "street": "Zielna",
       "building": "5",
       "area": 44.57,
@@ -9932,7 +9932,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-518",
+      "id": "rcn-city-511",
       "street": "Prof. Władysława Szafera",
       "building": "4",
       "area": 61.89,
@@ -9954,7 +9954,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-368",
+      "id": "rcn-city-362",
       "street": "Tuszyńska",
       "building": "107/109",
       "area": 62.46,
@@ -9976,7 +9976,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-413",
+      "id": "rcn-city-406",
       "street": "Antoniego Odyńca",
       "building": "66",
       "area": 55.41,
@@ -9998,7 +9998,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-447",
+      "id": "rcn-city-440",
       "street": "Alojzego Felińskiego",
       "building": "5A",
       "area": 35.59,
@@ -10020,7 +10020,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-480",
+      "id": "rcn-city-473",
       "street": "Garnizonowa",
       "building": "1B",
       "area": 71.51,
@@ -10042,7 +10042,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-177",
+      "id": "rcn-city-173",
       "street": "Rojna",
       "building": "12",
       "area": 37.19,
@@ -10064,7 +10064,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-463",
+      "id": "rcn-city-456",
       "street": "Poli Gojawiczyńskiej",
       "building": "15",
       "area": 42,
@@ -10086,7 +10086,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-484",
+      "id": "rcn-city-477",
       "street": "Rajdowa",
       "building": "10",
       "area": 42.42,
@@ -10108,7 +10108,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-434",
+      "id": "rcn-city-427",
       "street": "Teofila Lenartowicza",
       "building": "20",
       "area": 36.31,
@@ -10130,7 +10130,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-123",
+      "id": "rcn-city-120",
       "street": "Jana Kochanowskiego",
       "building": "13",
       "area": 52.45,
@@ -10152,7 +10152,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-158",
+      "id": "rcn-city-154",
       "street": "Podhalańska",
       "building": "14",
       "area": 36.24,
@@ -10174,7 +10174,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-369",
+      "id": "rcn-city-363",
       "street": "Nowe Sady",
       "building": "85",
       "area": 36.43,
@@ -10196,7 +10196,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-448",
+      "id": "rcn-city-441",
       "street": "Alojzego Felińskiego",
       "building": "10",
       "area": 35.82,
@@ -10218,7 +10218,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-477",
+      "id": "rcn-city-470",
       "street": "Bł. Wincentego Kadłubka",
       "building": "42",
       "area": 45.4,
@@ -10240,7 +10240,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-432",
+      "id": "rcn-city-425",
       "street": "Władysława Broniewskiego",
       "building": "58",
       "area": 39.75,
@@ -10262,7 +10262,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-82",
+      "id": "rcn-city-80",
       "street": "Srebrzyńska",
       "building": "11/15",
       "area": 37.2,
@@ -10284,7 +10284,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-423",
+      "id": "rcn-city-416",
       "street": "Liściasta",
       "building": "21A",
       "area": 43.82,
@@ -10328,7 +10328,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-270",
+      "id": "rcn-city-265",
       "street": "Obywatelska",
       "building": "31-43",
       "area": 54.34,
@@ -10350,7 +10350,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-178",
+      "id": "rcn-city-174",
       "street": "Rojna",
       "building": "62A",
       "area": 45.13,
@@ -10372,7 +10372,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-433",
+      "id": "rcn-city-426",
       "street": "Władysława Broniewskiego",
       "building": "109",
       "area": 36.32,
@@ -10394,7 +10394,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-190",
+      "id": "rcn-city-186",
       "street": "Traktorowa",
       "building": "37",
       "area": 37.68,
@@ -10416,7 +10416,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-247",
+      "id": "rcn-city-242",
       "street": "Niciarniana",
       "building": "18/20",
       "area": 44.72,
@@ -10438,7 +10438,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-138",
+      "id": "rcn-city-135",
       "street": "Gustawa Morcinka",
       "building": "6",
       "area": 47.22,
@@ -10482,7 +10482,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-232",
+      "id": "rcn-city-228",
       "street": "Grabowa",
       "building": "6",
       "area": 29.44,
@@ -10526,7 +10526,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-86",
+      "id": "rcn-city-84",
       "street": "Pienista",
       "building": "56B",
       "area": 36.37,
@@ -10548,7 +10548,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-163",
+      "id": "rcn-city-159",
       "street": "Gdańska",
       "building": "72",
       "area": 25.93,
@@ -10570,7 +10570,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-191",
+      "id": "rcn-city-187",
       "street": "Traktorowa",
       "building": "39",
       "area": 37.68,
@@ -10592,7 +10592,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-520",
+      "id": "rcn-city-513",
       "street": "Kowalska",
       "building": "3",
       "area": 43.45,
@@ -10614,7 +10614,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-87",
+      "id": "rcn-city-85",
       "street": "Pienista",
       "building": "56C",
       "area": 44.85,
@@ -10636,7 +10636,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-285",
+      "id": "rcn-city-280",
       "street": "Rabindranatha Tagore",
       "building": "3A",
       "area": 46.58,
@@ -10658,7 +10658,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-111",
+      "id": "rcn-city-108",
       "street": "Konspiracyjnego Wojska Polskiego",
       "building": "1",
       "area": 35.66,
@@ -10680,7 +10680,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-465",
+      "id": "rcn-city-458",
       "street": "Bolesława Prusa",
       "building": "29",
       "area": 46.65,
@@ -10702,7 +10702,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-235",
+      "id": "rcn-city-231",
       "street": "Wólczańska",
       "building": "248B",
       "area": 49.56,
@@ -10724,7 +10724,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-504",
+      "id": "rcn-city-497",
       "street": "Biegunowa",
       "building": "7",
       "area": 58.65,
@@ -10746,7 +10746,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-505",
+      "id": "rcn-city-498",
       "street": "Biegunowa",
       "building": "11",
       "area": 51.65,
@@ -10768,7 +10768,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-156",
+      "id": "rcn-city-153",
       "street": "Armii Krajowej",
       "building": "20",
       "area": 42.42,
@@ -10790,7 +10790,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-509",
+      "id": "rcn-city-502",
       "street": "Dzwonowa",
       "building": "10A",
       "area": 46.18,
@@ -10812,7 +10812,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-58",
+      "id": "rcn-city-56",
       "street": "Pabianicka",
       "building": "27/29",
       "area": 61.76,
@@ -10834,7 +10834,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-315",
+      "id": "rcn-city-309",
       "street": "1 Maja",
       "building": "39",
       "area": 21.51,
@@ -10856,7 +10856,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-452",
+      "id": "rcn-city-445",
       "street": "Franciszkańska",
       "building": "47",
       "area": 53.5,
@@ -10878,7 +10878,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-150",
+      "id": "rcn-city-147",
       "street": "Stefana Jaracza",
       "building": "25",
       "area": 59.44,
@@ -10900,7 +10900,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-155",
+      "id": "rcn-city-152",
       "street": "Marysińska",
       "building": "104B",
       "area": 51.54,
@@ -10922,7 +10922,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-229",
+      "id": "rcn-city-225",
       "street": "Słowiańska",
       "building": "28",
       "area": 27.84,
@@ -10944,7 +10944,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-453",
+      "id": "rcn-city-446",
       "street": "Franciszkańska",
       "building": "127/131",
       "area": 57,
@@ -10966,7 +10966,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-236",
+      "id": "rcn-city-232",
       "street": "Wólczańska",
       "building": "224A",
       "area": 47.87,
@@ -10988,7 +10988,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-237",
+      "id": "rcn-city-233",
       "street": "Wólczańska",
       "building": "224A",
       "area": 48.68,
@@ -11010,7 +11010,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-372",
+      "id": "rcn-city-366",
       "street": "Wodna",
       "building": "17",
       "area": 28.96,
@@ -11032,7 +11032,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-449",
+      "id": "rcn-city-442",
       "street": "Alojzego Felińskiego",
       "building": "5A",
       "area": 46.86,
@@ -11054,7 +11054,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-440",
+      "id": "rcn-city-433",
       "street": "Mjr Waleriana Łukasińskiego",
       "building": "2",
       "area": 44.07,
@@ -11076,7 +11076,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-326",
+      "id": "rcn-city-320",
       "street": "Falista",
       "building": "181",
       "area": 55.39,
@@ -11098,7 +11098,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-362",
+      "id": "rcn-city-356",
       "street": "Nawrot",
       "building": "84/86",
       "area": 26.47,
@@ -11120,7 +11120,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-380",
+      "id": "rcn-city-373",
       "street": "Łęczycka",
       "building": "60/62",
       "area": 49.75,
@@ -11142,7 +11142,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-327",
+      "id": "rcn-city-321",
       "street": "Falista",
       "building": "181",
       "area": 37.34,
@@ -11164,7 +11164,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-508",
+      "id": "rcn-city-501",
       "street": "Romskich Ofiar Getta Łódzkiego",
       "building": "3",
       "area": 48.75,
@@ -11186,7 +11186,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-516",
+      "id": "rcn-city-509",
       "street": "Czeremoska",
       "building": "4",
       "area": 54.87,
@@ -11208,7 +11208,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-460",
+      "id": "rcn-city-453",
       "street": "Lucjana Rydla",
       "building": "21",
       "area": 39.25,
@@ -11230,7 +11230,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-478",
+      "id": "rcn-city-471",
       "street": "Bł. Wincentego Kadłubka",
       "building": "32",
       "area": 36.32,
@@ -11252,7 +11252,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-506",
+      "id": "rcn-city-499",
       "street": "Biegunowa",
       "building": "21",
       "area": 53.96,
@@ -11274,7 +11274,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-424",
+      "id": "rcn-city-417",
       "street": "Liściasta",
       "building": "21A",
       "area": 36.3,
@@ -11293,160 +11293,6 @@
       "sellMarket": "secondary",
       "latitude": 51.81015560517197,
       "longitude": 19.427959073761627,
-      "district": "Bałuty"
-    },
-    {
-      "id": "rcn-city-35",
-      "street": "Konstantynowska",
-      "building": "40",
-      "area": 59.35,
-      "buyDate": "2024-08-26",
-      "sellDate": "2024-12-04",
-      "buyPrice": 485125,
-      "sellPrice": 660000,
-      "buyPricePerM2": 8173.97,
-      "sellPricePerM2": 11120.47,
-      "holdingDays": 100,
-      "approxMonths": 3.3,
-      "priceIncrease": 174875,
-      "priceIncreasePct": 36.05,
-      "strongSignal": true,
-      "buyMarket": "primary",
-      "sellMarket": "secondary",
-      "latitude": 51.75987477617761,
-      "longitude": 19.402047400855476,
-      "district": "Polesie"
-    },
-    {
-      "id": "rcn-city-48",
-      "street": "Powstańców Wielkopolskich",
-      "building": "7",
-      "area": 41.62,
-      "buyDate": "2024-09-06",
-      "sellDate": "2024-12-04",
-      "buyPrice": 250000,
-      "sellPrice": 399000,
-      "buyPricePerM2": 6006.73,
-      "sellPricePerM2": 9586.74,
-      "holdingDays": 89,
-      "approxMonths": 2.9,
-      "priceIncrease": 149000,
-      "priceIncreasePct": 59.6,
-      "strongSignal": true,
-      "buyMarket": "secondary",
-      "sellMarket": "secondary",
-      "latitude": 51.78693206656112,
-      "longitude": 19.429256566293272,
-      "district": "Bałuty"
-    },
-    {
-      "id": "rcn-city-88",
-      "street": "Myśliwska",
-      "building": "1",
-      "area": 51.14,
-      "buyDate": "2024-02-06",
-      "sellDate": "2024-12-04",
-      "buyPrice": 290000,
-      "sellPrice": 508000,
-      "buyPricePerM2": 5670.71,
-      "sellPricePerM2": 9933.52,
-      "holdingDays": 302,
-      "approxMonths": 9.9,
-      "priceIncrease": 218000,
-      "priceIncreasePct": 75.17,
-      "strongSignal": true,
-      "buyMarket": "secondary",
-      "sellMarket": "secondary",
-      "latitude": 51.732577232557794,
-      "longitude": 19.461056750756672,
-      "district": "Górna"
-    },
-    {
-      "id": "rcn-city-157",
-      "street": "Armii Krajowej",
-      "building": "20",
-      "area": 42.42,
-      "buyDate": "2024-05-29",
-      "sellDate": "2024-12-04",
-      "buyPrice": 280000,
-      "sellPrice": 399000,
-      "buyPricePerM2": 6600.66,
-      "sellPricePerM2": 9405.94,
-      "holdingDays": 189,
-      "approxMonths": 6.2,
-      "priceIncrease": 119000,
-      "priceIncreasePct": 42.5,
-      "strongSignal": true,
-      "buyMarket": "secondary",
-      "sellMarket": "secondary",
-      "latitude": 51.74303771369744,
-      "longitude": 19.399476644483492,
-      "district": "Polesie"
-    },
-    {
-      "id": "rcn-city-238",
-      "street": "Wólczańska",
-      "building": "188A",
-      "area": 29.93,
-      "buyDate": "2024-02-23",
-      "sellDate": "2024-12-04",
-      "buyPrice": 245754,
-      "sellPrice": 410000,
-      "buyPricePerM2": 8210.96,
-      "sellPricePerM2": 13698.63,
-      "holdingDays": 285,
-      "approxMonths": 9.4,
-      "priceIncrease": 164246,
-      "priceIncreasePct": 66.83,
-      "strongSignal": true,
-      "buyMarket": "primary",
-      "sellMarket": "secondary",
-      "latitude": 51.75194775397067,
-      "longitude": 19.45658463226137,
-      "district": "Śródmieście"
-    },
-    {
-      "id": "rcn-city-312",
-      "street": "Hyrna",
-      "building": "19D",
-      "area": 38.04,
-      "buyDate": "2024-09-30",
-      "sellDate": "2024-12-04",
-      "buyPrice": 193420,
-      "sellPrice": 415000,
-      "buyPricePerM2": 5084.65,
-      "sellPricePerM2": 10909.57,
-      "holdingDays": 65,
-      "approxMonths": 2.1,
-      "priceIncrease": 221580,
-      "priceIncreasePct": 114.56,
-      "strongSignal": true,
-      "buyMarket": "primary",
-      "sellMarket": "secondary",
-      "latitude": 51.778061790074474,
-      "longitude": 19.54078021998366,
-      "district": "Widzew"
-    },
-    {
-      "id": "rcn-city-375",
-      "street": "Gen. Michała Tokarzewskiego",
-      "building": "33",
-      "area": 39.88,
-      "buyDate": "2024-07-17",
-      "sellDate": "2024-12-04",
-      "buyPrice": 200000,
-      "sellPrice": 300000,
-      "buyPricePerM2": 5015.05,
-      "sellPricePerM2": 7522.57,
-      "holdingDays": 140,
-      "approxMonths": 4.6,
-      "priceIncrease": 100000,
-      "priceIncreasePct": 50,
-      "strongSignal": true,
-      "buyMarket": "secondary",
-      "sellMarket": "secondary",
-      "latitude": 51.79062643070415,
-      "longitude": 19.46106216571415,
       "district": "Bałuty"
     }
   ]
