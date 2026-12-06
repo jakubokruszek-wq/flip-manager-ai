@@ -255,3 +255,20 @@ test('no-anchor recovery emits only exact own structured text, with no unbound p
  const result=await reader.run(w,{consent:true,sourceId:owner,nonce:'12345678-1234-1234-1234-123456789012'},f,p,async m=>{actions.push(m.action);return {accepted:true};});
  assert.equal(result.status,'OK');assert.equal(result.rows.length,1);assert.equal(result.rows[0].postId,post);assert.equal(result.rows[0].price,319000);assert.equal(result.rows[0].area,42);assert.equal(result.rows[0].layer,'HYDRATION');assert.equal(result.rows[0].photos,0);assert.equal(result.postTexts.length,1);assert.deepEqual(actions,['probe']);
 });
+
+test('numeric root author does not require an optional display name; foreign or conflicting author is still rejected',()=>{
+ const story=modernStory();delete story.comet_sections.context_layout.story.actors[0].name;
+ const records=reader.structuredRecords(JSON.stringify(story),owner,globalThis.FlipFacebookCollectorCore);
+ assert.equal(records.length,1);assert.equal(records[0].__profileAuthorBound,true);assert.match(reader.structuredText(records[0]),/319000/);
+ for(const actor of [{id:'100008036582269'},{}]){
+  const foreign=structuredClone(story);foreign.comet_sections.context_layout.story.actors=[actor];
+  assert.deepEqual(reader.structuredRecords(JSON.stringify(foreign),owner,globalThis.FlipFacebookCollectorCore),[]);
+ }
+ const noLinks=story=>{const w=postPage({ft:null}).w;w.document.querySelectorAll=s=>s==='script:not([src])'?[{textContent:JSON.stringify(story)}]:[];return w;};
+ assert.equal(reader.identity(noLinks({shared_story:story}),owner),null);
+ const other=modernStory({actor:'100008036582269'});
+ assert.equal(reader.identity(noLinks([story,other]),owner),null);
+ const foreignHead=noLinks(story);foreignHead.document.head=page('100008036582269').document.head;assert.equal(reader.identity(foreignHead,owner),null);
+ const legacy={post_id:'550000000000001',url:`https://www.facebook.com/${owner}/posts/550000000000001/`,author:{name:'Unverified'},message:{text:'Sprzedam mieszkanie Łódź 42 m2 za 319000 zł'}};
+ assert(reader.structuredRecords(JSON.stringify(legacy),owner,globalThis.FlipFacebookCollectorCore).every(r=>r.__profileAuthorBound!==true));
+});

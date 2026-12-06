@@ -246,10 +246,10 @@ function structuredRecords(body,owner,core){
   if(!digits(part.numeric)||!part.text||!authors.length||!authors.every(a=>digits(a.id)===owner))continue;
   const aliases=new Set([owner]);for(const actor of authors)for(const key of ['url','profile_url']){const alias=actorAlias(actor[key],owner);if(alias)aliases.add(alias);}
   if(!part.links.every(link=>aliases.has(link.owner)))continue;
-  const names=[...new Set(authors.map(a=>a.name||a.short_name).filter(n=>typeof n==='string'&&n.trim()))];if(names.length!==1)continue;
+  const names=[...new Set(authors.map(a=>a.name||a.short_name).filter(n=>typeof n==='string'&&n.trim()))];if(names.length>1)continue;
   // Use the existing parser on a flattened, independently author-bound root.
   // Keep the proven display permalink (including pfbid) only after core validation.
-  const normalized={post_id:part.numeric,url:`https://www.facebook.com/${owner}/posts/${part.numeric}/`,author:{name:names[0]},message:{text:part.text}};
+  const normalized={post_id:part.numeric,url:`https://www.facebook.com/${owner}/posts/${part.numeric}/`,author:{id:owner,name:names[0]||owner},message:{text:part.text}};
   for(const record of core.extractStructuredRecordsFromText(JSON.stringify(normalized),'HYDRATION',{sourceType:'PROFILE',sourceId:owner,sourceUrl:'https://www.facebook.com/'+owner+'/'})){
    if(record.postId===part.numeric&&record.identityConfidence==='EXACT')records.set(part.post,{...record,__profileAuthorBound:true,text:part.text,postId:part.post,permalink:`https://www.facebook.com/${owner}/posts/${part.post}/`});
   }
