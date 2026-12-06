@@ -232,3 +232,26 @@ test('full profile run preserves exact multiline hydrated price and late-arrivin
  const inline=modernStory({text:exact.replace(/\s+/g,' ')}),projected=reader.row(post,owner,reader.structuredText(reader.structuredRecords(JSON.stringify(inline),owner,globalThis.FlipFacebookCollectorCore)[0]),f,p);
  assert.equal(projected.price,null);assert.equal(projected.area,42.42);
 });
+
+test('hydrated exact root author and permalink survive a feed without DOM post anchors',()=>{
+ const story=modernStory(),w=postPage({ft:null,scripts:[story]}).w;
+ const scriptNodes=[{textContent:JSON.stringify(story)}];
+ w.document.querySelectorAll=selector=>selector==='script:not([src])'?scriptNodes:[];
+ const diagnostics={},proof=reader.identity(w,owner,false,diagnostics);
+ assert.ok(proof);assert.equal(diagnostics.profileIdLinks,0);assert.equal(diagnostics.profileIdCards,0);assert.equal(diagnostics.profileIdAuthorProofs,1);
+ assert.ok(proof.aliases.has('dawid.test'));
+ const wrong=postPage({ft:null,scripts:[modernStory({actor:'100008036582269'})]}).w;
+ wrong.document.querySelectorAll=selector=>selector==='script:not([src])'?[{textContent:JSON.stringify(modernStory({actor:'100008036582269'}))}]:[];
+ assert.equal(reader.identity(wrong,owner),null);
+ w.location.href='https://www.facebook.com/unrelated/';assert.equal(reader.identity(w,owner),null);
+});
+test('no-anchor recovery emits only exact own structured text, with no unbound pixel capture',async()=>{
+ let clock=0;
+ const own=modernStory({text:'Sprzedam mieszkanie Łódź 42 m2 za 319000 zł'}),foreign=modernStory({actor:'100008036582269',alias:'foreign',id:'550000000000002',display:'550000000000002'});
+ const nodes=[{textContent:JSON.stringify({data:{feed:[own,foreign]}})}],w=page();
+ w.document={head:{querySelectorAll:()=>[]},querySelectorAll:s=>s==='script:not([src])'?nodes:[],visibilityState:'visible',hidden:false,hasFocus:()=>true};
+ w.performance={timeOrigin:1,now:()=>clock};w.innerWidth=980;w.innerHeight=1742;w.scrollY=0;w.scrollBy=()=>{w.scrollY+=500;};w.setTimeout=fn=>{clock+=750;fn();};
+ const actions=[];
+ const result=await reader.run(w,{consent:true,sourceId:owner,nonce:'12345678-1234-1234-1234-123456789012'},f,p,async m=>{actions.push(m.action);return {accepted:true};});
+ assert.equal(result.status,'OK');assert.equal(result.rows.length,1);assert.equal(result.rows[0].postId,post);assert.equal(result.rows[0].price,319000);assert.equal(result.rows[0].area,42);assert.equal(result.rows[0].layer,'HYDRATION');assert.equal(result.rows[0].photos,0);assert.equal(result.postTexts.length,1);assert.deepEqual(actions,['probe']);
+});

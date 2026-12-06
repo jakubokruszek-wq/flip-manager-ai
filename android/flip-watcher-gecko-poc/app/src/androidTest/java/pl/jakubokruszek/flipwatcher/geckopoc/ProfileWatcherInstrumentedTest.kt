@@ -83,4 +83,28 @@ class ProfileWatcherInstrumentedTest {
         }finally{server.close()}
     }
 
+    @Test fun bothNumericProfilesReadExactOwnHydratedTextWithoutDomAnchors()=runBlocking {
+        for(owner in listOf("61563667387467","100008036582269")){
+            val foreign=if(owner=="61563667387467")"100008036582269" else "61563667387467"
+            val source=WatcherGroup(owner,"Fixture owner","PROFILE")
+            val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-structured-only")){name->runCatching{
+                context.assets.open(name).bufferedReader().use{it.readText()}.replace("111111111111111",owner).replace("222222222222222",foreign)
+            }.getOrNull()}
+            try {
+                val result=ProfileWatcherScan(context).runFixture(source,"http://127.0.0.1:${server.port}/profile.php?id=$owner"){true}
+                assertEquals(1,result.rows.size)
+                val row=result.rows.single()
+                assertEquals("550000000000001",row.postId)
+                assertEquals(319000.0,row.price!!,0.01)
+                assertEquals(42.0,row.area!!,0.01)
+                assertEquals(0,row.photos)
+                assertTrue(result.photos.isEmpty())
+                assertEquals(0,result.captureStats["profileIdLinks"]?:0)
+                assertTrue((result.captureStats["hydration"]?:0)>0)
+                assertTrue(result.postTexts.values.single().contains("319000"))
+                assertFalse(result.postTexts.values.any{it.contains("419000")})
+            }finally{server.close()}
+        }
+    }
+
 }
