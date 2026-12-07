@@ -272,3 +272,33 @@ test('numeric root author does not require an optional display name; foreign or 
  const legacy={post_id:'550000000000001',url:`https://www.facebook.com/${owner}/posts/550000000000001/`,author:{name:'Unverified'},message:{text:'Sprzedam mieszkanie Łódź 42 m2 za 319000 zł'}};
  assert(reader.structuredRecords(JSON.stringify(legacy),owner,globalThis.FlipFacebookCollectorCore).every(r=>r.__profileAuthorBound!==true));
 });
+
+test('complete ServerJS and ScheduledServerJS literal envelopes parse without executing code',()=>{
+ const story=modernStory(),payload=JSON.stringify({data:{node:story}});
+ for(const body of [`require("ScheduledServerJS").handle(${payload});`,`require('ServerJS').handle(${payload})`,`new ServerJS().handle(${payload});`]){
+  const records=reader.structuredRecords(body,owner,globalThis.FlipFacebookCollectorCore);assert.equal(records.length,1);assert.equal(records[0].postId,post);
+ }
+ for(const body of [`require("ScheduledServerJS").handle(${payload});globalThis.__profileEval=true;`,`require("Other").handle(${payload});`,`require("ServerJS").handle((globalThis.__profileEval=true,${payload}));`])assert.deepEqual(reader.structuredRecords(body,owner,globalThis.FlipFacebookCollectorCore),[]);
+ assert.equal(globalThis.__profileEval,undefined);
+});
+test('transient inline payload queue retains removed scripts, deduplicates, bounds memory and disconnects on context loss',()=>{
+ let callback,disconnected=0,live=true;
+ const w={document:{documentElement:{}},MutationObserver:class{constructor(fn){callback=fn;}observe(){}disconnect(){disconnected++;}}};
+ const queue=reader.scriptQueue(w,()=>live);
+ const node=text=>({nodeName:'SCRIPT',hasAttribute:()=>false,textContent:text});
+ const script=node(JSON.stringify(modernStory()));callback([{removedNodes:[script],addedNodes:[]}]);callback([{addedNodes:[script]}]);
+ assert.equal(queue.take().length,1);assert.equal(queue.take().length,0);
+ const external=node(JSON.stringify(modernStory()));external.hasAttribute=()=>true;callback([{addedNodes:[external]}]);assert.equal(queue.take().length,0);
+ const many=Array.from({length:500},()=>node(JSON.stringify(modernStory())));for(let i=0;i<10;i++)callback([{addedNodes:many.slice(i*50,i*50+50)}]);assert(queue.take().length<=128);
+ live=false;callback([{addedNodes:[script]}]);assert.equal(queue.take().length,0);assert(disconnected>0);
+});
+test('later self-removed profile payload is read after scrolling, while foreign posts and unbound photos stay excluded',async()=>{
+ let clock=0,callback,closed=0,published=false;
+ const initial=modernStory({id:'550000000000001',display:'550000000000001',text:'Sprzedam mieszkanie Łódź 42 m2 za 319000 zł'}),later=modernStory({id:'550000000000003',display:'550000000000003',text:'Sprzedam mieszkanie Łódź 51 m2 za 399000 zł'}),foreign=modernStory({actor:'100008036582269',id:'550000000000004',display:'550000000000004'});
+ const nodes=[{textContent:JSON.stringify(initial)}],w=page();
+ w.document={head:{querySelectorAll:()=>[]},querySelectorAll:s=>s==='script:not([src])'?nodes:[],visibilityState:'visible',hidden:false,hasFocus:()=>true};
+ w.MutationObserver=class{constructor(fn){callback=fn;}observe(){}disconnect(){closed++;}};
+ w.performance={timeOrigin:1,now:()=>clock};w.innerWidth=980;w.innerHeight=1742;w.scrollY=0;w.scrollBy=()=>{w.scrollY+=500;};w.setTimeout=fn=>{clock+=750;if(!published&&callback){published=true;const transient={nodeName:'SCRIPT',hasAttribute:()=>false,textContent:`require("ScheduledServerJS").handle(${JSON.stringify({data:[later,foreign]})});`};callback([{removedNodes:[transient]}]);}fn();};
+ const result=await reader.run(w,{consent:true,sourceId:owner,nonce:'12345678-1234-1234-1234-123456789012'},f,p,async m=>{assert.equal(m.action,'probe');return {accepted:true};});
+ assert.equal(result.status,'OK');assert.equal(result.rows.length,2);assert.equal(result.rows.find(r=>r.postId==='550000000000003').price,399000);assert.equal(result.rows.find(r=>r.postId==='550000000000003').area,51);assert(result.rows.every(r=>r.photos===0));assert(closed>0);
+});

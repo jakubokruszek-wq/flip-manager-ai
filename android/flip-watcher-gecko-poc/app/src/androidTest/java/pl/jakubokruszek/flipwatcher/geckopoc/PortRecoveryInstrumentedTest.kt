@@ -51,4 +51,29 @@ class PortRecoveryInstrumentedTest {
             assertTrue(SourceRetryPolicy.closeFailure("SCAN_PORT_LOST",false))
         }finally{server.close()}
     }
+    @Test fun nativePortIsReadyBeforeSlowPageResourcesFinish()=runBlocking {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main){
+            val resourceStarted=java.util.concurrent.CountDownLatch(1)
+            val releaseResource=java.util.concurrent.CountDownLatch(1)
+            val path="/groups/$FIXTURE_GROUP_ID/posts/550000000000001/"
+            val server=LoopbackFixtureServer(pages=mapOf(path to "early-port","/slow-image.svg" to "load-image"),onRequest={url,_->
+                if(url=="/slow-image.svg"){resourceStarted.countDown();releaseResource.await(25,java.util.concurrent.TimeUnit.SECONDS)}
+            }){name->when{
+                name.endsWith("early-port.html")->"<!doctype html><html><head><title>Slow image</title></head><body><img src='/slow-image.svg'></body></html>"
+                name.endsWith("load-image.html")->"<svg xmlns='http://www.w3.org/2000/svg' width='300' height='200'><rect width='300' height='200' fill='blue'/></svg>"
+                else->null
+            }}
+            val session=org.mozilla.geckoview.GeckoSession()
+            val channel=CollectorChannel(session,fixtureMode=true)
+            try {
+                channel.attach(GeckoHost.collectorExtension(context));session.open(GeckoHost.runtime(context));session.setActive(true)
+                val target="http://127.0.0.1:${server.port}$path";session.loadUri(target)
+                withTimeout(15_000){while(resourceStarted.count>0||!channel.isConnected||channel.connectedUrl!=target)kotlinx.coroutines.delay(50)}
+                val probe=checkNotNull(channel.probe(2000))
+                assertNotEquals("complete",probe.readyState)
+                assertTrue(channel.isConnected)
+            }finally{releaseResource.countDown();channel.close();runCatching{session.close()};server.close()}
+        }
+    }
+
 }

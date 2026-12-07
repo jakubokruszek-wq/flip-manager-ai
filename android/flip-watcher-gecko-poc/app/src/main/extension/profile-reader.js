@@ -1,4 +1,4 @@
-/* Paired PROFILE sources only. No network client, response reader, storage or page bridge. */
+/* Paired PROFILE sources only. Bounded DOM and opt-in pass-through response records; no initiated requests, storage or page bridge. */
 (function(root){'use strict';
 const hosts=new Set(['facebook.com','www.facebook.com','m.facebook.com']);
 const postId=v=>typeof v==='string'&&/^(?:\d{5,30}|pfbid[A-Za-z0-9]{10,180})$/.test(v);
@@ -7,6 +7,13 @@ const forbidden='[role="comment"],[data-testid*="comment"]:not([data-testid="com
 const article='[role="article"],article',unit='[data-pagelet^="FeedUnit_"],[data-testid="post_container"]';
 function url(raw,fixture=false){try{const u=new URL(raw);return !u.username&&!u.password&&!u.hash&&(!u.port&&u.protocol==='https:'&&hosts.has(u.hostname)||fixture&&u.protocol==='http:'&&u.hostname==='127.0.0.1')?u:null;}catch{return null;}}
 function profilePath(u,id){return u.pathname.replace(/\/$/,'')==='/'+id||u.pathname==='/profile.php'&&u.searchParams.get('id')===id||u.pathname.split('/').filter(Boolean).length===3&&u.pathname.split('/')[1]==='people'&&u.pathname.replace(/\/$/,'').split('/')[3]===id;}
+function candidateURL(raw,id,fixture=false){
+ if(!/^\d{5,30}$/.test(id))return false;
+ const u=url(raw,fixture);if(!u)return false;
+ if(profilePath(u,id))return true;
+ const alias=u.pathname.match(/^\/([A-Za-z0-9_.-]{1,100})\/?$/)?.[1];
+ return !!alias&&!/^\d+$/.test(alias)&&!u.search&&!new Set(['api','groups','login','checkpoint','captcha','recover','home','home.php','watch','marketplace','search','settings','notifications','friends','profile.php','story.php','permalink.php','share']).has(alias);
+}
 function identity(w,id,fixture=false,diagnostics={},bound=null,cache=null){
  Object.assign(diagnostics,{profileIdCurrent:0,profileIdMetaMatch:0,profileIdMetaForeign:0,profileIdCanonical:0,profileIdReason:0});
  const fail=reason=>{diagnostics.profileIdReason=reason;return null;};
@@ -149,7 +156,12 @@ function storyParts(n){
 }
 function initialEvidence(body,id,currentAlias,diagnostics){
  const records=[],roots=[];const clean=body.replace(/^for\s*\(\s*;\s*;\s*\)\s*;\s*/,'').trim();
- try{roots.push(JSON.parse(clean));}catch{for(const line of clean.split('\n').slice(0,256)){if(roots.length>=32)break;try{roots.push(JSON.parse(line));}catch{}}}
+ try{roots.push(JSON.parse(clean));}catch{
+  // Literal JSON in a complete known ServerJS envelope only; never execute it.
+  const wrapper=/^(?:require\(\s*(["'])(?:ScheduledServerJS|ServerJS)\1\s*\)|new\s+(?:ScheduledServerJS|ServerJS)\(\s*\))\s*\.handle\(\s*([\s\S]*)\)\s*;?\s*$/.exec(clean);
+  if(wrapper){try{roots.push(JSON.parse(wrapper[2]));}catch{}}
+  else for(const line of clean.split('\n').slice(0,256)){if(roots.length>=32)break;try{roots.push(JSON.parse(line));}catch{}}
+ }
  diagnostics.profileIdJsonParsed+=roots.length;
  let visited=0;
  function walk(n,depth){
@@ -299,7 +311,38 @@ async function capturePhoto(request,payload,stable,pause,alive){
  }
  return false;
 }
-async function run(w,m,fields,preview,send){
+// Preserve short-lived inline payloads before Facebook removes their nodes.
+// This is an isolated-world DOM observer, not a page-message or network bridge.
+function scriptQueue(w,live){
+ const queue=[],seen=new WeakMap();let bytes=0,total=0,nodes=0,observer=null,closed=false;
+ const add=node=>{
+  if(closed||!node||nodes>=256||total>=8388608)return;
+  const candidates=[];
+  if(String(node.nodeName||'').toUpperCase()==='SCRIPT')candidates.push(node);
+  if(node.querySelectorAll)candidates.push(...Array.from(node.querySelectorAll('script:not([src])')).slice(0,64));
+  for(const candidate of candidates){
+   if(nodes>=256||queue.length>=128)break;
+   if(candidate.hasAttribute?.('src'))continue;
+   const text=candidate.textContent||'';
+   if(!text||! /"(?:post_id|postId|story_fbid|__typename)"\s*:/.test(text)||text.length>2097152||bytes+text.length>4194304||total+text.length>8388608||seen.get(candidate)===text)continue;
+   seen.set(candidate,text);queue.push({node:candidate,text});bytes+=text.length;total+=text.length;nodes++;
+  }
+ };
+ if(typeof w.MutationObserver==='function'){
+  observer=new w.MutationObserver(records=>{
+   if(closed||!live()){close();return;}
+   for(const record of records.slice(0,128)){
+    const target=record.target?.nodeType===3?record.target.parentElement:record.target;
+    if(String(target?.nodeName||'').toUpperCase()==='SCRIPT')add(target);
+    for(const node of [...Array.from(record.addedNodes||[]),...Array.from(record.removedNodes||[])].slice(0,64))add(node);
+   }
+  });
+  observer.observe(w.document.documentElement||w.document,{childList:true,subtree:true,characterData:true});
+ }
+ function close(){closed=true;observer?.disconnect();queue.length=0;bytes=0;}
+ return {take(){if(!live()){close();return [];}const entries=queue.splice(0);bytes=0;return entries;},close};
+}
+async function run(w,m,fields,preview,send,network=async()=>null){
  const stats=preview.zero(),rows=new Map(),texts=new Map(),captured=new Set(),structured=new Map(),scripts=new WeakMap();let textBytes=0;
  const stop=reason=>({sourceId:m.sourceId,status:'STOP',reason,rows:[],postTexts:[],stats});
  if(m.consent!==true||!sourceId(m.sourceId)||!/^[-a-f0-9]{36}$/.test(m.nonce||''))return stop('PROFILE_CONTEXT_REJECTED');
@@ -307,6 +350,10 @@ async function run(w,m,fields,preview,send){
  const live=()=>w.performance.timeOrigin===origin&&w.location.href===proof.href&&identity(w,m.sourceId,m.fixture===true,{},proof)!==null;
  const request=value=>send({type:'desktopViewportRequest',nonce:m.nonce,...value});
  const initial=await request({action:'probe'});if(!live()||initial?.accepted!==true)return stop('PROFILE_VIEWPORT_NOT_READY');
+ const pendingScripts=scriptQueue(w,live);let streamArmed=false;
+ const streamMessage=type=>({type,nonce:m.nonce,consent:true,verified:true,sourceId:m.sourceId,fixture:m.fixture===true});
+ try{
+ try{streamArmed=(await network(streamMessage('profileStreamArm')))?.status==='ARMED';}catch{}
  stats.verified=1;stats.desktop=1;stats.viewportModule=1;stats.viewportGranted=1;stats.viewportReady=1;stats.textExpandArmed=0;stats.scrollFast=1;stats.scrollCadenceMs=750;
  const start=w.performance.now(),end=start+45000;
  for(let step=0;step<60&&w.performance.now()<end&&rows.size<50;step++){
@@ -314,20 +361,29 @@ async function run(w,m,fields,preview,send){
   const modal=Array.from(w.document.querySelectorAll('[role="dialog"],[role="alertdialog"]')).some(n=>n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0);if(modal)return stop('PROFILE_MODAL_BLOCKED');
   stats.pageVisible=Math.max(stats.pageVisible,Number(w.document.visibilityState==='visible'&&!w.document.hidden));stats.pageFocused=Math.max(stats.pageFocused,Number(w.document.hasFocus()));
   let bytes=0;
-  for(const node of Array.from(w.document.querySelectorAll('script:not([src])')).slice(0,120)){
-   const text=node.textContent||'';if(!text||text.length>2097152||bytes+text.length>4194304)continue;bytes+=text.length;
+  for(const {node,text} of [...pendingScripts.take(),...Array.from(w.document.querySelectorAll('script:not([src])')).slice(0,120).map(node=>({node,text:node.textContent||''}))]){if(!text||text.length>2097152||bytes+text.length>4194304)continue;bytes+=text.length;
    if(scripts.get(node)===text)continue;scripts.set(node,text);
    for(const r of structuredRecords(text,m.sourceId,root.FlipFacebookCollectorCore)){
     if(structured.size>=50&&!structured.has(r.postId))break;
     if(r.sourceType==='PROFILE'&&r.sourceId===m.sourceId&&r.permalink===`https://www.facebook.com/${m.sourceId}/posts/${r.postId}/`)structured.set(r.postId,r);
    }
   }
+  if(streamArmed){try{
+   const snapshot=await network(streamMessage('profileStreamSnapshot'));
+   if(snapshot?.status==='OK'){
+    const c=snapshot.counts||{};Object.assign(stats,{network:c.responseExactIds||0,requests:c.responseRequestsSeen||0,bytes:c.responseBytes||0,filtered:c.responseFiltered||0,completed:c.responseCompleted||0,streamErrors:c.responseStreamErrors||0,decodeErrors:c.responseDecodeErrors||0,oversize:c.responseOversize||0,limitSkipped:c.responseLimitSkipped||0});
+    for(const record of snapshot.records||[]){
+     if(record.__profileAuthorBound!==true||record.sourceType!=='PROFILE'||record.sourceId!==m.sourceId||record.permalink!==`https://www.facebook.com/${m.sourceId}/posts/${record.postId}/`)continue;
+     if(structured.size<50||structured.has(record.postId))structured.set(record.postId,{...record,__profileNetwork:true});
+    }
+   }
+  }catch{}}
   // Text from the exact numeric root author does not need a painted card.
   // Photos still require the existing DOM post binding and geometry checks.
   for(const [id,record]of structured){
    if(record.__profileAuthorBound!==true)continue;
    const text=structuredText(record);if(!text)continue;
-   if((!rows.has(id)&&rows.size<50)||(rows.has(id)&&text.length>(texts.get(id)?.length||0))){const r=row(id,m.sourceId,text,fields,preview);r.layer='HYDRATION';rows.set(id,r);stats.hydration++;}
+   if((!rows.has(id)&&rows.size<50)||(rows.has(id)&&text.length>(texts.get(id)?.length||0))){const r=row(id,m.sourceId,text,fields,preview);r.layer=record.__profileNetwork?'NETWORK':'HYDRATION';rows.set(id,r);if(!record.__profileNetwork)stats.hydration++;}
    if(rows.has(id)&&!texts.has(id)&&textBytes+text.length<=64000){texts.set(id,text.slice(0,12000));textBytes+=text.length;}
   }
   Object.assign(stats,preview.viewportMetrics(w));
@@ -375,6 +431,7 @@ async function run(w,m,fields,preview,send){
  if(!live())return stop('PROFILE_CONTEXT_REJECTED');stats.scrollElapsedMs=Math.min(45000,Math.round(w.performance.now()-start));stats.candidates=rows.size;stats.mediaBindingPosts=captured.size;
  const result=[...rows.values()];for(const r of result)r.photos=Number(captured.has(r.postId));
  return {sourceId:m.sourceId,status:'OK',reason:'DONE',rows:result,stats,postTexts:[...texts].filter(([id])=>rows.has(id)).map(([postId,text])=>({postId,permalink:`https://www.facebook.com/${m.sourceId}/posts/${postId}/`,text}))};
+ }finally{pendingScripts.close();if(streamArmed){try{await Promise.race([network(streamMessage('profileStreamStop')),new Promise(resolve=>w.setTimeout(resolve,500))]);}catch{}}}
 }
 function ocr(m,fields,preview){
  const stop=()=>({type:'profileOcrFieldsResult',status:'STOP',reason:'CONTEXT',rows:[],stats:preview.zero()});
@@ -398,5 +455,30 @@ function ocr(m,fields,preview){
  const stats=preview.zero();stats.verified=1;stats.candidates=1;
  return {type:'profileOcrFieldsResult',status:'OK',reason:'DONE',rows:[out],stats};
 }
-const api={initialEvidence,postIdentity,structuredRecords,structuredText,identity,waitIdentity,link,onePost,cards,row,run,postId,ocr,capturePhoto,viewport};if(typeof module!=='undefined')module.exports=api;root.FlipProfileReader=api;
+// Dedicated opt-in instance of the same bounded, pass-through response reader.
+// Only exact numeric-author records leave its private memory; never raw bodies.
+function createStream(api,core,factory,timers=root){
+ let state=null;const revoked=new Set();
+ const net=factory.create(api,core,timers,{desktop:true,profile:true,onRecord(record){
+  if(!state||record.__profileAuthorBound!==true)return;
+  if(state.records.size>=50&&!state.records.has(record.postId))return;
+  const own={postId:record.postId,permalink:record.permalink,text:String(record.text||'').slice(0,12000),sourceType:'PROFILE',sourceId:state.sourceId,identityConfidence:'EXACT',__profileAuthorBound:true,__structuredDiagnostics:record.__structuredDiagnostics};
+  const old=state.records.get(own.postId);if(!old||own.text.length>old.text.length)state.records.set(own.postId,own);
+ },onRelease(){if(state){revoked.add(state.nonce);while(revoked.size>32)revoked.delete(revoked.values().next().value);state.records.clear();state=null;}}});
+ const valid=(m,sender)=>state&&m.nonce===state.nonce&&m.sourceId===state.sourceId&&sender?.tab?.id===state.tab&&sender.frameId===0&&sender.url===state.url;
+ return {
+  arm(m,sender){
+   if(m?.consent!==true||m.verified!==true||!/^[a-f0-9-]{36}$/.test(m.nonce||'')||revoked.has(m.nonce)||!candidateURL(sender?.url,m.sourceId,m.fixture===true)||sender?.frameId!==0||!Number.isInteger(sender?.tab?.id)||sender.tab.id<0)return {status:'STOP'};
+   if(state)return {status:'BUSY'};
+   state={nonce:m.nonce,sourceId:m.sourceId,url:sender.url,tab:sender.tab.id,records:new Map()};
+   const result=net.arm({...m,groupId:m.sourceId,reloadConsent:false,documentConsent:false,beaconConsent:false,autoScrollConsent:false,windowMs:45000},sender);
+   if(result.status!=='ARMED')state=null;return {status:result.status};
+  },
+  snapshot(m,sender){if(!valid(m,sender))return {status:'STOP',records:[]};const result=net.peek(m,sender);if(result.status!=='OK')return {status:'STOP',records:[]};return {status:'OK',records:[...state.records.values()],counts:result.counts};},
+  stop(m,sender){if(valid(m,sender))net.abort();return {status:'STOP',records:[]};}
+ };
+}
+const api={createStream,candidateURL,scriptQueue,initialEvidence,postIdentity,structuredRecords,structuredText,identity,waitIdentity,link,onePost,cards,row,run,postId,ocr,capturePhoto,viewport};if(typeof module!=='undefined')module.exports=api;root.FlipProfileReader=api;
+root.FlipResponseFactory?.installProfileStream?.(api);
+
 })(globalThis);

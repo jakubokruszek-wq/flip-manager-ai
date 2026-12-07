@@ -8,6 +8,8 @@
       (fixture || !u.search) && ((u.protocol==="https:" && !u.port && ["facebook.com","www.facebook.com","m.facebook.com"].includes(u.hostname)) || (fixture && u.protocol==="http:" && u.hostname==="127.0.0.1")) && u.pathname.replace(/\/$/,"") === "/groups/"+group; } catch {return false;}
   }
   function create(api, core, timers=scope, options={}) {
+    const profile=options.profile===true;
+    const sourceURL=(raw,id,fixture)=>profile?scope.FlipProfileReader?.candidateURL(raw,id,fixture)===true:groupURL(raw,id,fixture);
     const maxLoad=options.desktop===true?60000:25000, maxBody=options.desktop===true?2097152:MAX_BODY, maxTotal=options.desktop===true?4194304:MAX_TOTAL, maxResponses=options.desktop===true?64:8, maxStreams=options.desktop===true?8:4;
     let current=null, listenerReady=false;const revoked=new Set();
     const now=()=>timers.performance?.now?.() ?? Date.now();
@@ -17,16 +19,16 @@
     function discard(stream) {stream.parts.length=0;stream.decoder=null;try{stream.filter.disconnect();}catch{} }
     function release(s) {if(options.desktop===true)options.onRelease?.();s.closed=true;timers.clearTimeout(s.timer);for(const stream of s.streams.values()) discard(stream);s.streams.clear();s.ids.clear();s.pending.length=0;}
     function abort() {if(current){const s=current;current=null;release(s);}}
-    function senderOK(sender,m) {return m?.consent===true && Number.isInteger(sender?.tab?.id) && sender.tab.id>=0 && sender.frameId===0 && groupURL(sender.url,m.groupId,m.fixture===true);}
+    function senderOK(sender,m) {return m?.consent===true && Number.isInteger(sender?.tab?.id) && sender.tab.id>=0 && sender.frameId===0 && sourceURL(sender.url,m.groupId,m.fixture===true);}
     function arm(m,sender) {
       if(!senderOK(sender,m) || typeof m.nonce!=="string" || !/^[A-Za-z0-9-]{8,64}$/.test(m.nonce)) return {status:"STOP",counts:fresh(true)};
       if(m.documentConsent===true && (m.reloadConsent!==true || m.autoScrollConsent===true || m.beaconConsent===true))return {status:"STOP",counts:fresh(true)};
       if(revoked.has(m.nonce))return {status:"STOP",counts:fresh(true)};
       if(!available()) return {status:"UNSUPPORTED",counts:fresh()};
       if(current) return {status:"BUSY",counts:fresh()};
-      const s={nonce:m.nonce,tab:sender.tab.id,group:m.groupId,fixture:m.fixture===true,counts:fresh(),streams:new Map(),ids:new Set(),pending:[],load:m.reloadConsent===true,documentConsent:m.reloadConsent===true && m.documentConsent===true,beaconConsent:m.reloadConsent===true && m.beaconConsent===true && m.fixture===true && /^http:\/\/127\.0\.0\.1(?::\d+)?\//.test(sender.url),target:sender.url,navigated:false,verified:false,scrollConsent:m.reloadConsent===true && m.autoScrollConsent===true,fastScroll:m.reloadConsent===true && m.autoScrollConsent===true && m.fastScrollConsent===true,deadline:now()+Math.max(500,Math.min(m.reloadConsent===true?maxLoad:15000,Number(m.windowMs)||15000)),closed:false,expired:false};
+      const s={nonce:m.nonce,tab:sender.tab.id,group:m.groupId,fixture:m.fixture===true,counts:fresh(),streams:new Map(),ids:new Set(),pending:[],load:m.reloadConsent===true,documentConsent:m.reloadConsent===true && m.documentConsent===true,beaconConsent:m.reloadConsent===true && m.beaconConsent===true && m.fixture===true && /^http:\/\/127\.0\.0\.1(?::\d+)?\//.test(sender.url),target:sender.url,navigated:false,verified:false,scrollConsent:m.reloadConsent===true && m.autoScrollConsent===true,fastScroll:m.reloadConsent===true && m.autoScrollConsent===true && m.fastScrollConsent===true,deadline:now()+Math.max(500,Math.min(m.reloadConsent===true?maxLoad:profile?45000:15000,Number(m.windowMs)||15000)),closed:false,expired:false};
       s.counts.responseDocumentRead=s.documentConsent?1:0;s.counts.responseFastScroll=s.fastScroll?1:0;s.counts.responseScrollCadenceMs=s.scrollConsent?(s.fastScroll?500:2000):0;s.counts.responseBeaconRead=s.beaconConsent?1:0;s.counts.responseArmed=1;s.counts.responseLoadMode=s.load?1:0;s.counts.responseAutoScroll=s.scrollConsent?1:0;current=s;
-      s.timer=timers.setTimeout(()=>{if(current!==s)return;for(const stream of s.streams.values())discard(stream);s.streams.clear();s.ids.clear();s.pending.length=0;s.expired=true;},Math.max(500,Math.min(s.load?maxLoad:15000,Number(m.windowMs)||15000)));
+      s.timer=timers.setTimeout(()=>{if(current!==s)return;for(const stream of s.streams.values())discard(stream);s.streams.clear();s.ids.clear();s.pending.length=0;s.expired=true;if(profile&&current===s)abort();},Math.max(500,Math.min(s.load?maxLoad:15000,Number(m.windowMs)||15000)));
       return {status:"ARMED",counts:{...s.counts}};
     }
     function read(m,sender) {
@@ -91,16 +93,16 @@
       if (/captcha_response|id=["']login_form|\/checkpoint\//i.test(body)){abort();return;}
       inc(s,"responseKeyPostId",Math.min(2000,(body.match(/"post_id"\s*:/g)||[]).length));
       inc(s,"responseKeyStoryId",Math.min(2000,(body.match(/"(?:top_level_post_id|story_fbid)"\s*:/g)||[]).length));
-      const source={sourceType:"GROUP",sourceId:s.group,sourceUrl:"https://www.facebook.com/groups/"+s.group+"/",allowGroupRedirect:false};
-      const explicit=explicitIds(body,s.group);
+      const source={sourceType:profile?"PROFILE":"GROUP",sourceId:s.group,sourceUrl:profile?s.target:"https://www.facebook.com/groups/"+s.group+"/",allowGroupRedirect:false};
+      const explicit=profile?null:explicitIds(body,s.group);
       let records=[];
-      try {records=core.extractStructuredRecordsFromText(body,"NETWORK",source,0)||[];}catch{inc(s,"responseDecodeErrors");return;}
-      if(options.desktop===true&&scope.FlipDesktopPreview?.networkMedia)records=scope.FlipDesktopPreview.networkMedia(records,body,source,core);
+      try {records=profile?scope.FlipProfileReader.structuredRecords(body,s.group,core):core.extractStructuredRecordsFromText(body,"NETWORK",source,0)||[];}catch{inc(s,"responseDecodeErrors");return;}
+      if(!profile&&options.desktop===true&&scope.FlipDesktopPreview?.networkMedia)records=scope.FlipDesktopPreview.networkMedia(records,body,source,core);
       for(const r of records.slice(0,100)) {
-        if(!explicit.has(r.postId) || !/^\d{5,30}$/.test(r.postId) || r.sourceType!=="GROUP" || r.sourceId!==s.group || core.parsePostLink(r.permalink,source)?.postId!==r.postId) continue;
+        if(profile ? !(r.__profileAuthorBound===true&&r.identityConfidence==="EXACT"&&r.sourceType==="PROFILE"&&r.sourceId===s.group&&r.permalink===`https://www.facebook.com/${s.group}/posts/${r.postId}/`) : (!explicit.has(r.postId)||!/^\d{5,30}$/.test(r.postId)||r.sourceType!=="GROUP"||r.sourceId!==s.group||core.parsePostLink(r.permalink,source)?.postId!==r.postId))continue;
         if(options.desktop===true && typeof options.onRecord==='function')options.onRecord(r);
         if(s.ids.has(r.postId)){inc(s,"responseDuplicateIds");continue;}
-        if(s.ids.size>=20){inc(s,"responseLimitSkipped");continue;}
+        if(s.ids.size>=(profile?50:20)){inc(s,"responseLimitSkipped");continue;}
         s.ids.add(r.postId);s.counts.responseExactIds=s.ids.size;
         const text=typeof r.text==="string"?r.text.slice(0,12000):"";
         if(text)inc(s,"responseRecordsWithText");if(r.author)inc(s,"responseRecordsWithAuthor");if(r.media?.length)inc(s,"responseRecordsWithImages");
@@ -187,7 +189,7 @@
       const suffix=Object.prototype.hasOwnProperty.call(kind,d.type)?kind[d.type]:"Unhandled";
       inc(s,"responseData"+suffix);
       if(d.frameId!==0){inc(s,"responseDataFrameRejected");return;}
-      if(!groupURL(d.documentUrl || d.originUrl,s.group,s.fixture)){
+      if((!sourceURL(d.documentUrl || d.originUrl,s.group,s.fixture)||profile&&(d.documentUrl||d.originUrl)!==s.target)){
         if(!d.documentUrl && !d.originUrl)inc(s,"responseDataMissingOrigin");inc(s,"responseDataOriginRejected");return;
       }
       // Coarse /data is diagnostic-only; eligibility still uses the UNCHANGED body path gate.
@@ -215,20 +217,20 @@
     function before(d) {
       const s=current;if(!s || s.closed || s.expired || now()>=s.deadline || d.tabId!==s.tab) return;
       if(d.type==="main_frame"){
-        if(s.load && !s.navigated && d.frameId===0 && d.url===s.target && groupURL(d.url,s.group,s.fixture)){
+        if(s.load && !s.navigated && d.frameId===0 && d.url===s.target && sourceURL(d.url,s.group,s.fixture)){
           s.navigated=true;s.mainRequestId=d.requestId;s.counts.responseLoadNavigation=1;if(!s.documentConsent)return;
         }
-        else if(options.desktop===true && s.navigated && !s.verified && d.frameId===0 && d.requestId===s.mainRequestId && groupURL(d.url,s.group,s.fixture) && s.counts.responseLoadNavigation<4 && (!s.fixture || new URL(d.url).origin===new URL(s.target).origin)) {
+        else if(options.desktop===true && s.navigated && !s.verified && d.frameId===0 && d.requestId===s.mainRequestId && sourceURL(d.url,s.group,s.fixture) && s.counts.responseLoadNavigation<4 && (!s.fixture || new URL(d.url).origin===new URL(s.target).origin)) {
           s.target=d.url;s.counts.responseLoadNavigation++;return;
         } else {abort();return;}
       }
       if(s.load && !s.navigated)return;
       if(s.documentConsent && d.type!=="main_frame")return;
-      if(!(s.documentConsent && d.type==="main_frame" || d.type==="xmlhttprequest" || (s.load && ["fetch","other"].includes(d.type)) || (s.beaconConsent && d.type==="beacon")) || d.frameId!==0)return;
+      if(!(s.documentConsent && d.type==="main_frame" || d.type==="xmlhttprequest" || ((s.load||profile) && ["fetch","other"].includes(d.type)) || (s.beaconConsent && d.type==="beacon")) || d.frameId!==0)return;
       let u;try{u=new URL(d.url);}catch{return;}
       if(!allowedHost(u,s) || (!s.documentConsent && !allowedPath(u.pathname)))return;
       inc(s,"responseRequestsSeen");
-      if(!s.documentConsent && !groupURL(d.documentUrl || d.originUrl,s.group,s.fixture)){if(!d.documentUrl && !d.originUrl)inc(s,"responseMissingOrigin");inc(s,"responseOriginRejected");return;}
+      if(!s.documentConsent && (!sourceURL(d.documentUrl || d.originUrl,s.group,s.fixture)||profile&&(d.documentUrl||d.originUrl)!==s.target)){if(!d.documentUrl && !d.originUrl)inc(s,"responseMissingOrigin");inc(s,"responseOriginRejected");return;}
       if(s.counts.responseFiltered>=maxResponses || s.streams.size>=maxStreams || s.counts.responseBytes>=maxTotal){inc(s,"responseLimitSkipped");return;}
       let filter;try{filter=api.webRequest.filterResponseData(d.requestId);}catch{inc(s,"responseStreamErrors");return;}
       const stream={document:s.documentConsent && d.type==="main_frame",beacon:d.type==="beacon",filter,parts:[],decoder:new TextDecoder("utf-8",{fatal:true}),bytes:0};s.streams.set(d.requestId,stream);inc(s,"responseFiltered");if(stream.beacon)inc(s,"responseBeaconFiltered");
@@ -256,9 +258,20 @@
         listenerReady=true;
       }catch{}
     }
-    return {arm,read,abort,before,observe,loadContext,confirmLoad,recordLoadScroll,readLoad,abortLoad,stop(m,sender){if(current && current.nonce===m.nonce && current.tab===sender?.tab?.id && sender.frameId===0)abort();}};
+    function peek(m,sender){const s=current;if(!s||s.load||s.closed||s.expired||now()>=s.deadline||m.nonce!==s.nonce||sender?.tab?.id!==s.tab||sender.frameId!==0||sender.url!==s.target)return {status:"STOP",counts:fresh(true)};return {status:"OK",counts:{...s.counts}};}
+    return {arm,read,peek,abort,before,observe,loadContext,confirmLoad,recordLoadScroll,readLoad,abortLoad,stop(m,sender){if(current && current.nonce===m.nonce && current.tab===sender?.tab?.id && sender.frameId===0)abort();}};
   }
-  const exported={create,keys,groupURL};scope.FlipResponseFactory=exported;
+  function installProfileStream(reader){
+    if(typeof scope.browser?.webRequest?.filterResponseData!=="function"||typeof reader?.createStream!=="function")return;
+    const stream=reader.createStream(scope.browser,scope.FlipFacebookCollectorCore,exported);
+    scope.browser.runtime.onMessage.addListener((m,sender)=>{
+      if(m?.type==='profileStreamArm')return Promise.resolve(stream.arm(m,sender));
+      if(m?.type==='profileStreamSnapshot')return Promise.resolve(stream.snapshot(m,sender));
+      if(m?.type==='profileStreamStop')return Promise.resolve(stream.stop(m,sender));
+      return undefined;
+    });
+  }
+  const exported={create,keys,groupURL,installProfileStream};scope.FlipResponseFactory=exported;
   if(typeof module!=="undefined")module.exports=exported;
   if(scope.browser) {
     const diagnosis=create(scope.browser,scope.FlipFacebookCollectorCore);

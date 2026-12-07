@@ -107,4 +107,37 @@ class ProfileWatcherInstrumentedTest {
         }
     }
 
+    @Test fun ownTransientScheduledPayloadAddsTheNextOfferWithoutDomAnchors()=runBlocking {
+        val owner="61563667387467"
+        val source=WatcherGroup(owner,"Fixture owner","PROFILE")
+        val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-structured-later")){name->runCatching{
+            context.assets.open(name).bufferedReader().use{it.readText()}.replace("111111111111111",owner).replace("222222222222222","100008036582269")
+        }.getOrNull()}
+        try {
+            val result=ProfileWatcherScan(context).runFixture(source,"http://127.0.0.1:${server.port}/profile.php?id=$owner"){true}
+            assertEquals(2,result.rows.size)
+            val later=checkNotNull(result.rows.find{it.postId=="550000000000003"})
+            assertEquals(399000.0,later.price!!,0.01);assertEquals(51.0,later.area!!,0.01)
+            assertEquals("HYDRATION",later.layer);assertEquals(0,later.photos)
+            assertTrue(result.photos.isEmpty());assertFalse(result.rows.any{it.postId=="550000000000002"})
+        }finally{server.close()}
+    }
+
+    @Test fun ownGraphqlScrollResponseAddsNextOfferWithoutDomInsertion()=runBlocking {
+        val owner="61563667387467"
+        val source=WatcherGroup(owner,"Fixture owner","PROFILE")
+        val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-network-later","/api/graphql/" to "profile-stream-response")){name->runCatching{
+            context.assets.open(name).bufferedReader().use{it.readText()}.replace("111111111111111",owner).replace("222222222222222","100008036582269")
+        }.getOrNull()}
+        try {
+            val result=ProfileWatcherScan(context).runFixture(source,"http://127.0.0.1:${server.port}/profile.php?id=$owner"){true}
+            assertEquals(2,result.rows.size)
+            val later=checkNotNull(result.rows.find{it.postId=="550000000000003"})
+            assertEquals(399000.0,later.price!!,0.01);assertEquals(51.0,later.area!!,0.01)
+            assertEquals("NETWORK",later.layer);assertEquals(0,later.photos)
+            assertTrue((result.captureStats["network"]?:0)>0)
+            assertTrue(result.photos.isEmpty());assertFalse(result.rows.any{it.postId=="550000000000004"})
+        }finally{server.close()}
+    }
+
 }
