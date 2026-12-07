@@ -1,0 +1,59 @@
+name: Publish verified Watcher 125 installer
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-watcher-125.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Require the successful tested source
+        run: |
+          gh api repos/jakubokruszek-wq/flip-manager-ai/actions/runs/47877861484 > run.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('run.json'))
+          assert r['head_sha']=='0752922940b5531670b30fcf7cff0d9b8ccf8ac5' and r['status']=='completed' and r['conclusion']=='success'
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          repository: jakubokruszek-wq/flip-manager-ai
+          run-id: 47877861484
+          name: flip-watcher-gecko-poc-arm64-753
+          github-token: ${{ github.token }}
+          path: tested
+      - name: Verify the unchanged APK and root-file ZIP
+        run: |
+          python3 - <<'PY'
+          import pathlib,hashlib,zipfile,json
+          files=list(pathlib.Path('tested').rglob('app-arm64-v8a-debug.apk'));assert len(files)==1
+          data=files[0].read_bytes()
+          assert 100000000<len(data)<130000000 and hashlib.sha256(data).hexdigest()=='f59d1c91e81ec0ebdb3f7941e6639cef676f53438abd73fcab9b158e7e4f8353'
+          with zipfile.ZipFile(files[0]) as z:
+              assert json.loads(z.read('assets/ext/flip_poc/manifest.json'))['version']=='0.5.125'
+              assert hashlib.sha256(z.read('assets/ext/flip_poc/collector-core.js')).hexdigest()=='32c98525cfac6b580b93b4847140d4872ee4119b26981786322235df42e5b88b'
+          apk=pathlib.Path('flip-watcher-0.5.125-arm64.apk');apk.write_bytes(data)
+          out=apk.with_suffix('.zip');info=zipfile.ZipInfo(apk.name,date_time=(2026,12,7,0,0,0));info.compress_type=zipfile.ZIP_STORED;info.external_attr=0o100644<<16
+          with zipfile.ZipFile(out,'w') as z:z.writestr(info,data)
+          metadata={'version':'0.5.125','versionCode':8753,'files':[{'filename':p.name,'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in [apk,out]]}
+          pathlib.Path('release-delivery.json').write_text(json.dumps(metadata,indent=2));print(json.dumps(metadata))
+          pathlib.Path('SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in [apk,out]))
+          PY
+      - name: Publish reviewed installer without rebuilding
+        run: |
+          cat > notes.txt <<'NOTES'
+          Watcher 0.5.125 rozszerza odczyt kolejnych postów profili podczas przewijania. Odczytuje dane strony i zgodne posty z odpowiedzi Facebooka, zachowując kontrolę identyfikatora autora, dokumentu i czasu. Nie inicjuje dodatkowych żądań Facebooka. Komentarze, udostępnienia i obcy autorzy są odrzucani.
+          Wcześniejsze połączenie z czytnikiem ma ograniczyć timeouty uzupełniania zdjęć. Własność zdjęć nadal wymaga osobnego potwierdzenia. Testy profili i powolnego ładowania używają lokalnych stron w prawdziwym Gecko; skuteczność na telefonie potwierdzi kolejny skan.
+          Instaluj jako aktualizację, bez odinstalowywania Watchera. APK pochodzi bez zmian ze zweryfikowanego przebiegu 47877861484.
+          NOTES
+          gh release create gecko-poc-0.5.125 flip-watcher-0.5.125-arm64.apk flip-watcher-0.5.125-arm64.zip SHA256SUMS release-delivery.json --repo jakubokruszek-wq/flip-manager-ai --target 0752922940b5531670b30fcf7cff0d9b8ccf8ac5 --title 'Watcher 0.5.125 — kolejne posty profili i połączenie czytnika zdjęć' --prerelease --latest=false --notes-file notes.txt
