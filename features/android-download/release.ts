@@ -217,7 +217,39 @@ export const androidZip123 = {
   "source": "https://github.com/jakubokruszek-wq/flip-manager-ai/releases/download/gecko-poc-0.5.123/flip-watcher-0.5.123-arm64.zip",
   "path": "/api/android/flip-watcher-0.5.123.zip"
 } as const;
-export const androidRelease: AndroidRelease = androidRelease123;
+export const androidRelease124 = {
+  "version": "0.5.124",
+  "filename": "flip-watcher-0.5.124-arm64.apk",
+  "bytes": 112477201,
+  "sha256": "a0e766b7d0c7e3f49fd2c58609c255fbd296cbd56a404184a51eba256e863ce7",
+  "source": "https://github.com/jakubokruszek-wq/flip-manager-ai/releases/download/gecko-poc-0.5.124/flip-watcher-0.5.124-arm64.apk",
+  "path": "/api/android/flip-watcher-0.5.124.apk"
+} as const;
+export const androidZip124 = {
+  "version": "0.5.124",
+  "filename": "flip-watcher-0.5.124-arm64.zip",
+  "bytes": 112477359,
+  "sha256": "a58f89aa4e1c946f660b9105863932a75ad31b41691de994d4c4009389b6ebd4",
+  "source": "https://github.com/jakubokruszek-wq/flip-manager-ai/releases/download/gecko-poc-0.5.124/flip-watcher-0.5.124-arm64.zip",
+  "path": "/api/android/flip-watcher-0.5.124.zip"
+} as const;
+export const androidRelease125 = {
+  "version": "0.5.125",
+  "filename": "flip-watcher-0.5.125-arm64.apk",
+  "bytes": 112481942,
+  "sha256": "f59d1c91e81ec0ebdb3f7941e6639cef676f53438abd73fcab9b158e7e4f8353",
+  "source": "https://github.com/jakubokruszek-wq/flip-manager-ai/releases/download/gecko-poc-0.5.125/flip-watcher-0.5.125-arm64.apk",
+  "path": "/api/android/flip-watcher-0.5.125.apk"
+} as const;
+export const androidZip125 = {
+  "version": "0.5.125",
+  "filename": "flip-watcher-0.5.125-arm64.zip",
+  "bytes": 112482100,
+  "sha256": "5ddc1c3b6779b80e6a25176acd9e97b53395558f68111dce65c295d868f0bd90",
+  "source": "https://github.com/jakubokruszek-wq/flip-manager-ai/releases/download/gecko-poc-0.5.125/flip-watcher-0.5.125-arm64.zip",
+  "path": "/api/android/flip-watcher-0.5.125.zip"
+} as const;
+export const androidRelease: AndroidRelease = androidRelease125;
 
 /** Alternative transport for Chrome downloads that stall while finalizing APK files. */
 export const androidZip105 = {
