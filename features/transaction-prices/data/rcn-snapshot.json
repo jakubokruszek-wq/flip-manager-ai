@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "importedAt": "2026-12-06T15:42:58.919Z",
+  "importedAt": "2026-12-07T19:40:51.282Z",
   "latestRegistryVersion": "2026-11-12T16:04:23",
   "sourceUrl": "https://nowa.mapa.lodz.pl/dla-profesjonalistow/",
   "boundarySourceUrl": "https://www.mapa.lodz.pl/3/rest/services/SMM/MapServer/14",
   "archiveCount": 14,
   "observationCount": 43421,
-  "locatedCandidateCount": 512,
+  "locatedCandidateCount": 509,
   "unlocatedCandidateCount": 1,
   "candidates": [
     {
@@ -1484,7 +1484,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-487",
+      "id": "rcn-city-485",
       "street": "Harcerzy Zatorowców",
       "building": "3",
       "area": 45.13,
@@ -1814,7 +1814,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-483",
+      "id": "rcn-city-481",
       "street": "Plantowa",
       "building": "9",
       "area": 44.7,
@@ -1858,7 +1858,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-460",
+      "id": "rcn-city-459",
       "street": "Leopolda Staffa",
       "building": "8",
       "area": 39.44,
@@ -1968,7 +1968,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-464",
+      "id": "rcn-city-463",
       "street": "Bł. Wincentego Kadłubka",
       "building": "16/20",
       "area": 37.07,
@@ -2188,7 +2188,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-456",
+      "id": "rcn-city-455",
       "street": "Karolewska",
       "building": "24/28",
       "area": 29.31,
@@ -2342,7 +2342,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-471",
+      "id": "rcn-city-469",
       "street": "Ludwika Waryńskiego",
       "building": "7",
       "area": 54.9,
@@ -2518,7 +2518,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-481",
+      "id": "rcn-city-479",
       "street": "Mieczysławy Ćwiklińskiej",
       "building": "20",
       "area": 37.05,
@@ -3002,7 +3002,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-479",
+      "id": "rcn-city-477",
       "street": "Sitowie",
       "building": "19",
       "area": 63.56,
@@ -3112,7 +3112,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-505",
+      "id": "rcn-city-502",
       "street": "Stefana",
       "building": "6",
       "area": 54.66,
@@ -3728,7 +3728,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-489",
+      "id": "rcn-city-487",
       "street": "Ozorkowska",
       "building": "10",
       "area": 19.25,
@@ -4014,7 +4014,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-506",
+      "id": "rcn-city-503",
       "street": "Gen. Kazimierza Pułaskiego",
       "building": "10",
       "area": 45.13,
@@ -4036,7 +4036,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-462",
+      "id": "rcn-city-461",
       "street": "Jana Pietrusińskiego",
       "building": "24/28",
       "area": 44.9,
@@ -4410,7 +4410,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-477",
+      "id": "rcn-city-475",
       "street": "Gołębia",
       "building": "4",
       "area": 40.71,
@@ -4498,7 +4498,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-484",
+      "id": "rcn-city-482",
       "street": "Plantowa",
       "building": "19",
       "area": 45.1,
@@ -4586,7 +4586,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-499",
+      "id": "rcn-city-496",
       "street": "Kpt Pilota Franciszka Żwirki",
       "building": "18",
       "area": 37.8,
@@ -4652,7 +4652,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-461",
+      "id": "rcn-city-460",
       "street": "Leopolda Staffa",
       "building": "1",
       "area": 39.61,
@@ -4674,7 +4674,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-504",
+      "id": "rcn-city-501",
       "street": "Ziołowa",
       "building": "3",
       "area": 42.42,
@@ -5312,7 +5312,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-482",
+      "id": "rcn-city-480",
       "street": "Mieczysławy Ćwiklińskiej",
       "building": "7",
       "area": 51.12,
@@ -5818,7 +5818,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-494",
+      "id": "rcn-city-492",
       "street": "Biegunowa",
       "building": "11",
       "area": 52.24,
@@ -6060,7 +6060,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-465",
+      "id": "rcn-city-464",
       "street": "Bł. Wincentego Kadłubka",
       "building": "11/19",
       "area": 43.19,
@@ -6302,7 +6302,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-491",
+      "id": "rcn-city-489",
       "street": "Rawska",
       "building": "5",
       "area": 49.4,
@@ -6610,7 +6610,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-466",
+      "id": "rcn-city-465",
       "street": "Bł. Wincentego Kadłubka",
       "building": "44",
       "area": 36.28,
@@ -6676,7 +6676,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-509",
+      "id": "rcn-city-506",
       "street": "Sasanek",
       "building": "47R",
       "area": 136.86,
@@ -6720,7 +6720,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-485",
+      "id": "rcn-city-483",
       "street": "Plantowa",
       "building": "15",
       "area": 37.46,
@@ -6764,7 +6764,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-473",
+      "id": "rcn-city-471",
       "street": "Tylna",
       "building": "3F",
       "area": 41.17,
@@ -6874,7 +6874,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-490",
+      "id": "rcn-city-488",
       "street": "Ozorkowska",
       "building": "29/31",
       "area": 37.38,
@@ -7028,7 +7028,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-480",
+      "id": "rcn-city-478",
       "street": "Karla Dedeciusa",
       "building": "4",
       "area": 36.24,
@@ -7050,7 +7050,7 @@
       "district": "Widzew"
     },
     {
-      "id": "rcn-city-488",
+      "id": "rcn-city-486",
       "street": "Harcerzy Zatorowców",
       "building": "7",
       "area": 37.48,
@@ -7468,7 +7468,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-453",
+      "id": "rcn-city-452",
       "street": "Poli Gojawiczyńskiej",
       "building": "3",
       "area": 46.4,
@@ -7490,7 +7490,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-463",
+      "id": "rcn-city-462",
       "street": "Jana Pietrusińskiego",
       "building": "12/14",
       "area": 24.6,
@@ -7512,7 +7512,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-492",
+      "id": "rcn-city-490",
       "street": "Przedświt",
       "building": "56",
       "area": 51.27,
@@ -7556,7 +7556,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-507",
+      "id": "rcn-city-504",
       "street": "Andrzeja Radka",
       "building": "8",
       "area": 45.1,
@@ -7600,7 +7600,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-467",
+      "id": "rcn-city-466",
       "street": "Bł. Wincentego Kadłubka",
       "building": "32",
       "area": 37.76,
@@ -7886,7 +7886,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-459",
+      "id": "rcn-city-458",
       "street": "Konstantego Ildefonsa Gałczyńskiego",
       "building": "4B",
       "area": 45.05,
@@ -8150,7 +8150,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-495",
+      "id": "rcn-city-493",
       "street": "Biegunowa",
       "building": "19",
       "area": 31.91,
@@ -8326,7 +8326,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-511",
+      "id": "rcn-city-508",
       "street": "Antoniewska",
       "building": "47",
       "area": 39.82,
@@ -8370,7 +8370,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-502",
+      "id": "rcn-city-499",
       "street": "Finansowa",
       "building": "47",
       "area": 44.94,
@@ -8524,7 +8524,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-474",
+      "id": "rcn-city-472",
       "street": "Rajmunda Rembielińskiego",
       "building": "33",
       "area": 101.83,
@@ -8590,7 +8590,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-468",
+      "id": "rcn-city-467",
       "street": "Bł. Wincentego Kadłubka",
       "building": "32",
       "area": 37.76,
@@ -8854,7 +8854,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-486",
+      "id": "rcn-city-484",
       "street": "Plantowa",
       "building": "17",
       "area": 37.52,
@@ -8876,7 +8876,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-458",
+      "id": "rcn-city-457",
       "street": "Zofii Nałkowskiej",
       "building": "6",
       "area": 35.95,
@@ -9096,7 +9096,7 @@
       "district": "Śródmieście"
     },
     {
-      "id": "rcn-city-454",
+      "id": "rcn-city-453",
       "street": "Poli Gojawiczyńskiej",
       "building": "17A",
       "area": 37.07,
@@ -9140,7 +9140,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-475",
+      "id": "rcn-city-473",
       "street": "Rajdowa",
       "building": "9",
       "area": 52.97,
@@ -9338,7 +9338,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-503",
+      "id": "rcn-city-500",
       "street": "Trzcinowa",
       "building": "7",
       "area": 52.85,
@@ -9866,7 +9866,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-493",
+      "id": "rcn-city-491",
       "street": "Piotra Czajkowskiego",
       "building": "6",
       "area": 59.5,
@@ -9910,7 +9910,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-478",
+      "id": "rcn-city-476",
       "street": "Zielna",
       "building": "5",
       "area": 44.57,
@@ -9932,7 +9932,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-510",
+      "id": "rcn-city-507",
       "street": "Prof. Władysława Szafera",
       "building": "4",
       "area": 61.89,
@@ -10020,7 +10020,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-472",
+      "id": "rcn-city-470",
       "street": "Garnizonowa",
       "building": "1B",
       "area": 71.51,
@@ -10064,7 +10064,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-455",
+      "id": "rcn-city-454",
       "street": "Poli Gojawiczyńskiej",
       "building": "15",
       "area": 42,
@@ -10086,7 +10086,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-476",
+      "id": "rcn-city-474",
       "street": "Rajdowa",
       "building": "10",
       "area": 42.42,
@@ -10218,7 +10218,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-469",
+      "id": "rcn-city-468",
       "street": "Bł. Wincentego Kadłubka",
       "building": "42",
       "area": 45.4,
@@ -10592,7 +10592,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-512",
+      "id": "rcn-city-509",
       "street": "Kowalska",
       "building": "3",
       "area": 43.45,
@@ -10680,7 +10680,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-457",
+      "id": "rcn-city-456",
       "street": "Bolesława Prusa",
       "building": "29",
       "area": 46.65,
@@ -10724,7 +10724,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-496",
+      "id": "rcn-city-494",
       "street": "Biegunowa",
       "building": "7",
       "area": 58.65,
@@ -10746,7 +10746,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-497",
+      "id": "rcn-city-495",
       "street": "Biegunowa",
       "building": "11",
       "area": 51.65,
@@ -10790,7 +10790,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-501",
+      "id": "rcn-city-498",
       "street": "Dzwonowa",
       "building": "10A",
       "area": 46.18,
@@ -11164,7 +11164,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-500",
+      "id": "rcn-city-497",
       "street": "Romskich Ofiar Getta Łódzkiego",
       "building": "3",
       "area": 48.75,
@@ -11186,7 +11186,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-508",
+      "id": "rcn-city-505",
       "street": "Czeremoska",
       "building": "4",
       "area": 54.87,
@@ -11206,72 +11206,6 @@
       "latitude": 51.78822869331963,
       "longitude": 19.47783157257312,
       "district": "Bałuty"
-    },
-    {
-      "id": "rcn-city-452",
-      "street": "Lucjana Rydla",
-      "building": "21",
-      "area": 39.25,
-      "buyDate": "2024-07-30",
-      "sellDate": "2024-12-06",
-      "buyPrice": 210000,
-      "sellPrice": 379000,
-      "buyPricePerM2": 5350.32,
-      "sellPricePerM2": 9656.05,
-      "holdingDays": 129,
-      "approxMonths": 4.2,
-      "priceIncrease": 169000,
-      "priceIncreasePct": 80.48,
-      "strongSignal": true,
-      "buyMarket": "secondary",
-      "sellMarket": "secondary",
-      "latitude": 51.73517147628198,
-      "longitude": 19.49844814850449,
-      "district": "Górna"
-    },
-    {
-      "id": "rcn-city-470",
-      "street": "Bł. Wincentego Kadłubka",
-      "building": "32",
-      "area": 36.32,
-      "buyDate": "2024-09-28",
-      "sellDate": "2024-12-06",
-      "buyPrice": 250000,
-      "sellPrice": 342000,
-      "buyPricePerM2": 6883.26,
-      "sellPricePerM2": 9416.3,
-      "holdingDays": 69,
-      "approxMonths": 2.3,
-      "priceIncrease": 92000,
-      "priceIncreasePct": 36.8,
-      "strongSignal": true,
-      "buyMarket": "secondary",
-      "sellMarket": "secondary",
-      "latitude": 51.73281800329026,
-      "longitude": 19.50137846764079,
-      "district": "Górna"
-    },
-    {
-      "id": "rcn-city-498",
-      "street": "Biegunowa",
-      "building": "21",
-      "area": 53.96,
-      "buyDate": "2024-05-24",
-      "sellDate": "2024-12-06",
-      "buyPrice": 516000,
-      "sellPrice": 715000,
-      "buyPricePerM2": 9562.64,
-      "sellPricePerM2": 13250.56,
-      "holdingDays": 196,
-      "approxMonths": 6.4,
-      "priceIncrease": 199000,
-      "priceIncreasePct": 38.57,
-      "strongSignal": true,
-      "buyMarket": "primary",
-      "sellMarket": "secondary",
-      "latitude": 51.77377011565565,
-      "longitude": 19.39053401649513,
-      "district": "Polesie"
     }
   ]
 }
