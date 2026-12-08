@@ -61,7 +61,7 @@ class ManualForegroundScanInstrumentedTest {
     override suspend fun scan(group:WatcherGroup,progress:(String)->Unit):SavedResult {
      calls++
      if(interrupt){ready=false;error("GROUP_RENDER_RETRY_FAILED")}
-     val row=DesktopRow("550000000000091",group.url+"posts/550000000000091/","DOM",null,null,null,null,null,null,null,"NOT_PROPERTY",false,0)
+     val row=DesktopRow("550000000000091",group.url+"posts/550000000000091/","DOM",null,"NONE",null,null,null,null,null,"NOT_PROPERTY",false,0)
      return SavedResult(System.currentTimeMillis(),listOf(row),emptyList(),emptyList(),captureStats=DesktopProtocol.emptyStats()+mapOf("pageVisible" to 1,"scrollMoves" to 1))
     }
    }
