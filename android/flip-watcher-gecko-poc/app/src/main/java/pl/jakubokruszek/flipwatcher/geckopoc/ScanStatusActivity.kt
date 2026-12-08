@@ -63,7 +63,7 @@ class ScanStatusActivity:ComponentActivity(){
         summary.addSpaced(nextScan,10)
         body.addSpaced(summary,20)
         body.addSpaced(action("Wznów tę samą próbę","scan.resume",primary=true){
-            runCatching{check(WatcherScanStatus.read(this@ScanStatusActivity).phase!="STOPPED"){"SCAN_USER_STOPPED"};ManualForegroundScan.prepare(this@ScanStatusActivity);activateManualScan()}
+            runCatching{val state=WatcherScanStatus.read(this@ScanStatusActivity);check(state.phase!="STOPPED"){"SCAN_USER_STOPPED"};check(!(state.phase in setOf("DONE","PARTIAL")&&state.total>0&&state.done>=state.total)){"SCAN_ALREADY_FINISHED"};ManualForegroundScan.prepare(this@ScanStatusActivity);activateManualScan()}
                 .onSuccess{android.widget.Toast.makeText(this@ScanStatusActivity,"Zlecono wznowienie z zachowaniem postępu.",android.widget.Toast.LENGTH_SHORT).show()}
                 .onFailure{error->android.widget.Toast.makeText(this@ScanStatusActivity,if(error.message=="SCAN_USER_STOPPED")"Skan został zatrzymany. Wybierz Nowy skan od pierwszej grupy."else if(error.message=="SCAN_ALREADY_FINISHED")"Ta próba jest zakończona. Nowy odczyt uruchom przez Nowy skan od pierwszej grupy."else"Nie zlecono wznowienia. Sprawdź, czy automat jest włączony.",android.widget.Toast.LENGTH_LONG).show()}
         },16)
