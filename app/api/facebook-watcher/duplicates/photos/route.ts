@@ -5,6 +5,7 @@ import { createFacebookWatcherAdminClient } from "@/features/facebook-watcher/su
 import { fingerprintImage } from "@/features/facebook-watcher/server/image-fingerprint";
 import { mobileImageAsset, type PhotoFingerprint } from "@/features/facebook-watcher/visual-reposts";
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+export const maxDuration = 60;
 const cachedFingerprint=unstable_cache(async(url:string,hash:string)=>{
   const response=await fetch(url,{redirect:"error",signal:AbortSignal.timeout(4000),cache:"no-store"});if(!response.ok||Number(response.headers.get("content-length")??0)>2*1024*1024)throw Error("Image unavailable");
   const reader=response.body?.getReader();if(!reader)throw Error("No image");const parts:Uint8Array[]=[];let size=0;

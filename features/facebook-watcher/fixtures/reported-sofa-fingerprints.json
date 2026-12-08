@@ -1,0 +1,1034 @@
+[
+  {
+    "assetHash": "b32998f0865e386a0194b35fc9f7423e61eba4aa29dd4329fc14ad49334769d3",
+    "dhash": "273676fecc894991",
+    "ahash": "ffffe0c080000000",
+    "mean": [
+      133,
+      95,
+      93
+    ],
+    "detail": 56,
+    "aspect": 0.7430555555555556,
+    "variants": [
+      {
+        "dhash": "525b3d7de38266c4",
+        "ahash": "fffff0e0c0000000",
+        "mean": [
+          140,
+          99,
+          99
+        ],
+        "detail": 61,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "6aae363676eacaa8",
+        "ahash": "fffdede1e0c08000",
+        "mean": [
+          149,
+          114,
+          113
+        ],
+        "detail": 58,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "a5b37bfac624cc88",
+        "ahash": "fffff0e080000000",
+        "mean": [
+          136,
+          93,
+          93
+        ],
+        "detail": 61,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "ae367676eecaa849",
+        "ahash": "fffde1e1c0808000",
+        "mean": [
+          138,
+          99,
+          98
+        ],
+        "detail": 53,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "4b27f3f58c489810",
+        "ahash": "ffffe0c000000000",
+        "mean": [
+          131,
+          88,
+          88
+        ],
+        "detail": 58,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "367676eecaa84959",
+        "ahash": "ffede1c1c0800000",
+        "mean": [
+          127,
+          85,
+          83
+        ],
+        "detail": 48,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "974fe6ea99993020",
+        "ahash": "fffec88000000003",
+        "mean": [
+          126,
+          84,
+          82
+        ],
+        "detail": 54,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "76766ecaa8c95999",
+        "ahash": "fde1e1c180000001",
+        "mean": [
+          120,
+          76,
+          74
+        ],
+        "detail": 44,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "2e9eced632336141",
+        "ahash": "fffd810101000003",
+        "mean": [
+          127,
+          87,
+          85
+        ],
+        "detail": 53,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "766ecae88959d991",
+        "ahash": "e1e1c18000020303",
+        "mean": [
+          111,
+          68,
+          65
+        ],
+        "detail": 40,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "b5533b7ae6a44cc8",
+        "ahash": "fffff0e0c0000000",
+        "mean": [
+          137,
+          97,
+          97
+        ],
+        "detail": 60,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "6aae7676eeca8859",
+        "ahash": "fffde5e1c0800000",
+        "mean": [
+          144,
+          106,
+          105
+        ],
+        "detail": 57,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "a5b733f7c48c4888",
+        "ahash": "ffffe0e080000000",
+        "mean": [
+          134,
+          94,
+          93
+        ],
+        "detail": 59,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "2e363676eaca8919",
+        "ahash": "fffde1e1c0800000",
+        "mean": [
+          137,
+          98,
+          96
+        ],
+        "detail": 54,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "4ba777fdcd489890",
+        "ahash": "fffee0c080000001",
+        "mean": [
+          130,
+          89,
+          88
+        ],
+        "detail": 57,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "2e3676eecaa859d8",
+        "ahash": "fffde1c180800000",
+        "mean": [
+          129,
+          89,
+          87
+        ],
+        "detail": 49,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "4f6ee6ee89999130",
+        "ahash": "ffffc0c000000001",
+        "mean": [
+          128,
+          87,
+          86
+        ],
+        "detail": 55,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "36367eeac8895991",
+        "ahash": "ffe1e1c180000003",
+        "mean": [
+          123,
+          82,
+          80
+        ],
+        "detail": 46,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "964eeeda9a933121",
+        "ahash": "fffdc18100000003",
+        "mean": [
+          129,
+          89,
+          87
+        ],
+        "detail": 54,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "7676eecaa849d991",
+        "ahash": "fde1c1c180000003",
+        "mean": [
+          117,
+          76,
+          73
+        ],
+        "detail": 44,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "a7373377c5ac48c8",
+        "ahash": "fffee0e080000001",
+        "mean": [
+          133,
+          94,
+          93
+        ],
+        "detail": 58,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "6e263676eac849d9",
+        "ahash": "fffde1e1c0800000",
+        "mean": [
+          139,
+          101,
+          99
+        ],
+        "detail": 56,
+        "aspect": 0.823076923076923
+      },
+      {
+        "dhash": "23b777f7cd894890",
+        "ahash": "fffee0c080000001",
+        "mean": [
+          131,
+          92,
+          91
+        ],
+        "detail": 57,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "2e36767eca885991",
+        "ahash": "fffde1c1c0800000",
+        "mean": [
+          135,
+          97,
+          95
+        ],
+        "detail": 54,
+        "aspect": 0.823076923076923
+      },
+      {
+        "dhash": "6ba676eecd899890",
+        "ahash": "ffffe0c080000001",
+        "mean": [
+          130,
+          91,
+          89
+        ],
+        "detail": 56,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "2e3676eeca895991",
+        "ahash": "fffde1c180000000",
+        "mean": [
+          132,
+          94,
+          92
+        ],
+        "detail": 53,
+        "aspect": 0.823076923076923
+      },
+      {
+        "dhash": "4bae76eec8499990",
+        "ahash": "fffde1c080000001",
+        "mean": [
+          130,
+          91,
+          89
+        ],
+        "detail": 55,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "2e3676eeca895991",
+        "ahash": "fffde1c180000000",
+        "mean": [
+          128,
+          90,
+          87
+        ],
+        "detail": 51,
+        "aspect": 0.823076923076923
+      },
+      {
+        "dhash": "4e6e66ee8a5b9131",
+        "ahash": "fffde1c180000003",
+        "mean": [
+          131,
+          92,
+          90
+        ],
+        "detail": 55,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "2e3676eac889d991",
+        "ahash": "ffede1c180000003",
+        "mean": [
+          125,
+          87,
+          84
+        ],
+        "detail": 49,
+        "aspect": 0.823076923076923
+      }
+    ]
+  },
+  {
+    "assetHash": "6ae4e8f2d44f9d6fddd7a52f8c31efb9ea492b247a0e49a47632d205377284f3",
+    "dhash": "273676fecc895991",
+    "ahash": "ffffe0c080000001",
+    "mean": [
+      133,
+      95,
+      93
+    ],
+    "detail": 56,
+    "aspect": 0.7430555555555556,
+    "variants": [
+      {
+        "dhash": "525b3d7de3a266c4",
+        "ahash": "fffff0e0c0000000",
+        "mean": [
+          140,
+          99,
+          99
+        ],
+        "detail": 62,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "6aae363676eaca88",
+        "ahash": "fffdede1e1c08000",
+        "mean": [
+          149,
+          115,
+          113
+        ],
+        "detail": 58,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "a5b37bfac644cc88",
+        "ahash": "fffff0e080000000",
+        "mean": [
+          135,
+          94,
+          93
+        ],
+        "detail": 61,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "ae367676eecaaa49",
+        "ahash": "fffde1e1c0808000",
+        "mean": [
+          138,
+          99,
+          98
+        ],
+        "detail": 53,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "4b2777f58c889810",
+        "ahash": "ffffe0c000000000",
+        "mean": [
+          131,
+          89,
+          88
+        ],
+        "detail": 58,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "363676eecaa84959",
+        "ahash": "ffede1c180800000",
+        "mean": [
+          127,
+          86,
+          83
+        ],
+        "detail": 48,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "974fe6ea19913020",
+        "ahash": "fffec88000000003",
+        "mean": [
+          126,
+          84,
+          82
+        ],
+        "detail": 54,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "76766ecaaac95990",
+        "ahash": "fde1e1c180000003",
+        "mean": [
+          120,
+          77,
+          74
+        ],
+        "detail": 44,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "2e9eccd632332141",
+        "ahash": "fffd810101000003",
+        "mean": [
+          127,
+          87,
+          85
+        ],
+        "detail": 53,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "766ecaeac9599891",
+        "ahash": "e1e1c18100020303",
+        "mean": [
+          111,
+          68,
+          65
+        ],
+        "detail": 40,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "b5533b7ae6a44cc8",
+        "ahash": "fffff0e0c0000000",
+        "mean": [
+          137,
+          98,
+          97
+        ],
+        "detail": 60,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "6a2e3676eeca8859",
+        "ahash": "fffde5e1c0800000",
+        "mean": [
+          144,
+          107,
+          105
+        ],
+        "detail": 57,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "a5b773f6c48ccc88",
+        "ahash": "ffffe0c080000000",
+        "mean": [
+          134,
+          94,
+          93
+        ],
+        "detail": 59,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "2e363676eaca8959",
+        "ahash": "fffde1e1c0800000",
+        "mean": [
+          137,
+          98,
+          96
+        ],
+        "detail": 54,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "4ba777e5cd489890",
+        "ahash": "fffee0c080000001",
+        "mean": [
+          130,
+          89,
+          88
+        ],
+        "detail": 57,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "2e3676eeca8859d8",
+        "ahash": "fffde1c180800000",
+        "mean": [
+          129,
+          89,
+          87
+        ],
+        "detail": 49,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "4f6ee6ee89991130",
+        "ahash": "ffffc0c000000003",
+        "mean": [
+          128,
+          87,
+          86
+        ],
+        "detail": 55,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "36367eeaca895990",
+        "ahash": "ffe1e1c180000001",
+        "mean": [
+          123,
+          83,
+          80
+        ],
+        "detail": 46,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "964eeeda9a933121",
+        "ahash": "fffdc18100000003",
+        "mean": [
+          129,
+          90,
+          87
+        ],
+        "detail": 54,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "3676eeca8849d991",
+        "ahash": "fde1c1c180000103",
+        "mean": [
+          117,
+          77,
+          73
+        ],
+        "detail": 44,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "a7373377c58d48d8",
+        "ahash": "fffee0e080000001",
+        "mean": [
+          133,
+          95,
+          93
+        ],
+        "detail": 58,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "6e263676eac849d8",
+        "ahash": "fffde1e1c0800000",
+        "mean": [
+          139,
+          101,
+          99
+        ],
+        "detail": 56,
+        "aspect": 0.823076923076923
+      },
+      {
+        "dhash": "23b777f7cd894890",
+        "ahash": "fffee0c080000001",
+        "mean": [
+          131,
+          93,
+          91
+        ],
+        "detail": 57,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "2e36767eca885991",
+        "ahash": "fffde1c1c0800000",
+        "mean": [
+          135,
+          97,
+          95
+        ],
+        "detail": 54,
+        "aspect": 0.823076923076923
+      },
+      {
+        "dhash": "6ba676eecd899890",
+        "ahash": "ffffe0c080000001",
+        "mean": [
+          130,
+          91,
+          89
+        ],
+        "detail": 56,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "2e3676eeca895990",
+        "ahash": "fffde1c180000000",
+        "mean": [
+          132,
+          94,
+          92
+        ],
+        "detail": 53,
+        "aspect": 0.823076923076923
+      },
+      {
+        "dhash": "4fae76eeca599990",
+        "ahash": "fffde1c080000001",
+        "mean": [
+          130,
+          91,
+          89
+        ],
+        "detail": 55,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "ae3676eeca895990",
+        "ahash": "fffde1c180000001",
+        "mean": [
+          128,
+          90,
+          87
+        ],
+        "detail": 51,
+        "aspect": 0.823076923076923
+      },
+      {
+        "dhash": "4e6e66ee8a1b9131",
+        "ahash": "fffde1c180000003",
+        "mean": [
+          131,
+          92,
+          90
+        ],
+        "detail": 55,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "2e3676eeca89d990",
+        "ahash": "ffede1c180000003",
+        "mean": [
+          125,
+          87,
+          84
+        ],
+        "detail": 49,
+        "aspect": 0.823076923076923
+      }
+    ]
+  },
+  {
+    "assetHash": "68b4e56fec9af10eaf27215edae107a0640fd012dc703f9b8255f9de0496e04f",
+    "dhash": "273676fecc895991",
+    "ahash": "ffffe0c080000000",
+    "mean": [
+      132,
+      95,
+      93
+    ],
+    "detail": 56,
+    "aspect": 0.7430555555555556,
+    "variants": [
+      {
+        "dhash": "525b3d7de3a266c4",
+        "ahash": "fffff0e0c0000000",
+        "mean": [
+          140,
+          98,
+          99
+        ],
+        "detail": 61,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "62ae763676eaca88",
+        "ahash": "fffdede1e1c08000",
+        "mean": [
+          149,
+          114,
+          113
+        ],
+        "detail": 58,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "a5b37bfac604cc88",
+        "ahash": "fffff0e080000000",
+        "mean": [
+          135,
+          93,
+          93
+        ],
+        "detail": 61,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "ae367676eecaaa49",
+        "ahash": "fffde1e1c0808000",
+        "mean": [
+          138,
+          99,
+          97
+        ],
+        "detail": 53,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "4b27f7f58c889810",
+        "ahash": "ffffe0c000000000",
+        "mean": [
+          131,
+          88,
+          88
+        ],
+        "detail": 58,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "367676eecaa84959",
+        "ahash": "ffede1c1c0800000",
+        "mean": [
+          127,
+          85,
+          83
+        ],
+        "detail": 48,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "974fe6ea19993020",
+        "ahash": "fffec88000000003",
+        "mean": [
+          126,
+          83,
+          82
+        ],
+        "detail": 54,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "76766ecaa8c95990",
+        "ahash": "fde1e1c180000003",
+        "mean": [
+          120,
+          76,
+          74
+        ],
+        "detail": 44,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "2e9eccd632332141",
+        "ahash": "fffd810101000003",
+        "mean": [
+          127,
+          87,
+          84
+        ],
+        "detail": 53,
+        "aspect": 0.5208333333333334
+      },
+      {
+        "dhash": "766ecae8c9599891",
+        "ahash": "e1e1c18100020303",
+        "mean": [
+          111,
+          67,
+          65
+        ],
+        "detail": 40,
+        "aspect": 1.0594059405940595
+      },
+      {
+        "dhash": "b5533b7ae6a44cc8",
+        "ahash": "fffff0e0c0000000",
+        "mean": [
+          137,
+          97,
+          97
+        ],
+        "detail": 60,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "6aae7676eeca8859",
+        "ahash": "fffde5e1c0800000",
+        "mean": [
+          144,
+          106,
+          105
+        ],
+        "detail": 57,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "a5b773f6c48ccc98",
+        "ahash": "ffffe0c080000000",
+        "mean": [
+          134,
+          93,
+          93
+        ],
+        "detail": 59,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "2e363676eaca8919",
+        "ahash": "fffde1e1c0800000",
+        "mean": [
+          137,
+          98,
+          96
+        ],
+        "detail": 54,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "4ba777edcd489890",
+        "ahash": "fffee0c080000001",
+        "mean": [
+          130,
+          89,
+          88
+        ],
+        "detail": 57,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "2e3676eeca885998",
+        "ahash": "fffde1c180800000",
+        "mean": [
+          129,
+          89,
+          87
+        ],
+        "detail": 49,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "4f6ee6ee89999130",
+        "ahash": "ffffc0c000000001",
+        "mean": [
+          128,
+          87,
+          85
+        ],
+        "detail": 54,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "36367eeaca895990",
+        "ahash": "ffe1e1c180000003",
+        "mean": [
+          123,
+          82,
+          80
+        ],
+        "detail": 46,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "964eeeda9a933121",
+        "ahash": "fffdc18100000003",
+        "mean": [
+          129,
+          89,
+          87
+        ],
+        "detail": 54,
+        "aspect": 0.5972222222222222
+      },
+      {
+        "dhash": "7676eeca8849d991",
+        "ahash": "fde1c1c180000103",
+        "mean": [
+          117,
+          76,
+          73
+        ],
+        "detail": 44,
+        "aspect": 0.9304347826086956
+      },
+      {
+        "dhash": "a7373377c5ad48d8",
+        "ahash": "fffee0e080000001",
+        "mean": [
+          133,
+          94,
+          93
+        ],
+        "detail": 58,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "2e263676eac809d8",
+        "ahash": "fffde1e1c0800000",
+        "mean": [
+          139,
+          100,
+          99
+        ],
+        "detail": 56,
+        "aspect": 0.823076923076923
+      },
+      {
+        "dhash": "23b776f7cd894890",
+        "ahash": "fffee0c080000001",
+        "mean": [
+          131,
+          92,
+          91
+        ],
+        "detail": 57,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "2e36767eca885991",
+        "ahash": "fffde1c1c0800000",
+        "mean": [
+          135,
+          97,
+          95
+        ],
+        "detail": 54,
+        "aspect": 0.823076923076923
+      },
+      {
+        "dhash": "6ba676eecd899990",
+        "ahash": "ffffe0c080000001",
+        "mean": [
+          130,
+          91,
+          89
+        ],
+        "detail": 56,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "2e3676eeca895990",
+        "ahash": "fffde1c180000000",
+        "mean": [
+          132,
+          93,
+          92
+        ],
+        "detail": 53,
+        "aspect": 0.823076923076923
+      },
+      {
+        "dhash": "4fae76eec8499990",
+        "ahash": "fffde1c080000001",
+        "mean": [
+          130,
+          91,
+          89
+        ],
+        "detail": 55,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "2e3676eeca895991",
+        "ahash": "fffde1c180000001",
+        "mean": [
+          128,
+          89,
+          87
+        ],
+        "detail": 51,
+        "aspect": 0.823076923076923
+      },
+      {
+        "dhash": "4e6e66ee8a5b9131",
+        "ahash": "fffde1c180000003",
+        "mean": [
+          131,
+          92,
+          90
+        ],
+        "detail": 55,
+        "aspect": 0.6666666666666666
+      },
+      {
+        "dhash": "263676eaca89d990",
+        "ahash": "ffede1c180000003",
+        "mean": [
+          125,
+          86,
+          84
+        ],
+        "detail": 49,
+        "aspect": 0.823076923076923
+      }
+    ]
+  }
+]

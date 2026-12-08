@@ -32,6 +32,14 @@ test("priced 33.5m² snapshots without room counts can reach visual matching",()
  assert.equal(possibleVisualRepost({...a,rooms:2},{...b,rooms:3}),false);assert.equal(possibleVisualRepost({...a,price:null},{...b,price:null}),false);
 });
 
+test("reported red-sofa uploads group at 215000/33.5 despite different JPEG bytes", () => {
+ const fingerprints=JSON.parse(fs.readFileSync(new URL("./fixtures/reported-sofa-fingerprints.json",import.meta.url),"utf8")) as PhotoFingerprint[];
+ const rows=fingerprints.map((f,i)=>item(String(123456+i),f.assetHash,{price:215000,area:33.5,rooms:null,street:null,photoFingerprints:[f]}));
+ const before=structuredClone(rows);const grouped=groupFacebookReposts(rows);
+ assert.equal(grouped.length,1);assert.equal(grouped[0].relatedPosts?.length,3);assert.equal(grouped[0].relatedPostMatch,"possible");assert.deepEqual(rows,before);
+ assert.equal(groupFacebookReposts([rows[0],{...rows[1],price:220000}]).length,2);
+});
+
 test("compiled visual matching preserves all original thresholds and crop-pair semantics",()=>{
  const matches=createPhotoMatcher();let seed=241;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;};const hash=()=>random().toString(16).padStart(8,"0")+random().toString(16).padStart(8,"0");
  const sig=()=>({dhash:hash(),ahash:hash(),mean:[random()%256,random()%256,random()%256] as [number,number,number],detail:random()%60,aspect:0.5+(random()%120)/100});
