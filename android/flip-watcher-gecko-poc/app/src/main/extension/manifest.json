@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Flip Watcher Gecko POC collector",
-  "version": "0.5.125",
+  "version": "0.5.126",
   "description": "Built-in GeckoView extension: selected Watcher group, explicit consent, unchanged collector-core.js.",
   "browser_specific_settings": {
     "gecko": {
@@ -46,6 +46,7 @@
         "review-images.js",
         "profile-reader.js",
         "joined-groups.js",
+        "photo-document-readiness.js",
         "poc-content.js"
       ],
       "run_at": "document_start",

@@ -90,4 +90,22 @@ class BackgroundMissingPhotoInstrumentedTest {
         }finally{images.clear();server.close()}
     }
 
+    @Test fun ownPhotoIsCapturedWhenParserBecomesInteractiveAfterOldEightSecondWindow()=runBlocking {
+        val path="/groups/$group/posts/$id/"
+        val server=LoopbackFixtureServer(pages=mapOf(path to "background-detail-photo","/slow.js" to "load-script"),onRequest={url,_->if(url=="/slow.js")Thread.sleep(9500)}){name->
+            if(name.endsWith("load-script.html"))"/* delayed parser resource */"
+            else runCatching{context.assets.open(name).bufferedReader().use{it.readText()}.replace("</body>","<script src='/slow.js'></script></body>")}.getOrNull()
+        }
+        val images=DesktopThumbnails(50)
+        try {
+            val stats=withTimeout(45000){BackgroundMissingPhotoScan(context).runFixture(group,listOf(row()),images,
+                android.os.SystemClock.elapsedRealtime()+175000,{true},"http://127.0.0.1:${server.port}")}
+            assertEquals(1,stats["photoDetailCompleted"])
+            assertEquals(PhotoDetailReason.CAPTURED,stats["photoDetailReason1"])
+            assertTrue("Reader must survive the former8s readiness cutoff: $stats",(stats["photoDetailReadyMs"]?:0)>=8000)
+            assertEquals(1,images.rows(id).size)
+            assertEquals(17,stats.size)
+        }finally{images.clear();server.close()}
+    }
+
 }

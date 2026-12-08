@@ -64,14 +64,14 @@ internal class BackgroundMissingPhotoScan(private val context:Context) {
             val generation=channel.connectionGeneration
             if(!gate.request(target))return stopped()
             browser.loadUri(target)
-            var ready=false;attempt.stage=2
+            var ready=false;var lastReadiness:PhotoDocumentReadiness?=null;attempt.stage=2
             val readyStarted=android.os.SystemClock.elapsedRealtime()
-            val until=readyStarted+8000
+            val until=readyStarted+14000
             while(live()&&android.os.SystemClock.elapsedRealtime()<until){
                 if(gate.currentUrl!=null&&channel.isConnected&&channel.connectionGeneration>generation&&channel.connectedUrl==gate.currentUrl&&surface.renderedFrames>0){
-                    val probe=channel.probe(750)
-                    if((probe?.passwordInputs?:0)>0)return attempt.finish(PhotoDetailReason.LOGIN)
-                    if(probe?.readyState in setOf("interactive","complete")){ready=true;break}
+                    val probe=channel.photoDocumentReadiness();lastReadiness=probe
+                    if(probe?.blocked==true)return attempt.finish(PhotoDetailReason.LOGIN)
+                    if(probe?.state in setOf("interactive","complete")){ready=true;break}
                 }
                 delay(100)
             }
@@ -81,6 +81,8 @@ internal class BackgroundMissingPhotoScan(private val context:Context) {
                 gate.currentUrl==null->PhotoDetailReason.LOCATION_TIMEOUT
                 !channel.isConnected||channel.connectionGeneration<=generation||channel.connectedUrl!=gate.currentUrl->PhotoDetailReason.PORT_TIMEOUT
                 surface.renderedFrames==0->PhotoDetailReason.FRAME_TIMEOUT
+                lastReadiness==null->PhotoDetailReason.READINESS_NO_VALID_REPLY
+                lastReadiness?.state=="loading"->PhotoDetailReason.DOM_LOADING_TIMEOUT
                 else->PhotoDetailReason.DOM_TIMEOUT
             })
             loading=false;val current=gate.currentUrl?:return attempt.finish(PhotoDetailReason.LOCATION_TIMEOUT);val boundGeneration=channel.connectionGeneration

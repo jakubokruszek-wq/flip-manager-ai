@@ -12,6 +12,7 @@ internal object PhotoDetailReason {
     const val OWN_POST_MISSING=18;const val ROW_MISMATCH=19;const val IMAGE_CONTEXT=20;const val IMAGE_PROTOCOL=21
     const val NO_IMAGE=22;const val UNLOADED=23;const val OCCLUDED=24;const val NO_ACK=25;const val AMBIGUOUS=26
     const val NO_MEDIA_DATA=27;const val NO_RENDITION=28;const val OWNER_FILTER=29;const val COPY_FAILED=30
+    const val DOM_LOADING_TIMEOUT=36;const val READINESS_NO_VALID_REPLY=37
     const val EXCEPTION=32;const val READER_HIDDEN=34;const val READER_UNFOCUSED=35
     // 81..85 identify the stage interrupted by the per-post timeout.
     fun timeout(stage:Int)=80+stage.coerceIn(1,5)
@@ -31,7 +32,8 @@ internal class PhotoDetailAttempt {
 internal object BackgroundMissingPhotoPolicy {
     const val MAX_POSTS=3
     const val TOTAL_MS=40_000L
-    const val POST_MS=15_000L
+    const val POST_MS=25_000L
+    const val MIN_ATTEMPT_MS=15_000L
     const val SAVE_RESERVE_MS=15_000L
     fun candidates(rows:List<DesktopRow>,group:String,hasPhoto:(String)->Boolean)=rows.take(50)
         .filter{it.intent=="SELL_PROPERTY"&&it.qualification=="CANDIDATE"&&it.usable&&!hasPhoto(it.postId)&&ReviewDataGate.matches(it.permalink,group,it.postId)}
@@ -43,7 +45,7 @@ internal object BackgroundMissingPhotoPolicy {
         val end=minOf(started+TOTAL_MS,sourceDeadline-SAVE_RESERVE_MS)
         val attempts=mutableListOf<PhotoDetailAttempt>();var completed=0;var failed=0;var unresolved=0
         for(row in queue){
-            if(!alive()||end-now()<POST_MS)break
+            if(!alive()||end-now()<MIN_ATTEMPT_MS)break
             val attempt=PhotoDetailAttempt();attempts.add(attempt)
             val result=try{withTimeoutOrNull(minOf(POST_MS,end-now())){read(row,attempt)}}
                 catch(e:CancellationException){throw e}catch(_:Exception){attempt.reason=PhotoDetailReason.EXCEPTION;null}

@@ -570,6 +570,9 @@
       });
       return;
     }
+    if(message.type==='photoDocumentReadiness'){
+      port.postMessage({type:'photoDocumentReadinessResult',nonce:message.nonce,readiness:scope.FlipPhotoDocumentReadiness.read(scope.document)});return;
+    }
     if (message.type === "probe") {
       port.postMessage({ type: "probeResult", nonce: message.nonce, probe: probe() });
       return;

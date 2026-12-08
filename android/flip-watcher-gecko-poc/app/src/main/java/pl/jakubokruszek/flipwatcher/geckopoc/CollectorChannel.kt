@@ -220,6 +220,11 @@ class CollectorChannel(
         return FrameTimingProtocol.parse(reply,nonce,token)
     }
 
+    internal suspend fun photoDocumentReadiness(timeoutMs:Long=1500):PhotoDocumentReadiness? {
+        val nonce=UUID.randomUUID().toString()
+        return PhotoDocumentReadiness.parse(request(nonce,JSONObject().put("type","photoDocumentReadiness").put("nonce",nonce),timeoutMs),nonce)
+    }
+
     suspend fun probe(timeoutMs: Long = 5_000): PageProbe? {
         val nonce = UUID.randomUUID().toString()
         val reply = request(nonce, ScanProtocol.probeRequest(nonce), timeoutMs) ?: return null

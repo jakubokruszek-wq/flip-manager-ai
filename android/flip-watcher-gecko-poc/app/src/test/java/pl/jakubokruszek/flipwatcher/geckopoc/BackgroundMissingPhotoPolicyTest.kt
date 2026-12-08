@@ -37,4 +37,13 @@ class BackgroundMissingPhotoPolicyTest {
         val stats=BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{true},{now}){_,attempt->calls++;now+=15000;attempt.finish(PhotoDetailReason.NO_IMAGE)}
         assertEquals(2,calls);assertEquals(2,stats["photoDetailAttempts"]);assertEquals(30000,stats["photoDetailElapsedMs"])
     }
+    @Test fun oneColdDetailGetsMoreTimeButTheSharedFortySecondBudgetStillStopsTheQueue()=runBlocking {
+        val rows=(27..29).map{row("16551034829468$it")};var now=0L;var calls=0
+        val stats=BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{true},{now}){_,attempt->
+            calls++;now+=if(calls==1)24000 else 15000;attempt.finish(PhotoDetailReason.CAPTURED)
+        }
+        assertEquals(2,calls);assertEquals(2,stats["photoDetailCompleted"]);assertEquals(39000,stats["photoDetailElapsedMs"])
+        assertEquals(17,stats.size)
+    }
+
 }
