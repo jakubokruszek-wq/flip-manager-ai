@@ -6,6 +6,7 @@ import { loadVisualReposts, type VisualCandidate } from "./load-visual-reposts";
 
 export function useVisualReposts(raw: FacebookWatcherListing[]) {
   const known = useRef(new Set<string>());
+  const retryPending = useRef(false);
   const [cache, setCache] = useState<Record<string, PhotoFingerprint[]>>({});
   const [progress, setProgress] = useState("");
   const [canRetry, setCanRetry] = useState(false);
@@ -16,9 +17,10 @@ export function useVisualReposts(raw: FacebookWatcherListing[]) {
   })).sort((a, b) => a.id.localeCompare(b.id))), [raw]);
   useEffect(() => {
     const candidates = (JSON.parse(signature) as VisualCandidate[]).filter(c => !known.current.has(JSON.stringify(c)));
-    if (!candidates.length) return;
+    if (!candidates.length) { retryPending.current = false; return; }
     const controller = new AbortController();
     void (async () => {
+      retryPending.current = false;
       setCanRetry(false);
       setProgress(`Porównywanie zdjęć powtórek: 0/${candidates.length} ofert`);
       try {
@@ -33,18 +35,21 @@ export function useVisualReposts(raw: FacebookWatcherListing[]) {
           }
           setProgress(`Porównywanie zdjęć powtórek: ${completed}/${candidates.length} ofert`);
         });
-        setCanRetry(result.unread > 0);
+        retryPending.current = result.unread > 0;
+        setCanRetry(retryPending.current);
         setProgress(`Porównano zdjęcia ${result.completed - result.unread}/${result.completed} ofert. ${result.unread ? "Część zdjęć jest niedostępna. Możesz ponowić ich porównanie; pozostałe powtórki są zgrupowane." : "Dopasowane powtórki są zgrupowane z linkami do publikacji."}`);
       } catch {
         if (!controller.signal.aborted) {
+          retryPending.current = true;
           setCanRetry(true);
           setProgress("Nie udało się dokończyć porównania zdjęć. Zachowano wszystkie oferty i wcześniejsze dopasowania.");
         }
       }
     })();
     return () => controller.abort();
-    // Refreshing unchanged offers retries unresolved photos; successful evidence is kept.
-  }, [signature, raw, attempt]);
+  }, [signature, attempt]);
+  // A refresh retries a finished incomplete pass, without interrupting an active one.
+  useEffect(() => { if (retryPending.current) retry(); }, [raw, retry]);
   const listings = useMemo(() => raw.map(r => cache[r.listingId] ? { ...r, photoFingerprints: cache[r.listingId] } : r), [raw, cache]);
   return { listings, progress, canRetry, retry };
 }
