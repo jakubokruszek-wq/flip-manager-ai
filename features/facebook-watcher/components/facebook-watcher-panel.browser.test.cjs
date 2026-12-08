@@ -264,9 +264,10 @@ async function setupWatcherPage(browser, baseUrl, { patchMode: initialPatchMode 
     return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }), status: 200 });
   });
   await page.route("**/api/alerts", route => route.fulfill({contentType:"application/json",body:JSON.stringify({alerts:[]}),status:200}));
+  if (photoResults) await page.route("https://project.supabase.co/storage/**", route => route.fulfill({status:200,contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aLuoAAAAASUVORK5CYII=","base64")}));
   await page.route("**/api/facebook-watcher/**", async (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname === "/api/facebook-watcher/duplicates/photos" && photoResults) return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({results:photoResults(JSON.parse(route.request().postData()||"{}").ids)})});
+    if (url.pathname === "/api/facebook-watcher/duplicates/photos" && photoResults) return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({results:await photoResults(JSON.parse(route.request().postData()||"{}").ids)})});
     if (url.pathname === "/api/facebook-watcher/listings" && route.request().method() === "GET") {
       listingsRequestCount += 1;
       resolveListingsRequest();
@@ -874,6 +875,45 @@ test("Facebook Watcher browser suite: real card UI, workflow mutations and lifec
     const handle=await setupWatcherPage(browser,baseUrl,{listingsPayload:()=>({listings:records}),photoResults:ids=>ids.map(id=>({listingId:id,fingerprints:[{assetHash:hashes[records.findIndex(r=>r.listingId===id)],dhash:"c3a9f0cd23b831af",ahash:"aa093ddcf0e2ce33",mean:[155,143,132],detail:48,aspect:1.3}]}))});const {page}=handle;t.after(()=>Promise.all([page.close(),handle.context.close()]));
     await page.getByText("Możliwe duplikaty: 2 · Powiązane publikacje (3)",{exact:true}).waitFor();assert.equal(await page.locator('article[id^="facebook-inbox-"]').count(),1);await page.getByText("Możliwe duplikaty: 2 · Powiązane publikacje (3)",{exact:true}).click();for(let i=0;i<3;i++)assert.ok(await page.locator(`a[href="https://facebook.com/groups/123456/posts/${123456+i}/"]`).count()>=1);
     await page.getByRole("textbox",{name:"Szukaj ofert Facebook"}).fill("Powtórka 2");await page.locator(`#facebook-inbox-${FACEBOOK_LINK_ID}`).waitFor({state:"visible"});assert.equal(await page.locator('article[id^="facebook-inbox-"]').count(),1);assert.equal(handle.patchRequests.length,0);
+  });
+
+  await t.test("unavailable photos do not block later pairs and retry keeps successful comparisons",async(t)=>{
+    const prints=JSON.parse(fs.readFileSync(path.join(__dirname,"../fixtures/reported-sofa-fingerprints.json"),"utf8"));
+    const records=Array.from({length:8},(_,i)=>makeListing({listingId:`00000000-0000-4000-8000-${String(3000+i).padStart(12,"0")}`,price:215000,area:33.5+Math.floor(i/2)*10,rooms:null,description:null,city:null,district:null,neighborhood:null,street:null,floor:null,workflowStatus:"review",lifecycleStatus:"ACTIVE",images:[`https://project.supabase.co/storage/v1/object/public/facebook-watcher-images/android/11111111-1111-1111-1111-111111111111/${123456+i}/${prints[i%2].assetHash}.jpg`],sourcePostUrl:`https://facebook.com/groups/123456/posts/${123456+i}/`}));
+    let restored=false;const calls=[];
+    const handle=await setupWatcherPage(browser,baseUrl,{listingsPayload:()=>({listings:records}),photoResults:ids=>{calls.push(ids);return ids.map(id=>{const i=records.findIndex(r=>r.listingId===id);return {listingId:id,fingerprints:i<4&&!restored?[]:[prints[i%2]]};});}});
+    const {page}=handle;t.after(()=>Promise.all([page.close(),handle.context.close()]));
+    const retry=page.getByRole("button",{name:"Ponów porównanie zdjęć",exact:true});await retry.waitFor();
+    assert.equal(await page.locator('article[id^="facebook-inbox-"]').count(),6,"later pairs are grouped despite the missing first batch");
+    restored=true;const before=calls.length;await retry.click();await retry.waitFor({state:"hidden"});
+    await page.getByText("Oferty: 4 · Publikacje: 8 · Powtórki: 4",{exact:true}).waitFor();
+    assert.equal(calls.length,before+1);assert.deepEqual(new Set(calls[before]),new Set(records.slice(0,4).map(r=>r.listingId)));
+    assert.equal(await page.locator('article[id^="facebook-inbox-"]').count(),4);assert.equal(handle.patchRequests.length,0);
+    const duplicates=page.getByText("Możliwe duplikaty: 1 · Powiązane publikacje (2)",{exact:true});
+    for(let i=0;i<4;i++)await duplicates.nth(i).click();
+    for(let i=0;i<8;i++)assert.ok(await page.locator(`a[href="https://facebook.com/groups/123456/posts/${123456+i}/"]`).count()>=1);
+    assertNoUnexpectedNoise(handle);
+  });
+
+  await t.test("refresh retries unchanged unresolved offers without reloading the page",async(t)=>{
+    const prints=JSON.parse(fs.readFileSync(path.join(__dirname,"../fixtures/reported-sofa-fingerprints.json"),"utf8"));let ready=false;
+    const records=[NORMAL_ID,FACEBOOK_LINK_ID].map((listingId,i)=>makeListing({listingId,price:215000,area:33.5,rooms:null,description:null,city:null,district:null,neighborhood:null,street:null,workflowStatus:"review",lifecycleStatus:"ACTIVE",images:[`https://project.supabase.co/storage/v1/object/public/facebook-watcher-images/android/11111111-1111-1111-1111-111111111111/${123456+i}/${prints[i].assetHash}.jpg`]}));
+    const handle=await setupWatcherPage(browser,baseUrl,{listingsPayload:()=>({listings:records}),photoResults:ids=>ids.map(id=>({listingId:id,fingerprints:ready?[prints[records.findIndex(r=>r.listingId===id)]]:[]}))});
+    const {page}=handle;t.after(()=>Promise.all([page.close(),handle.context.close()]));await page.getByRole("button",{name:"Ponów porównanie zdjęć",exact:true}).waitFor();
+    ready=true;await page.getByRole("button",{name:"Odśwież oferty",exact:true}).click();
+    await page.getByText("Oferty: 1 · Publikacje: 2 · Powtórki: 1",{exact:true}).waitFor();assert.equal(handle.patchRequests.length,0);assertNoUnexpectedNoise(handle);
+  });
+
+  await t.test("refreshing unchanged offers while comparison runs does not restart healthy batches",async(t)=>{
+    const prints=JSON.parse(fs.readFileSync(path.join(__dirname,"../fixtures/reported-sofa-fingerprints.json"),"utf8"));
+    const records=Array.from({length:8},(_,i)=>makeListing({listingId:`00000000-0000-4000-8000-${String(4000+i).padStart(12,"0")}`,price:215000,area:33.5+Math.floor(i/2)*10,rooms:null,description:null,city:null,district:null,neighborhood:null,street:null,floor:null,workflowStatus:"review",lifecycleStatus:"ACTIVE",images:[`https://project.supabase.co/storage/v1/object/public/facebook-watcher-images/android/11111111-1111-1111-1111-111111111111/${123456+i}/${prints[i%2].assetHash}.jpg`]}));
+    let release,started;const gate=new Promise(r=>release=r),secondStarted=new Promise(r=>started=r);let calls=0;
+    const handle=await setupWatcherPage(browser,baseUrl,{listingsPayload:()=>({listings:records}),photoResults:async ids=>{calls++;if(calls===2){started();await gate;}return ids.map(id=>({listingId:id,fingerprints:[prints[records.findIndex(r=>r.listingId===id)%2]]}));}});
+    const {page}=handle;t.after(()=>{release();return Promise.all([page.close(),handle.context.close()]);});await secondStarted;
+    const before=handle.getListingsRequestCount();await page.getByRole("button",{name:"Odśwież oferty",exact:true}).click();
+    await page.getByRole("button",{name:"Odśwież oferty",exact:true}).waitFor();
+    assert.equal(handle.getListingsRequestCount(),before+1);release();
+    await page.getByText("Oferty: 4 · Publikacje: 8 · Powtórki: 4",{exact:true}).waitFor();assert.equal(calls,2);assertNoUnexpectedNoise(handle);
   });
 
 });
