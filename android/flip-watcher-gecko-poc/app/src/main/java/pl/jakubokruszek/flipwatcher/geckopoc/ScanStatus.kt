@@ -29,6 +29,7 @@ data class ScanState(
 object ScanStatusText {
     fun reason(code:String):String=when(code){
         "USER_STOPPED"->"Skan zatrzymany przez użytkownika. Zapisane oferty, zdjęcia i logowanie są zachowane; następne terminy harmonogramu pozostają włączone."
+        "WAITING_FOR_SCAN_SCREEN"->"Otwórz ekran postępu Watchera, aby kontynuować ręczny skan. Zapisany postęp pozostaje zachowany."
         "WAITING_FOR_BACKGROUND"->"Aplikacja jest otwarta. Przejdź na ekran główny telefonu, aby kontynuować skan w tle."
         "PAIRING_REQUIRED","WATCHER_PAIRING_REQUIRED","UPLOAD_HTTP_401","UPLOAD_HTTP_403"->"Połącz ponownie Watchera z Managerem."
         "LOGIN_REQUIRED"->"Facebook wymaga logowania. Otwórz sesję i zaloguj się ręcznie."
@@ -73,7 +74,7 @@ object ScanStatusText {
         s.phase=="READING"->"Odczyt postów i zdjęć"
         s.phase=="OCR"->"Odczyt tekstu ze zdjęć ofert (OCR)"
         s.phase=="SAVING"->"Zapisywanie wyników"
-        s.phase=="WAITING_UI"->"Skan wstrzymany — aplikacja jest otwarta"
+        s.phase=="WAITING_UI"->if(s.reason=="WAITING_FOR_SCAN_SCREEN")"Skan wstrzymany — otwórz ekran postępu"else"Skan wstrzymany — aplikacja jest otwarta"
         s.phase=="RETRY"->"Skan częściowy — oczekuje na ponowienie"
         s.phase=="DONE"->"Skan zakończony"
         s.phase=="UPLOAD_DONE"->"Wysyłka zakończona — oczekiwanie na skan"

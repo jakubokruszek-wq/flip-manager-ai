@@ -405,9 +405,8 @@ class PocActivity : ComponentActivity() {
             if(!WatcherAutomation.enabled(this@PocActivity)){automationSettings();return@launch}
             runCatching{
                 closeSession()
-                val state=WatcherScanStatus.read(this@PocActivity)
-                if(state.active||state.phase in setOf("QUEUED","WAITING_UI","RETRY"))WatcherAutomation.resume(this@PocActivity)else WatcherAutomation.requestScan(this@PocActivity)
-            }.onSuccess{moveTaskToBack(true)}.onFailure{android.widget.Toast.makeText(this@PocActivity,"Nie udało się zlecić skanu. Sprawdź ustawienia automatu.",android.widget.Toast.LENGTH_LONG).show()}
+                ManualForegroundScan.prepare(this@PocActivity)
+            }.onSuccess{startActivity(android.content.Intent(this@PocActivity,ScanStatusActivity::class.java))}.onFailure{android.widget.Toast.makeText(this@PocActivity,"Nie udało się zlecić skanu. Sprawdź ustawienia automatu.",android.widget.Toast.LENGTH_LONG).show()}
         }
     }
     private fun cancelReview(code:String){
@@ -1079,8 +1078,8 @@ class PocActivity : ComponentActivity() {
             advanced.addView(android.widget.Button(this@PocActivity).apply{text="Usuń zapisane przed datą…";tag="automation.cleanup";setOnClickListener{dialog.dismiss();askSavedCleanup()}})
             actions.addView(android.widget.Button(this@PocActivity).apply{text="Liczba i godziny skanów";tag="automation.edit";setOnClickListener{dialog.dismiss();editAutomationSchedule()}})
             actions.addView(android.widget.Button(this@PocActivity).apply{
-                text="Skan teraz w tle";tag="automation.scan.now";isEnabled=enabled
-                setOnClickListener{closeSession();WatcherAutomation.requestScan(this@PocActivity);dialog.dismiss();output.text="Skan zlecony. Schowaj aplikację, aby rozpocząć. Postęp znajdziesz w powiadomieniu. Otwarty podgląd wstrzyma ręczny skan."}
+                text="Skan ręczny z podglądem";tag="automation.scan.now";isEnabled=enabled
+                setOnClickListener{closeSession();ManualForegroundScan.prepare(this@PocActivity);dialog.dismiss();startActivity(android.content.Intent(this@PocActivity,ScanStatusActivity::class.java))}
             })
             advanced.addView(android.widget.Button(this@PocActivity).apply{
                 text="Ustawienia Androida";setOnClickListener{startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:$packageName")))}
