@@ -11,7 +11,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class RemoteWatcherWorker(context:Context,private val parameters:WorkerParameters):RemoteCoroutineWorker(context,parameters) {
     override suspend fun doRemoteWork():Result {
         check(WatcherProcess.scanner){"SCANNER_PROCESS_REQUIRED"}
-        RemoteScannerFixture.run(applicationContext,inputData)?.let{return it}
+        RemoteScannerFixture.run(applicationContext,inputData,parameters)?.let{return it}
         val session=WatcherSessionSync(applicationContext)
         val scanner=object:WatcherAutomationWorker(applicationContext,parameters) {
             override fun interruptionReason()=this@RemoteWatcherWorker.stopReason

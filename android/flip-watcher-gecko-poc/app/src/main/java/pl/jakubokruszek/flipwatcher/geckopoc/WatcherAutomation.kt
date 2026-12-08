@@ -150,6 +150,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
     internal open fun interruptionReason()=stopReason
     internal open fun recoverInterrupted(context:Context)=WatcherAutomation.recoverInterrupted(context)
     internal open fun continueScan(context:Context)=WatcherAutomation.continuation(context)
+    internal open fun scheduleFuture(context:Context)=WatcherAutomation.scheduleNext(context)
     internal open fun sourceTimeoutMs(remaining:Long)=minOf(175_000L,(remaining-30_000L).coerceAtLeast(1L))
     internal open fun credentials(context:Context)=WatcherLink.load(context)
     internal open fun send(credentials:WatcherLink.Credentials,item:WatcherOutbox.Item)=WatcherUpload.send(credentials,item)
@@ -363,7 +364,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
                     throw e
                 }
                 catch(e:Exception){if(userStopped())return@use Result.success();val reason=if(e is WatcherUpload.HttpFailure)"UPLOAD_HTTP_"+e.status else WatcherAutomation.errorCode(e);queue.log(reason);begin();WatcherScanStatus.finish(context,run,"ERROR",reason);Result.retry()}
-                finally{ticker?.cancel();runCatching{WatcherAutomation.scheduleNext(context)}}
+                finally{ticker?.cancel();runCatching{scheduleFuture(context)}}
             }
         }
     }

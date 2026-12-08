@@ -14,7 +14,7 @@ import java.security.MessageDigest
  * and integer output. Never accepts a Facebook URL or business/network credentials. */
 internal object RemoteScannerFixture {
  const val NONCE="instrumentation_remote_fixture"
- suspend fun run(context:Context,input:Data):ListenableWorker.Result? {
+ suspend fun run(context:Context,input:Data,parameters:androidx.work.WorkerParameters):ListenableWorker.Result? {
   val nonce=input.getString("fixture_nonce")?:return null
   val prefs=WatcherAutomation.preferences(context)
   check(java.util.UUID.fromString(nonce).toString()==nonce&&prefs.getString(NONCE,null)==nonce){"FIXTURE_DENIED"}
@@ -30,15 +30,36 @@ internal object RemoteScannerFixture {
    val isolated=digest(user(WatcherSessionSync.read(context)))!=input.getString("fixture_identity_hash")
    check(isolated){"FIXTURE_PROFILES_SHARED"}
    val session=WatcherSessionSync(context);session.start()
+   suspend fun capture():SavedResult {
+    val request=java.util.UUID.randomUUID().toString()
+    prefs.edit().putString("requested_scan",request).putString(ManualScanHandoff.KEY,request).remove("completed_slot").commit()
+    val credentials=WatcherLink.Credentials("12345678-1234-1234-1234-123456789012","fixture-unused-credential")
+    var captured:SavedResult?=null
+    val core=object:WatcherAutomationWorker(context,parameters){
+     override fun credentials(context:Context)=credentials
+     override fun groups(credentials:WatcherLink.Credentials)=listOf(WatcherGroup(FIXTURE_GROUP_ID,"fixture"))
+     override fun send(credentials:WatcherLink.Credentials,item:WatcherOutbox.Item)="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+     override fun sendReport(credentials:WatcherLink.Credentials,item:WatcherOutbox.Item){}
+     override suspend fun prepareBrowser(){session.ensure()}
+     override fun continueScan(context:Context){}
+     override fun scheduleFuture(context:Context){}
+     override suspend fun scan(group:WatcherGroup,progress:(String)->Unit):SavedResult {
+      return BackgroundWatcherScan(context).runFixture(target,alive={prefs.getString(NONCE,null)==nonce&&!WatcherAutomation.uiVisible&&!ScanUserControl.isStopped(context,WatcherCaptureReport.cycle("manual/$request"))}).also{captured=it}
+     }
+    }
+    core.doWork()
+    check(WatcherScanStatus.read(context).photos>0){"FIXTURE_CORE_NOT_SAVED"}
+    return checkNotNull(captured){"FIXTURE_CORE_NOT_SCANNED"}
+   }
    check(digest(user(WatcherSessionSync.read(context)))==input.getString("fixture_identity_hash")){"FIXTURE_SESSION_TRANSFER"}
    prefs.edit().putInt("fixture_stage",1).commit();waitFor(1)
-   val first=BackgroundWatcherScan(context).runFixture(target,alive={prefs.getString(NONCE,null)==nonce})
+   val first=capture()
    check(first.rows.isNotEmpty()&&first.photos.isNotEmpty()){"FIXTURE_CAPTURE_FIRST"}
    val renewed=JSONArray(WatcherSessionSync.read(context))
    for(i in 0 until renewed.length())if(renewed.getJSONObject(i).optString("name")=="xs")renewed.getJSONObject(i).put("value","synthetic-renewed-"+nonce)
    WatcherSessionSync.write(context,renewed.toString());session.flush()
    prefs.edit().putInt("fixture_stage",2).commit();waitFor(2)
-   val second=BackgroundWatcherScan(context).runFixture(target,alive={prefs.getString(NONCE,null)==nonce})
+   val second=capture()
    check(second.rows.isNotEmpty()&&second.photos.isNotEmpty()){"FIXTURE_CAPTURE_SECOND"}
    session.flush()
    return ListenableWorker.Result.success(output.putInt("isolated",1).putInt("session",1)

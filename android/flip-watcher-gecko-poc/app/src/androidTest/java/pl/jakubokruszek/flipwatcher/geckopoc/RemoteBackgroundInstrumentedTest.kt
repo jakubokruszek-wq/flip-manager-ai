@@ -31,10 +31,12 @@ class RemoteBackgroundInstrumentedTest {
  private suspend fun result(id:UUID):WorkInfo=withTimeout(240000){var info=WorkManager.getInstance(context).getWorkInfoById(id).get();while(info==null||!info.state.isFinished){delay(100);info=WorkManager.getInstance(context).getWorkInfoById(id).get()};checkNotNull(info)}
  @Test fun ownFramesAndPhotosContinueInSeparateProcessAfterMainActivityIsHiddenAndReopened()=runBlocking {
   val backup=prefs.all.toMap();val visible=WatcherAutomation.uiVisible;var oldSession:String?=null;var work:UUID?=null
+  val catalog=context.getSharedPreferences("gecko_poc",Context.MODE_PRIVATE);val oldCatalog=catalog.getString("watcher_active_groups",null)
   val nonce=UUID.randomUUID().toString();val synthetic=System.currentTimeMillis().toString()
   val path="/groups/$FIXTURE_GROUP_ID/"
   val server=LoopbackFixtureServer(pages=mapOf(path to "desktop-green-sale-posters")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}}.getOrNull()}
   try {
+   context.deleteDatabase("watcher-outbox-v1.db")
    prefs.edit().putBoolean("enabled",false).putString(RemoteScannerFixture.NONCE,nonce).putInt("fixture_go",0).putInt("fixture_stage",0).commit()
    WatcherAutomation.uiVisible=false
    ActivityScenario.launch(PocActivity::class.java).use { scenario->
@@ -45,15 +47,19 @@ class RemoteBackgroundInstrumentedTest {
     val hash=MessageDigest.getInstance("SHA-256").digest(synthetic.toByteArray()).joinToString(""){"%02x".format(it)}
     work=enqueue(nonce,"render",Data.Builder().putString("fixture_url","http://127.0.0.1:${server.port}$path").putString("fixture_identity_hash",hash).build())
     stage(1)
-    scenario.moveToState(Lifecycle.State.CREATED);delay(1500)
-    prefs.edit().putInt("fixture_go",1).commit();stage(2)
+    scenario.moveToState(Lifecycle.State.CREATED);withContext(Dispatchers.Main){};delay(1500)
+    prefs.edit().putBoolean("enabled",true).putInt("fixture_go",1).commit();stage(2)
+    WatcherAutomation.configure(context,false)
+    assertTrue("Actual remote worker photos must be visible to the UI",WatcherScanStatus.read(context).photos>0)
+    val cycle=checkNotNull(prefs.getString("capture_cycle",null))
+    WatcherOutbox(context).use{assertTrue("Main must decrypt the remote worker evidence",it.cycleReports(cycle).isNotEmpty())}
     val refreshed=JSONArray(WatcherSessionSync.read(context))
     assertTrue("Updated session must return privately to the UI profile",(0 until refreshed.length()).map{refreshed.getJSONObject(it)}.any{it.optString("name")=="xs"&&it.optString("value")=="synthetic-renewed-"+nonce})
     scenario.moveToState(Lifecycle.State.RESUMED);delay(1000)
     snapshots.getJSONObject(0).put("value",synthetic+"1")
     WatcherSessionSync.write(context,snapshots.toString())
-    scenario.moveToState(Lifecycle.State.CREATED);delay(1500)
-    prefs.edit().putInt("fixture_go",2).commit()
+    scenario.moveToState(Lifecycle.State.CREATED);withContext(Dispatchers.Main){};delay(1500)
+    prefs.edit().putBoolean("enabled",true).putInt("fixture_go",2).commit()
     val info=result(checkNotNull(work));assertEquals(WorkInfo.State.SUCCEEDED,info.state)
     val out=info.outputData
     assertNotEquals(Process.myPid(),out.getInt("pid",0));assertEquals(1,out.getInt("isolated",0));assertEquals(1,out.getInt("session",0))
@@ -66,7 +72,7 @@ class RemoteBackgroundInstrumentedTest {
   }finally {
    work?.let{WorkManager.getInstance(context).cancelWorkById(it).result.get()}
    oldSession?.let{WatcherSessionSync.write(context,it)}
-   server.close();restore(backup);WatcherAutomation.uiVisible=visible
+   WatcherAutomation.configure(context,false);server.close();restore(backup);WatcherAutomation.uiVisible=visible;catalog.edit().putString("watcher_active_groups",oldCatalog).commit();context.deleteDatabase("watcher-outbox-v1.db")
   }
  }
  @Test fun mainStopWinsOverAnInFlightRemoteStatusWriteAndNewRequestsAreVisibleWithoutRestart()=runBlocking {
