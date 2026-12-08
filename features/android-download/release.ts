@@ -281,7 +281,23 @@ export const androidZip127 = {
   "source": "https://github.com/jakubokruszek-wq/flip-manager-ai/releases/download/gecko-poc-0.5.127/flip-watcher-0.5.127-arm64.zip",
   "path": "/api/android/flip-watcher-0.5.127.zip"
 } as const;
-export const androidRelease: AndroidRelease = androidRelease127;
+export const androidRelease128 = {
+  "version": "0.5.128",
+  "filename": "flip-watcher-0.5.128-arm64.apk",
+  "bytes": 112549466,
+  "sha256": "ba2fecf342df3a05145843f2234c40869aa064b5ff62a37700a5b2508e472b60",
+  "source": "https://github.com/jakubokruszek-wq/flip-manager-ai/releases/download/gecko-poc-0.5.128/flip-watcher-0.5.128-arm64.apk",
+  "path": "/api/android/flip-watcher-0.5.128.apk"
+} as const;
+export const androidZip128 = {
+  "version": "0.5.128",
+  "filename": "flip-watcher-0.5.128-arm64.zip",
+  "bytes": 112549624,
+  "sha256": "dbed8d5913142631cde441920494117f8ace0360bd03a8982a472e818c0a73cf",
+  "source": "https://github.com/jakubokruszek-wq/flip-manager-ai/releases/download/gecko-poc-0.5.128/flip-watcher-0.5.128-arm64.zip",
+  "path": "/api/android/flip-watcher-0.5.128.zip"
+} as const;
+export const androidRelease: AndroidRelease = androidRelease128;
 
 /** Alternative transport for Chrome downloads that stall while finalizing APK files. */
 export const androidZip105 = {
