@@ -29,10 +29,10 @@ if grep -n -E "filterResponseData\(|\[\"blocking\"\]|TextDecoder" "$src/extensio
   echo "FAIL: background script can read or block responses"; exit 1
 fi
 # 0.2.9: the official MV2 StreamFilter needs webRequestBlocking. No additional
-# host/storage/cookie/header permissions and no response reading in other modules.
+# host/storage/header permissions. Session handoff alone has the cookies permission.
 node - "$src/extension/manifest.json" <<'NODE'
 const m=require(require('node:path').resolve(process.argv[2]));
-const expected=["nativeMessaging","nativeMessagingFromContent","geckoViewAddons","scripting","webRequest","webRequestBlocking","https://*.facebook.com/*","https://facebook.com/*","https://*.fbcdn.net/*","http://127.0.0.1/*"];
+const expected=["cookies","nativeMessaging","nativeMessagingFromContent","geckoViewAddons","scripting","webRequest","webRequestBlocking","https://*.facebook.com/*","https://facebook.com/*","https://*.fbcdn.net/*","http://127.0.0.1/*"];
 if (m.permissions.length!==expected.length || expected.some(p=>!m.permissions.includes(p)) || (!m.background.scripts.includes("response-diagnosis.js") || !m.background.scripts.includes("main-transport.js"))) process.exit(1);
 NODE
 # MAIN may wrap existing page APIs only; it must never originate/replay requests or expose a page bridge.
@@ -43,9 +43,16 @@ const b=fs.readFileSync(process.argv[3],'utf8');
 if (!s.includes("world:'MAIN'") || !s.includes('relay.subscribe') || !b.includes('originalFetch.apply') || !b.includes('originalSend.apply')) process.exit(1);
 if (/\.clone\s*\(|\.responseText|postMessage|TextDecoder|requestHeaders|responseHeaders|browser\.|localStorage|extractStructuredRecords/.test(b)) process.exit(1);
 NODE
-if grep -R -n -E 'filterResponseData|responseHeaders|requestHeaders|browser\.cookies|browser\.storage' "$src/extension" --include='*.js' --exclude='response-diagnosis.js'; then
+if grep -R -n -E 'filterResponseData|responseHeaders|requestHeaders|browser\.cookies|browser\.storage' "$src/extension" --include='*.js' --exclude='response-diagnosis.js' --exclude='session-sync.js'; then
   echo "FAIL: response access outside the explicit opt-in module"; exit 1
 fi
+# Session material is confined to a native-app background module, without network/page/storage APIs.
+node - "$src/extension/manifest.json" "$src/extension/session-sync.js" <<'NODE'
+const fs=require('node:fs'),m=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),s=fs.readFileSync(process.argv[3],'utf8');
+if(!m.background.scripts.includes('session-sync.js')||m.content_scripts.some(c=>c.js.includes('session-sync.js')))process.exit(1);
+if(/fetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|filterResponseData|requestHeaders|responseHeaders|postMessage|document\.|localStorage|browser\.storage/.test(s))process.exit(1);
+if(!s.includes("getAll({domain:'facebook.com'})"))process.exit(1);
+NODE
 # The background talks to the app (0.2.4 load measurement) only through its
 # counters: it must not touch documents, storage or cookies.
 if grep -n -E "document\.|cookies|localStorage|browser\.storage|getAll\(" "$src/extension/poc-background.js" | grep -v -E "^[0-9]+:[[:space:]]*//"; then

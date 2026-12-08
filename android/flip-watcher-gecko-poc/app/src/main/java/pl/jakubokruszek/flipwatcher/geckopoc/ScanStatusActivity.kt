@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Read-only for scheduled scans; the visible window hosts an explicitly requested manual scan. */
+/** Read-only monitor: this screen never acquires the browser or changes scan lifecycle. */
 class ScanStatusActivity:ComponentActivity(){
     private lateinit var status:TextView
     private lateinit var phase:TextView
@@ -63,9 +63,9 @@ class ScanStatusActivity:ComponentActivity(){
         summary.addSpaced(nextScan,10)
         body.addSpaced(summary,20)
         body.addSpaced(action("Wznów tę samą próbę","scan.resume",primary=true){
-            runCatching{val state=WatcherScanStatus.read(this@ScanStatusActivity);check(state.phase!="STOPPED"){"SCAN_USER_STOPPED"};check(!(state.phase in setOf("DONE","PARTIAL")&&state.total>0&&state.done>=state.total)){"SCAN_ALREADY_FINISHED"};ManualForegroundScan.prepare(this@ScanStatusActivity);activateManualScan()}
+            runCatching{check(WatcherScanStatus.read(this@ScanStatusActivity).phase!="STOPPED"){"SCAN_USER_STOPPED"};WatcherAutomation.resume(this@ScanStatusActivity)}
                 .onSuccess{android.widget.Toast.makeText(this@ScanStatusActivity,"Zlecono wznowienie z zachowaniem postępu.",android.widget.Toast.LENGTH_SHORT).show()}
-                .onFailure{error->android.widget.Toast.makeText(this@ScanStatusActivity,if(error.message=="SCAN_USER_STOPPED")"Skan został zatrzymany. Wybierz Nowy skan od pierwszej grupy."else if(error.message=="SCAN_ALREADY_FINISHED")"Ta próba jest zakończona. Nowy odczyt uruchom przez Nowy skan od pierwszej grupy."else"Nie zlecono wznowienia. Sprawdź, czy automat jest włączony.",android.widget.Toast.LENGTH_LONG).show()}
+                .onFailure{error->android.widget.Toast.makeText(this@ScanStatusActivity,if(error.message=="SCAN_USER_STOPPED")"Skan został zatrzymany. Wybierz Nowy skan od pierwszej grupy."else if(error.message=="SCAN_ALREADY_FINISHED")"Ta próba jest zakończona. Nowy odczyt uruchom przez Skan teraz w tle."else"Nie zlecono wznowienia. Sprawdź, czy automat jest włączony.",android.widget.Toast.LENGTH_LONG).show()}
         },16)
         body.addSpaced(action("Zatrzymaj bieżący skan","scan.stop",danger=true){
             runCatching{ScanUserControl.stop(this@ScanStatusActivity)}
@@ -73,8 +73,8 @@ class ScanStatusActivity:ComponentActivity(){
                 .onFailure{android.widget.Toast.makeText(this@ScanStatusActivity,"Nie udało się zapisać zatrzymania. Spróbuj ponownie.",android.widget.Toast.LENGTH_LONG).show()}
         },8)
         body.addSpaced(action("Nowy skan od pierwszej grupy","scan.restart.zero"){
-            runCatching{ManualForegroundScan.prepare(this@ScanStatusActivity,restart=true);activateManualScan()}
-                .onSuccess{android.widget.Toast.makeText(this@ScanStatusActivity,"Zlecono nowy skan od pierwszej grupy. Pozostaw otwarty ekran postępu. Zapisane oferty pozostają zachowane.",android.widget.Toast.LENGTH_LONG).show()}
+            runCatching{ScanUserControl.restartFromZero(this@ScanStatusActivity)}
+                .onSuccess{android.widget.Toast.makeText(this@ScanStatusActivity,"Zlecono nowy skan od pierwszej grupy. Schowaj aplikację, aby rozpocząć. Zapisane oferty pozostają zachowane.",android.widget.Toast.LENGTH_LONG).show()}
                 .onFailure{android.widget.Toast.makeText(this@ScanStatusActivity,if(it.message=="AUTOMATION_DISABLED")"Włącz automat przed rozpoczęciem nowego skanu."else"Nie udało się zlecić nowego skanu. Spróbuj ponownie.",android.widget.Toast.LENGTH_LONG).show()}
         },8)
         sources=WatcherUi.label(this,"",14f,muted=true).apply{tag="scan.live.sources";setTextIsSelectable(true);visibility=if(sourcesExpanded)View.VISIBLE else View.GONE}
@@ -111,14 +111,7 @@ class ScanStatusActivity:ComponentActivity(){
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll){view,insets->val bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());view.setPadding(bars.left,bars.top,bars.right,bars.bottom);androidx.core.view.WindowInsetsCompat.CONSUMED}
         setContentView(scroll)
     }
-    private fun activateManualScan(){
-        ManualForegroundScan.enter(this,this)
-        if(ManualForegroundScan.current(this)!=null&&WatcherAutomation.enabled(this)){
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            WatcherAutomation.onBackground(this)
-        }
-    }
-    override fun onResume(){super.onResume();activateManualScan();refresh=lifecycleScope.launch{
+    override fun onResume(){super.onResume();refresh=lifecycleScope.launch{
         while(true){
             val showSources=sourcesExpanded;val showJournal=journalExpanded
             val value=withContext(Dispatchers.IO){runCatching{Snapshot(WatcherScanStatus.read(this@ScanStatusActivity),WatcherScanStatus.report(this@ScanStatusActivity),if(showSources)WatcherScanStatus.sourceReport(this@ScanStatusActivity)else null,if(showJournal)WatcherOutbox(this@ScanStatusActivity).use{it.status()}+"\n\n"+AppExitDiagnostics.text(this@ScanStatusActivity)+"\n\n"+ScanMemoryDiagnostics.text(this@ScanStatusActivity)+"\n"+ManualScanHandoff.failureCounts(this@ScanStatusActivity).entries.joinToString(" • "){"${it.key}: ${it.value}"}else null)}}
@@ -136,9 +129,7 @@ class ScanStatusActivity:ComponentActivity(){
                 progress.max=state.total.coerceAtLeast(1);progress.progress=maxOf(state.attempted,state.done).coerceIn(0,progress.max)
                 currentSource.text=state.group;currentSource.contentDescription="Bieżące źródło: ${state.group}"
                 currentSource.visibility=if(state.group.isNotBlank())View.VISIBLE else View.GONE
-                val manual=ManualForegroundScan.current(this@ScanStatusActivity)!=null
-                if(!manual)window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                val hint=if(manual)"Ręczny skan działa na tym ekranie. Schowanie aplikacji wstrzyma odczyt; wróć tutaj, aby kontynuować. Automat nadal działa w tle."else if(state.phase=="WAITING_UI"||state.reason=="WAITING_FOR_BACKGROUND")"Schowaj Watchera, aby kontynuować skan w tle."else if(state.reason in setOf("CAPTURE_PARTIAL","SLOT_PARTIAL"))"Skan zakończony z brakami. Sprawdź grupy i profile."else if(state.reason.isNotBlank())ScanStatusText.reason(state.reason).substringBefore(". ").trim().let{if(it.endsWith('.'))it else "$it."}else ""
+                val hint=if(state.phase=="WAITING_UI"||state.reason=="WAITING_FOR_BACKGROUND")"Schowaj Watchera, aby kontynuować skan w tle."else if(state.reason in setOf("CAPTURE_PARTIAL","SLOT_PARTIAL"))"Skan zakończony z brakami. Sprawdź grupy i profile."else if(state.reason.isNotBlank())ScanStatusText.reason(state.reason).substringBefore(". ").trim().let{if(it.endsWith('.'))it else "$it."}else ""
                 guidance.text=hint;guidance.visibility=if(hint.isBlank())View.GONE else View.VISIBLE
                 val next=snapshot.report.lineSequence().firstOrNull{it.startsWith("Następne okno:") }?.substringAfter(": ")?.substringBefore(" (")
                 nextScan.text=if(next==null)""else"Następny planowany skan: ${next.replace(Regex(":\\d{2}$"),"")}"
@@ -151,5 +142,5 @@ class ScanStatusActivity:ComponentActivity(){
         }
     }}
     override fun onSaveInstanceState(outState:Bundle){outState.putBoolean("sourcesExpanded",sourcesExpanded);outState.putBoolean("journalExpanded",journalExpanded);super.onSaveInstanceState(outState)}
-    override fun onPause(){ManualForegroundScan.leave(this);window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);refresh?.cancel();refresh=null;super.onPause()}
+    override fun onPause(){refresh?.cancel();refresh=null;super.onPause()}
 }

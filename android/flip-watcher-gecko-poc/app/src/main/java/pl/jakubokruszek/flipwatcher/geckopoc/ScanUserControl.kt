@@ -29,7 +29,7 @@ internal object ScanUserControl {
         // request is removed. Later calendar slots keep their own distinct keys.
         val keep=(cycles(context).filter{it !in target}+target).takeLast(32)
         check(prefs.edit().putString(KEY,JSONArray(keep).toString()).remove("requested_scan")
-            .remove(ManualScanHandoff.KEY).remove(ManualForegroundScan.KEY).remove(ManualForegroundScan.WINDOW).remove("continuation_at").commit())
+            .remove(ManualScanHandoff.KEY).remove("continuation_at").commit())
         WatcherScanStatus.userStopped(context)
         // Do not cancel the calendar or window tags: the current run may itself
         // be periodic, and cancelling its ID would remove future watchdog runs.

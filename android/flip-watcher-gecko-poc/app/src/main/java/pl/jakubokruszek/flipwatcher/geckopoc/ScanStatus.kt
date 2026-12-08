@@ -29,7 +29,8 @@ data class ScanState(
 object ScanStatusText {
     fun reason(code:String):String=when(code){
         "USER_STOPPED"->"Skan zatrzymany przez użytkownika. Zapisane oferty, zdjęcia i logowanie są zachowane; następne terminy harmonogramu pozostają włączone."
-        "WAITING_FOR_SCAN_SCREEN"->"Otwórz ekran postępu Watchera, aby kontynuować ręczny skan. Zapisany postęp pozostaje zachowany."
+        "WAITING_FOR_SCAN_SCREEN"->"Wznów skan. Ta wersja kontynuuje go w tle."
+        "SESSION_SYNC_FAILED"->"Nie udało się przygotować sesji Facebooka dla skanu w tle. Ponów próbę; logowanie pozostaje zachowane."
         "WAITING_FOR_BACKGROUND"->"Aplikacja jest otwarta. Przejdź na ekran główny telefonu, aby kontynuować skan w tle."
         "PAIRING_REQUIRED","WATCHER_PAIRING_REQUIRED","UPLOAD_HTTP_401","UPLOAD_HTTP_403"->"Połącz ponownie Watchera z Managerem."
         "LOGIN_REQUIRED"->"Facebook wymaga logowania. Otwórz sesję i zaloguj się ręcznie."
@@ -74,7 +75,7 @@ object ScanStatusText {
         s.phase=="READING"->"Odczyt postów i zdjęć"
         s.phase=="OCR"->"Odczyt tekstu ze zdjęć ofert (OCR)"
         s.phase=="SAVING"->"Zapisywanie wyników"
-        s.phase=="WAITING_UI"->if(s.reason=="WAITING_FOR_SCAN_SCREEN")"Skan wstrzymany — otwórz ekran postępu"else"Skan wstrzymany — aplikacja jest otwarta"
+        s.phase=="WAITING_UI"->"Skan wstrzymany — aplikacja jest otwarta"
         s.phase=="RETRY"->"Skan częściowy — oczekuje na ponowienie"
         s.phase=="DONE"->"Skan zakończony"
         s.phase=="UPLOAD_DONE"->"Wysyłka zakończona — oczekiwanie na skan"
@@ -119,17 +120,21 @@ object ScanStatusText {
 }
 
 object WatcherScanStatus {
-    private val guard=Any()
+    internal val guard=Any()
     private const val PREFS="watcher-scan-status-v1"
     private const val CHANNEL="watcher-scan-progress-v1"
     private const val NOTICE=73573
     internal fun read(context:Context):ScanState=synchronized(guard){
-        val j=runCatching{JSONObject(context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getString("state",null)?:"{}")} .getOrElse{JSONObject()}
+        val j=runCatching{JSONObject(WatcherPreferences.get(context,PREFS).getString("state",null)?:"{}")} .getOrElse{JSONObject()}
         ScanState(j.optString("run"),j.optString("phase","IDLE"),j.optLong("started"),j.optLong("changed"),j.optLong("heartbeat"),j.optLong("ended"),j.optLong("lastSuccess"),j.optString("group"),j.optInt("position"),j.optInt("total"),j.optInt("done"),j.optInt("posts"),j.optInt("photos"),j.optInt("uploads"),j.optString("reason"),j.optLong("checked"),j.optString("skipped"),j.optLong("groupStarted"),j.optInt("attempted",j.optInt("done")),j.optInt("retrying"))
     }
     private fun change(context:Context,alert:Boolean=true,f:(ScanState)->ScanState):ScanState=synchronized(guard){
-        val s=f(read(context));val j=JSONObject().put("run",s.run).put("phase",s.phase).put("started",s.started).put("changed",s.changed).put("heartbeat",s.heartbeat).put("ended",s.ended).put("lastSuccess",s.lastSuccess).put("group",s.group).put("position",s.position).put("total",s.total).put("done",s.done).put("posts",s.posts).put("photos",s.photos).put("uploads",s.uploads).put("reason",s.reason).put("checked",s.checked).put("skipped",s.skipped).put("groupStarted",s.groupStarted).put("attempted",s.attempted).put("retrying",s.retrying)
-        check(context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString("state",j.toString()).commit())
+        val before=read(context);val s=f(before);val j=JSONObject().put("run",s.run).put("phase",s.phase).put("started",s.started).put("changed",s.changed).put("heartbeat",s.heartbeat).put("ended",s.ended).put("lastSuccess",s.lastSuccess).put("group",s.group).put("position",s.position).put("total",s.total).put("done",s.done).put("posts",s.posts).put("photos",s.photos).put("uploads",s.uploads).put("reason",s.reason).put("checked",s.checked).put("skipped",s.skipped).put("groupStarted",s.groupStarted).put("attempted",s.attempted).put("retrying",s.retrying)
+        if(!WatcherPreferences.get(context,PREFS).edit().putString("state",j.toString()).commit()){
+            val current=read(context)
+            check(current.run!=before.run||current.ended>0){"WATCHER_STATUS_RACE"}
+            return@synchronized current
+        }
         if(alert)notify(context,s)
         s
     }
@@ -172,7 +177,7 @@ object WatcherScanStatus {
         val notifications=runCatching{val n=context.getSystemService(NotificationManager::class.java);n.areNotificationsEnabled()&&n.getNotificationChannel(CHANNEL)?.importance!=NotificationManager.IMPORTANCE_NONE}.getOrDefault(false)
         val infos=runCatching{
             val m=WorkManager.getInstance(context)
-            (listOf("watcher-calendar-v1","watcher-retry-v1","watcher-background-kick-v2").flatMap{m.getWorkInfosForUniqueWork(it).get(2,TimeUnit.SECONDS)}+m.getWorkInfosByTag("watcher-window-v2").get(2,TimeUnit.SECONDS)+m.getWorkInfosByTag(WatcherAutomation.CONTINUATION_TAG).get(2,TimeUnit.SECONDS)).distinctBy{it.id}.filter{!it.state.isFinished}
+            (listOf("watcher-calendar-v2","watcher-calendar-v1","watcher-retry-v1","watcher-background-kick-v2").flatMap{m.getWorkInfosForUniqueWork(it).get(2,TimeUnit.SECONDS)}+m.getWorkInfosByTag("watcher-window-v2").get(2,TimeUnit.SECONDS)+m.getWorkInfosByTag(WatcherAutomation.CONTINUATION_TAG).get(2,TimeUnit.SECONDS)).distinctBy{it.id}.filter{!it.state.isFinished}
         }.getOrNull()
         val running=infos?.any{it.state==WorkInfo.State.RUNNING}
         val work=when {infos==null->"nie udało się odczytać stanu";running==true->"zadanie uruchomione";infos.any{it.state==WorkInfo.State.ENQUEUED}->"zadanie oczekuje; dokładny powód opóźnienia nie jest udostępniany";infos.any{it.state==WorkInfo.State.BLOCKED}->"zadanie zablokowane zależnością";else->"brak oczekującego zadania"}

@@ -25,7 +25,7 @@ internal object ScanMemoryDiagnostics {
     @Synchronized fun record(context:Context,after:Boolean,sample:()->Sample={read(context)}) {
         runCatching {
             val value=sample()
-            val prefs=context.getSharedPreferences(STORE,Context.MODE_PRIVATE)
+            val prefs=WatcherPreferences.get(context,STORE)
             val previous=runCatching{JSONArray(prefs.getString("samples","[]"))}.getOrElse{JSONArray()}
             val next=JSONArray()
             for(i in maxOf(0,previous.length()-LIMIT+1) until previous.length())next.put(previous.getJSONObject(i))
@@ -36,7 +36,7 @@ internal object ScanMemoryDiagnostics {
         }
     }
     @Synchronized fun text(context:Context):String = runCatching {
-        val rows=JSONArray(context.getSharedPreferences(STORE,Context.MODE_PRIVATE).getString("samples","[]"))
+        val rows=JSONArray(WatcherPreferences.get(context,STORE).getString("samples","[]"))
         if(rows.length()==0)return@runCatching "Pomiary pamięci między źródłami: jeszcze brak."
         val clock=DateTimeFormatter.ofPattern("dd.MM HH:mm:ss").withZone(ZoneId.systemDefault())
         "Pamięć procesu głównego między źródłami (bez procesów pomocniczych Gecko):\n"+(0 until rows.length()).joinToString("\n"){i->

@@ -2,7 +2,8 @@
   "use strict";
   // Count-only network diagnostics. This script NEVER reads response bodies
   // or headers (the separate opt-in module owns response streaming),
-  // cookies or full URLs. It counts request events only while one diagnosis
+  // or full URLs. The separate app-private session module handles profile handoff.
+  // It counts request events only while one diagnosis
   // window is armed for the tab showing the approved group; see
   // FlipGeckoPocAdapter.createTrafficCounter for what is counted.
   const adapter = scope.FlipGeckoPocAdapter;
@@ -94,7 +95,10 @@
       if(message?.type==='nativeReady')return;
       if (!message || typeof message !== "object" || typeof message.nonce !== "string") return;
       const reply = value => { try { if(appPort===current)current.postMessage({ nonce: message.nonce, ...value }); } catch { /* app gone */ } };
-      if (message.type === "profileOcrFields") {
+      if(message.type==='sessionRead'||message.type==='sessionWrite'||message.type==='sessionMerge'){
+        const task=()=>message.type==='sessionRead'?scope.FlipSessionSync.fromProfile():message.type==='sessionMerge'?scope.FlipSessionSync.mergeToProfile(message.snapshot):scope.FlipSessionSync.toProfile(message.snapshot);
+        Promise.resolve().then(task).then(value=>reply({type:'sessionResult',ok:true,...(message.type==='sessionRead'?{snapshot:value}:{})})).catch(()=>reply({type:'sessionResult',ok:false}));
+      } else if (message.type === "profileOcrFields") {
         reply(scope.FlipProfileReader.ocr(message,scope.FlipDesktopFields,scope.FlipDesktopPreview));
       } else if (message.type === "ocrFields") {
         const processor=scope.FlipOcrFields?.create;

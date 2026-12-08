@@ -29,6 +29,7 @@ object GeckoHost {
         GeckoRuntime.create(
             context.applicationContext,
             GeckoRuntimeSettings.Builder()
+                .arguments(if(WatcherProcess.scanner)arrayOf("-profile",context.getDir("watcher-scan-profile-v1",Context.MODE_PRIVATE).absolutePath)else emptyArray())
                 // No remote debugging, no about:config and no console mirroring to logcat
                 // (page console output could contain personal data).
                 .remoteDebuggingEnabled(false)

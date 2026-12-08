@@ -37,6 +37,9 @@
         <activity android:name=".ScanStatusActivity" android:theme="@style/Theme.Watcher" android:exported="false" />
         <activity android:name=".JoinedGroupsActivity" android:exported="false" />
 
+        <provider android:name=".WatcherControlProvider" android:authorities="${applicationId}.watcher-control" android:exported="false" />
+        <service android:name="androidx.work.multiprocess.RemoteWorkerService" android:process=":watcher_scan" android:exported="false" />
+
         <receiver
             android:name=".ScreenOffAlarmReceiver"
             android:exported="false" />
