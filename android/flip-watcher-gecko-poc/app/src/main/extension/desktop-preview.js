@@ -598,9 +598,9 @@ function readDOM(w,model,core,group){
  }
 }
 async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=null){
- let noticeAudit={};
+ let noticeAudit={},failureAudit={},captureFailure=()=>({});
  const auditNotice=info=>{noticeAudit={noticeReason:info.reason||1,noticeModals:info.modals||0,noticeVisible:info.visible||0,noticeNameSource:info.source||0};};
- const empty=reason=>({status:'STOP',reason,rows:[],stats:{...zero(),...noticeAudit}});
+ const empty=reason=>({status:'STOP',reason,rows:[],stats:{...zero(),...failureAudit,...captureFailure(),...noticeAudit}});
  if(m.consent!==true||!safe(m))return empty('CONTEXT');
  const baseline=m.baselineScroll===true;
  const automatic=m.includePostText===true,scrollMs=automatic?45000:30000;
@@ -615,12 +615,14 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
  if(!fresh)return {status:'WAIT_FRESH',reason:'FRESHNESS',rows:[],stats:zero()};
  const model=createModel(core,fields,m.groupId,m.includePostText===true);let invalid=false,dispose=null,noticeDispose=null,gestureWatch=null;const end=w.performance.now()+Math.min(60000,Math.max(0,Number(m.remainingMs)||0));
  let wake;const cancelled=new Promise(r=>{wake=r;});
- const abort=()=>{if(invalid)return;invalid=true;model.clear();wake();notify({type:'desktopPreviewStop',nonce:m.nonce});void send({type:'stopDesktop',nonce:m.nonce}).catch(()=>{});};
+ captureFailure=()=>invalid?{}:Object.fromEntries(['scrollSteps','scrollMoves','viewportReady','viewportProbeCode'].map(key=>[key,model.stats[key]]));
+ const abort=()=>{if(invalid)return;failureAudit={...failureAudit,...captureFailure()};invalid=true;model.clear();wake();notify({type:'desktopPreviewStop',nonce:m.nonce});void send({type:'stopDesktop',nonce:m.nonce}).catch(()=>{});};
  const pause=ms=>Promise.race([new Promise(r=>w.setTimeout(r,ms)),cancelled]);setAbort(abort);
  try{
   const info=await send({type:'desktopContext',nonce:m.nonce});if(!info?.active||info.nonce!==m.nonce||!safe(m))return empty('CONTEXT');
   dispose=w.FlipVisiblePosts.watch(w,m,abort);
   const ack=await send({type:'confirmDesktop',nonce:m.nonce,safe:true});if(!ack?.confirmed||invalid||!safe(m))return empty('CONTEXT');
+  failureAudit={verified:1,desktop:Number(w.innerWidth>=900),pageVisible:Number(w.document.visibilityState==='visible'&&w.document.hidden!==true),pageFocused:Number(w.document.hasFocus?.()===true)};
   const active=async()=>{if(invalid||!safe(m)||w.performance.now()>=end)return false;const overlay=w.FlipDesktopNotice?.inspect(w);if(overlay?.blocked){auditNotice(overlay);return false;}const c=await send({type:'desktopContext',nonce:m.nonce});return !invalid&&safe(m)&&c?.active===true&&c.nonce===m.nonce;};
   if(!w.FlipDesktopNotice)return empty('ERROR');
   const notice=await w.FlipDesktopNotice.dismiss(w,{safe:()=>!invalid&&safe(m),pause,deadline:end-1500,onKnown:()=>notify({type:'desktopGestureHint',nonce:m.nonce,stage:'NOTICE'})});

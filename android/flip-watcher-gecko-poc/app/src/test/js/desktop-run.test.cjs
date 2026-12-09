@@ -202,3 +202,11 @@ test('late overlay cancellation retains only numeric notice audit and no partial
  assert.equal(r.stats.noticeReason,4);assert.equal(r.stats.noticeModals,1);assert.equal(r.stats.noticeVisible,1);assert.equal(r.stats.noticeNameSource,2);
  assert(!h.sent.includes('readDesktop'));assert(h.disposed());
 });
+
+test('lost context retains confirmed layout and measured scroll counts without returning partial posts',async()=>{
+ const h=env('lateUnsafe');h.w.document.visibilityState='visible';h.w.document.hidden=false;h.w.document.hasFocus=()=>true;
+ const r=await preview.run(h.w,m,core,fields,h.safe,h.send,h.setAbort,h.notify);
+ assert.equal(r.status,'STOP');assert.equal(r.reason,'CONTEXT');assert.deepEqual(r.rows,[]);
+ assert.equal(r.stats.verified,1);assert.equal(r.stats.desktop,1);assert.equal(r.stats.pageVisible,1);assert.equal(r.stats.pageFocused,1);
+ assert(r.stats.scrollSteps>0);assert(r.stats.scrollMoves<=r.stats.scrollSteps);assert(!h.sent.includes('readDesktop'));
+});
