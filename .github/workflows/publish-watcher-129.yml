@@ -1,0 +1,60 @@
+name: Publish verified Watcher 129 installer
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-watcher-129.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Require the successful tested source
+        run: |
+          gh api repos/jakubokruszek-wq/flip-manager-ai/actions/runs/48248142377 > run.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('run.json'))
+          assert r['head_sha']=='919bdfd4c510ae644662f1bc6f46d010e1ac4019' and r['status']=='completed' and r['conclusion']=='success'
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          repository: jakubokruszek-wq/flip-manager-ai
+          run-id: 48248142377
+          name: flip-watcher-gecko-poc-arm64-762
+          github-token: ${{ github.token }}
+          path: tested
+      - name: Verify the unchanged APK and root-file ZIP
+        run: |
+          python3 - <<'PY'
+          import pathlib,hashlib,zipfile,json
+          files=list(pathlib.Path('tested').rglob('app-arm64-v8a-debug.apk'));assert len(files)==1
+          data=files[0].read_bytes()
+          assert 100000000<len(data)<130000000 and hashlib.sha256(data).hexdigest()=='6eafc4b2d912311a85411dd6384d16cddecf3ef45dc781c1e839eca85df7a6f1'
+          with zipfile.ZipFile(files[0]) as z:
+              assert json.loads(z.read('assets/ext/flip_poc/manifest.json'))['version']=='0.5.129'
+              assert hashlib.sha256(z.read('assets/ext/flip_poc/collector-core.js')).hexdigest()=='32c98525cfac6b580b93b4847140d4872ee4119b26981786322235df42e5b88b'
+          apk=pathlib.Path('flip-watcher-0.5.129-arm64.apk');apk.write_bytes(data)
+          out=apk.with_suffix('.zip');info=zipfile.ZipInfo(apk.name,date_time=(2026,12,9,0,0,0));info.compress_type=zipfile.ZIP_STORED;info.external_attr=0o100644<<16
+          with zipfile.ZipFile(out,'w') as z:z.writestr(info,data)
+          metadata={'version':'0.5.129','versionCode':8762,'files':[{'filename':p.name,'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in [apk,out]]}
+          pathlib.Path('release-delivery.json').write_text(json.dumps(metadata,indent=2));print(json.dumps(metadata))
+          pathlib.Path('SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in [apk,out]))
+          PY
+      - name: Publish reviewed installer without rebuilding
+        run: |
+          cat > notes.txt <<'NOTES'
+          Watcher 0.5.129 usuwa zależność nocnego skanu od silnika przeglądarki głównego okna. Sesja jest przygotowywana podczas korzystania z Watchera i zapisywana lokalnie w postaci zaszyfrowanej, poza kopiami zapasowymi. Skaner w osobnym procesie odczytuje ten prywatny zapis bez uruchamiania uśpionego okna.
+          Po aktualizacji otwórz Watchera na kilka sekund raz, aby przygotować dotychczasowe logowanie. Potem ręczne i zaplanowane skany działają w tle, gdy używasz innych aplikacji. Nie odinstalowuj Watchera ani nie usuwaj jego danych.
+          Aktualizacja zachowuje harmonogram, oferty, kolejkę i logowanie. Zapis sesji nie trafia do raportów ani Managera. Nowsze zmiany konta w otwartym Watcherze mają pierwszeństwo. Testy obejmują rzeczywiste odczyty i zdjęcia w osobnym procesie oraz brak poleceń do głównego silnika podczas obu skanów przy schowanym interfejsie; testy kryptograficzne sprawdzają szyfrowanie i odrzucanie zmienionego pliku. Wynik na telefonie potwierdzi nowy skan.
+          APK pochodzi bez zmian ze zweryfikowanego przebiegu 48248142377.
+          NOTES
+          gh release create gecko-poc-0.5.129 flip-watcher-0.5.129-arm64.apk flip-watcher-0.5.129-arm64.zip SHA256SUMS release-delivery.json --repo jakubokruszek-wq/flip-manager-ai --target 919bdfd4c510ae644662f1bc6f46d010e1ac4019 --title 'Watcher 0.5.129 — przygotowanie sesji skanu w tle' --prerelease --latest=false --notes-file notes.txt
