@@ -29,6 +29,36 @@ class RemoteBackgroundInstrumentedTest {
  }
  private suspend fun stage(n:Int)=withTimeout(90000){while(prefs.getInt("fixture_stage",0)<n)delay(100)}
  private suspend fun result(id:UUID):WorkInfo=withTimeout(240000){var info=WorkManager.getInstance(context).getWorkInfoById(id).get();while(info==null||!info.state.isFinished){delay(100);info=WorkManager.getInstance(context).getWorkInfoById(id).get()};checkNotNull(info)}
+ @Test fun encryptedHandoffSurvivesFreshReadsAndNeverCallsTheSleepingUiEngine()=runBlocking {
+  val file=java.io.File(context.noBackupFilesDir,"watcher-session-v1.bin")
+  val backup=if(file.exists())file.readBytes()else null;val visible=WatcherAutomation.uiVisible
+  val marker="synthetic-vault-"+UUID.randomUUID().toString()
+  fun snapshot(user:String,token:String)=JSONArray().put(JSONObject().put("name","c_user").put("value",user).put("domain",".facebook.com").put("path","/").put("secure",true).put("httpOnly",true).put("hostOnly",false).put("session",true).put("sameSite","lax"))
+   .put(JSONObject().put("name","xs").put("value",token).put("domain",".facebook.com").put("path","/").put("secure",true).put("httpOnly",true).put("hostOnly",false).put("session",true).put("sameSite","lax")).toString()
+  fun digest(raw:String)=MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).joinToString(""){"%02x".format(it)}
+  try {
+   WatcherAutomation.uiVisible=false
+   val raw=snapshot("123456789",marker)
+   WatcherSessionVault.save(context,WatcherSessionVault.Snapshot(raw,digest(raw)))
+   val encrypted=file.readBytes()
+   assertFalse("Session values must not be stored in plaintext",String(encrypted,Charsets.ISO_8859_1).contains(marker))
+   assertTrue("Vault must decrypt a fresh read",WatcherSessionVault.load(context)?.raw==raw)
+   val before=WatcherSessionSync.mainLiveCommands
+   val handed=WatcherSessionSync.hostRead(context)
+   assertTrue("Private handoff must return the saved synthetic snapshot",handed.getString("snapshot")==raw)
+   val wrong=snapshot("987654321",marker)
+   val rejected=WatcherSessionSync.hostWrite(context,android.os.Bundle().apply{putString("snapshot",wrong);putString("revision",handed.getString("revision"))})
+   assertFalse("A different account cannot overwrite the saved session",rejected.getBoolean("ok"))
+   val changed=snapshot("123456789",marker+"-renewed")
+   val updated=WatcherSessionSync.hostWrite(context,android.os.Bundle().apply{putString("snapshot",changed);putString("revision",handed.getString("revision"))})
+   assertTrue(updated.getBoolean("ok"))
+   assertTrue("Rolling updates preserve the UI revision for safe foreground reconciliation",WatcherSessionVault.load(context)?.let{it.raw==changed&&it.mainRevision==digest(raw)}==true)
+   assertEquals("Neither read nor rolling update may touch the UI engine",before,WatcherSessionSync.mainLiveCommands)
+   val tampered=file.readBytes();tampered[tampered.size/2]=(tampered[tampered.size/2].toInt() xor 1).toByte();file.writeBytes(tampered)
+   val failure=runCatching{WatcherSessionVault.load(context)}.exceptionOrNull()
+   assertEquals("SESSION_CACHE_READ_FAILED",failure?.message)
+  }finally{if(backup==null)file.delete()else file.writeBytes(backup);WatcherAutomation.uiVisible=visible}
+ }
  @Test fun ownFramesAndPhotosContinueInSeparateProcessAfterMainActivityIsHiddenAndReopened()=runBlocking {
   val backup=prefs.all.toMap();val visible=WatcherAutomation.uiVisible;var oldSession:String?=null;var work:UUID?=null
   val catalog=context.getSharedPreferences("gecko_poc",Context.MODE_PRIVATE);val oldCatalog=catalog.getString("watcher_active_groups",null)
@@ -44,21 +74,27 @@ class RemoteBackgroundInstrumentedTest {
     val snapshots=JSONArray().put(JSONObject().put("name","c_user").put("value",synthetic).put("domain",".facebook.com").put("path","/").put("secure",true).put("httpOnly",true).put("hostOnly",false).put("session",true).put("sameSite","lax"))
      .put(JSONObject().put("name","xs").put("value","synthetic-"+nonce).put("domain",".facebook.com").put("path","/").put("secure",true).put("httpOnly",true).put("hostOnly",false).put("session",true).put("sameSite","lax"))
     WatcherSessionSync.write(context,snapshots.toString())
+    WatcherSessionSync.prepareForeground(context)
     val hash=MessageDigest.getInstance("SHA-256").digest(synthetic.toByteArray()).joinToString(""){"%02x".format(it)}
     work=enqueue(nonce,"render",Data.Builder().putString("fixture_url","http://127.0.0.1:${server.port}$path").putString("fixture_identity_hash",hash).build())
     stage(1)
     scenario.moveToState(Lifecycle.State.CREATED);withContext(Dispatchers.Main){};delay(1500)
+    val sleepingCommands=WatcherSessionSync.mainLiveCommands
     prefs.edit().putBoolean("enabled",true).putInt("fixture_go",1).commit();stage(2)
     WatcherAutomation.configure(context,false)
+    assertEquals("Background preparation and refresh must never wake the UI Gecko engine",sleepingCommands,WatcherSessionSync.mainLiveCommands)
     assertTrue("Actual remote worker photos must be visible to the UI",WatcherScanStatus.read(context).photos>0)
     val cycle=checkNotNull(prefs.getString("capture_cycle",null))
     WatcherOutbox(context).use{assertTrue("Main must decrypt the remote worker evidence",it.cycleReports(cycle).isNotEmpty())}
+    scenario.moveToState(Lifecycle.State.RESUMED);delay(1000)
+    WatcherSessionSync.prepareForeground(context)
     val refreshed=JSONArray(WatcherSessionSync.read(context))
     assertTrue("Updated session must return privately to the UI profile",(0 until refreshed.length()).map{refreshed.getJSONObject(it)}.any{it.optString("name")=="xs"&&it.optString("value")=="synthetic-renewed-"+nonce})
-    scenario.moveToState(Lifecycle.State.RESUMED);delay(1000)
     snapshots.getJSONObject(0).put("value",synthetic+"1")
     WatcherSessionSync.write(context,snapshots.toString())
+    WatcherSessionSync.prepareForeground(context)
     scenario.moveToState(Lifecycle.State.CREATED);withContext(Dispatchers.Main){};delay(1500)
+    val secondSleepingCommands=WatcherSessionSync.mainLiveCommands
     prefs.edit().putBoolean("enabled",true).putInt("fixture_go",2).commit()
     val info=result(checkNotNull(work));assertEquals(WorkInfo.State.SUCCEEDED,info.state)
     val out=info.outputData
@@ -66,6 +102,7 @@ class RemoteBackgroundInstrumentedTest {
     assertTrue(out.getInt("firstPhotos",0)>0);assertTrue(out.getInt("secondPhotos",0)>0)
     assertTrue(out.getInt("firstFrames",0)>0);assertTrue(out.getInt("secondFrames",0)>0);assertEquals(0,out.getInt("visible",-1))
     assertFalse("No screen-on grant is used",scenario.state.isAtLeast(Lifecycle.State.STARTED))
+    assertEquals("Second hidden scan must also use only the encrypted handoff",secondSleepingCommands,WatcherSessionSync.mainLiveCommands)
     val finalSession=JSONArray(WatcherSessionSync.read(context))
     assertTrue("A newer UI login must win over the older background session",(0 until finalSession.length()).map{finalSession.getJSONObject(it)}.any{it.optString("name")=="c_user"&&it.optString("value")==synthetic+"1"})
    }

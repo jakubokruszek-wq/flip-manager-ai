@@ -237,6 +237,18 @@ class PocActivity : ComponentActivity() {
 
     private lateinit var automationSummary:TextView
     private var automationLiveJob:Job?=null
+    private var sessionPreparationJob:Job?=null
+    private fun prepareBackgroundSession(){
+        sessionPreparationJob?.cancel()
+        sessionPreparationJob=lifecycleScope.launch{
+            while(true){
+                try{WatcherSessionSync.prepareForeground(this@PocActivity)}
+                catch(e:kotlinx.coroutines.CancellationException){throw e}
+                catch(_:Exception){/* Fixed safe failure codes are shown if a scan cannot prepare. */}
+                delay(5_000)
+            }
+        }
+    }
     private fun monitorAutomation(){
         automationLiveJob?.cancel()
         automationLiveJob=lifecycleScope.launch{
@@ -261,9 +273,10 @@ class PocActivity : ComponentActivity() {
             }
         }
     }
-    override fun onResume(){super.onResume();monitorAutomation();WatcherAutomation.uiVisible=true;if(!reviewWorking())runCatching{session?.setActive(true)};window.decorView.post{showSavedResult();showPendingPhotosReport();showPendingReviewReport();showPendingOcrReport();showPendingWatcherResult()}}
+    override fun onResume(){super.onResume();monitorAutomation();WatcherAutomation.uiVisible=true;prepareBackgroundSession();if(!reviewWorking())runCatching{session?.setActive(true)};window.decorView.post{showSavedResult();showPendingPhotosReport();showPendingReviewReport();showPendingOcrReport();showPendingWatcherResult()}}
 
     override fun onPause() {
+        sessionPreparationJob?.cancel();sessionPreparationJob=null
         automationLiveJob?.cancel();automationLiveJob=null
         automationStatusDialog?.dismiss();automationScheduleDialog?.dismiss();automationTimeDialog?.dismiss()
         ocrConsentDialog?.dismiss();ocrConsentDialog=null;cancelOcr("PAUSED")
@@ -404,6 +417,7 @@ class PocActivity : ComponentActivity() {
             if(!paired){watcherConnection();return@launch}
             if(!WatcherAutomation.enabled(this@PocActivity)){automationSettings();return@launch}
             runCatching{
+                WatcherSessionSync.prepareForeground(this@PocActivity)
                 closeSession()
                 val state=WatcherScanStatus.read(this@PocActivity)
                 if(state.active||state.phase in setOf("QUEUED","WAITING_UI","RETRY"))WatcherAutomation.resume(this@PocActivity)else WatcherAutomation.requestScan(this@PocActivity)
@@ -1080,7 +1094,11 @@ class PocActivity : ComponentActivity() {
             actions.addView(android.widget.Button(this@PocActivity).apply{text="Liczba i godziny skanów";tag="automation.edit";setOnClickListener{dialog.dismiss();editAutomationSchedule()}})
             actions.addView(android.widget.Button(this@PocActivity).apply{
                 text="Skan teraz w tle";tag="automation.scan.now";isEnabled=enabled
-                setOnClickListener{closeSession();WatcherAutomation.requestScan(this@PocActivity);dialog.dismiss();output.text="Skan zlecony w tle. Postęp znajdziesz w powiadomieniu.";moveTaskToBack(true)}
+                setOnClickListener{lifecycleScope.launch{
+                    runCatching{WatcherSessionSync.prepareForeground(this@PocActivity)}
+                        .onSuccess{closeSession();WatcherAutomation.requestScan(this@PocActivity);dialog.dismiss();output.text="Skan zlecony w tle. Postęp znajdziesz w powiadomieniu.";moveTaskToBack(true)}
+                        .onFailure{output.text="Nie udało się przygotować sesji skanu. Poczekaj chwilę i ponów próbę; logowanie pozostaje zachowane."}
+                }}
             })
             advanced.addView(android.widget.Button(this@PocActivity).apply{
                 text="Ustawienia Androida";setOnClickListener{startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:$packageName")))}

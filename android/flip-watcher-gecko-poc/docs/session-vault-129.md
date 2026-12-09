@@ -1,0 +1,11 @@
+# 0.5.129 — background session preparation
+
+The phone reported SESSION_SYNC_FAILED repeatedly before reading any source. In 128, private sessionRead/sessionWrite IPC called the main process Gecko extension while that engine could be suspended after the UI was hidden. The report did not identify which bridge stage failed; it did establish repeated session-preparation failure, not absence of scheduler execution.
+
+129 prepares the session while PocActivity is resumed, before a manual scan, and periodically while its UI is active. The main process stores a bounded snapshot using Android Keystore AES-GCM with AAD and AtomicFile in noBackupFilesDir. Its own unexported, same-UID provider reads/updates this vault without calling the main Gecko runtime. Session contents never enter logs, reports, SharedPreferences, WorkManager Data, the outbox or HTTP. The scanner still uses its separate private Gecko profile and public extension cookies APIs. No lifecycle compensation or visible screen is required during scanning.
+
+Rolling scanner updates require matching snapshot revision and the same account, cannot remove a previously present xs cookie, and are rejected while the UI is open. The vault retains the original UI revision. When the UI returns, it imports rolling updates only if its own live cookie snapshot still matches that revision and account; newer UI login/logout/account changes win. The stored vault is authenticated, excludes backups, is bounded on read and is not silently discarded on corruption.
+
+After updating, open Watcher briefly once to prepare the existing login. Manual start prepares it before hiding the UI; subsequent scheduled scans read the private encrypted handoff. No reinstallation, data clearing or login reset is required. Stage-specific fixed error codes distinguish UI/scanner port, reply, extension and cache failures without exposing auth values.
+
+Native regressions exercise actual remote-process scans/photos while the UI is hidden/reopened, assert no main-engine cookie commands during both hidden scan stages, verify safe foreground reconciliation/new-account precedence, and verify encrypted-at-rest snapshots, fresh reads, private read/write without a UI engine, account CAS and tamper rejection. Synthetic sessions and loopback documents only. Phone behavior still needs a new scan after installation.

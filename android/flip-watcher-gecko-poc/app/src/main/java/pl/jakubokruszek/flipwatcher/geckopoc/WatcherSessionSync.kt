@@ -11,7 +11,7 @@ import org.json.JSONObject
 import java.security.MessageDigest
 import java.util.UUID
 
-/** Session snapshots stay in same-UID Binder/memory and the two private Gecko profiles.
+/** Session snapshots stay in same-UID Binder/memory, an encrypted no-backup vault and private Gecko profiles.
  * They are never put in WorkManager Data, SharedPreferences, outbox, diagnostics or HTTP. */
 internal class WatcherSessionSync(private val context:Context) {
     private var base:String?=null
@@ -34,6 +34,8 @@ internal class WatcherSessionSync(private val context:Context) {
     }
     companion object {
         private val hostLock=Mutex()
+        internal var mainLiveCommands=0
+            private set
         private fun checked(raw:String):String = try{require(raw.length<=65536);require(JSONArray(raw).length()<=128);raw}catch(_:Exception){error("SESSION_SYNC_FAILED")}
         private fun value(raw:String,name:String):String? {
             val a=JSONArray(raw)
@@ -42,22 +44,41 @@ internal class WatcherSessionSync(private val context:Context) {
         private fun identity(raw:String)=value(raw,"c_user")?.takeIf{it.matches(Regex("[0-9]{1,30}"))}
         private fun revision(raw:String)=MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).joinToString(""){"%02x".format(it)}
         private suspend fun command(context:Context,type:String,raw:String?=null):JSONObject=withContext(Dispatchers.Main){
+            val stage=if(WatcherProcess.scanner)"SESSION_SCANNER" else "SESSION_MAIN"
             try {
+                if(!WatcherProcess.scanner)mainLiveCommands++
                 GeckoHost.collectorExtension(context)
-                check(GeckoHost.background.awaitPort(8000))
+                check(GeckoHost.background.awaitPort(8000)){"${stage}_PORT_UNAVAILABLE"}
                 val nonce=UUID.randomUUID().toString()
                 val message=JSONObject().put("type",type).put("nonce",nonce)
                 if(raw!=null)message.put("snapshot",checked(raw))
-                val reply=checkNotNull(GeckoHost.background.request(message,8000))
-                check(reply.optString("type")=="sessionResult"&&reply.optString("nonce")==nonce&&reply.optBoolean("ok"))
+                val reply=checkNotNull(GeckoHost.background.request(message,8000)){"${stage}_REPLY_TIMEOUT"}
+                check(reply.optString("type")=="sessionResult"&&reply.optString("nonce")==nonce&&reply.optBoolean("ok")){"${stage}_APPLY_FAILED"}
                 reply
-            }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){error("SESSION_SYNC_FAILED")}
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(e:Exception){
+                val safe=e.message?.takeIf{it in setOf("${stage}_PORT_UNAVAILABLE","${stage}_REPLY_TIMEOUT","${stage}_APPLY_FAILED")}
+                error(safe?:"${stage}_EXTENSION_FAILED")
+            }
         }
         internal suspend fun read(context:Context)=checked(command(context,"sessionRead").getString("snapshot"))
         internal suspend fun write(context:Context,raw:String){command(context,"sessionWrite",raw)}
+        /** Runs only while the UI engine is awake. Never restores over a newer UI login/logout. */
+        suspend fun prepareForeground(context:Context)=hostLock.withLock {
+            check(!WatcherProcess.scanner&&WatcherAutomation.uiVisible){"SESSION_FOREGROUND_REQUIRED"}
+            val before=read(context)
+            val saved=withContext(Dispatchers.IO){WatcherSessionVault.load(context)}
+            val refreshed=if(saved!=null&&saved.mainRevision==revision(before)&&identity(before)!=null&&identity(saved.raw)==identity(before)&&revision(saved.raw)!=revision(before)) {
+                command(context,"sessionMerge",checked(saved.raw));read(context)
+            }else before
+            val currentRevision=revision(refreshed)
+            if(saved==null||saved.raw!=refreshed||saved.mainRevision!=currentRevision)
+                withContext(Dispatchers.IO){WatcherSessionVault.save(context,WatcherSessionVault.Snapshot(refreshed,currentRevision))}
+        }
         suspend fun hostRead(context:Context):Bundle=hostLock.withLock {
             check(!WatcherProcess.scanner){"SESSION_PROCESS_INVALID"}
-            val raw=read(context)
+            // No call to the UI Gecko runtime: Android may have suspended it overnight.
+            val saved=withContext(Dispatchers.IO){WatcherSessionVault.load(context)}?:error("SESSION_PREPARE_REQUIRED")
+            val raw=checked(saved.raw)
             Bundle().apply{putBoolean("ok",true);putString("snapshot",raw);putString("revision",revision(raw))}
         }
         suspend fun hostWrite(context:Context,args:Bundle):Bundle=hostLock.withLock {
@@ -65,13 +86,13 @@ internal class WatcherSessionSync(private val context:Context) {
             val result=Bundle().apply{putBoolean("ok",false)}
             // A login/logout or other UI-session change wins over an older scanner snapshot.
             if(WatcherAutomation.uiVisible)return@withLock result
-            val before=read(context)
+            val saved=withContext(Dispatchers.IO){WatcherSessionVault.load(context)}?:return@withLock result
+            val before=checked(saved.raw)
             if(revision(before)!=args.getString("revision")||WatcherAutomation.uiVisible)return@withLock result
             val incoming=checked(checkNotNull(args.getString("snapshot")))
             if(identity(before)==null||identity(incoming)!=identity(before)||(!value(before,"xs").isNullOrBlank()&&value(incoming,"xs").isNullOrBlank()))return@withLock result
-            command(context,"sessionMerge",incoming)
-            val after=read(context)
-            result.apply{putBoolean("ok",true);putString("revision",revision(after))}
+            withContext(Dispatchers.IO){WatcherSessionVault.save(context,WatcherSessionVault.Snapshot(incoming,saved.mainRevision))}
+            result.apply{putBoolean("ok",true);putString("revision",revision(incoming))}
         }
     }
 }
