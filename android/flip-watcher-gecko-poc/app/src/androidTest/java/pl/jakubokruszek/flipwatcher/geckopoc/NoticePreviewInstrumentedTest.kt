@@ -44,7 +44,7 @@ class NoticePreviewInstrumentedTest {
     }}
     @Test fun latePixelResultAfterTimeoutIsRecycledWithoutBeingSaved()=runBlocking {isolated {
         NoticePreview.request(context)
-        val result=GeckoResult<Bitmap>();val bitmap=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888)
+        val result=GeckoResult<Bitmap>(Handler(Looper.getMainLooper()));val bitmap=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888)
         Handler(Looper.getMainLooper()).postDelayed({result.complete(bitmap)},300)
         assertFalse(NoticePreview.capture(context,{true},{result},timeoutMs=25))
         withTimeout(2000){while(!bitmap.isRecycled)delay(20)};assertNull(NoticePreview.load(context))
@@ -65,6 +65,22 @@ class NoticePreviewInstrumentedTest {
             try{assertEquals(1080,image.width);assertEquals(1920,image.height);assertTrue(Color.red(image.getPixel(image.width/2,image.height/2))>240)}finally{image.recycle()}
             assertEquals(0,NoticePreview.state(context,System.currentTimeMillis()+11*60_000L));assertNull(NoticePreview.load(context))
         }finally{server.close()}
+    }}
+    @Test fun savedImageOpensInTheMonitorWithoutAcquiringABrowser()=runBlocking {isolated {
+        NoticePreview.request(context)
+        val bitmap=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888).apply{eraseColor(Color.BLUE)}
+        assertTrue(NoticePreview.capture(context,{true},{GeckoResult.fromValue(bitmap)}))
+        val commands=WatcherSessionSync.mainLiveCommands
+        val automation=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
+        ActivityScenario.launch(ScanStatusActivity::class.java).use{scenario->
+            scenario.onActivity{activity->
+                activity.window.decorView.findViewWithTag<android.widget.Button>("scan.journal.toggle").performClick()
+                activity.window.decorView.findViewWithTag<android.widget.Button>("scan.notice.preview").performClick()
+            }
+            withTimeout(5000){while(automation.rootInActiveWindow?.findAccessibilityNodeInfosByText("Okno blokujące skaner").orEmpty().isEmpty())delay(50)}
+            assertEquals(commands,WatcherSessionSync.mainLiveCommands)
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        }
     }}
     @Test fun monitorRequestDoesNotStartAScanOrAcquireABrowser()=runBlocking {isolated {
         val prefs=WatcherAutomation.preferences(context);val requested=prefs.getString("requested_scan",null)
