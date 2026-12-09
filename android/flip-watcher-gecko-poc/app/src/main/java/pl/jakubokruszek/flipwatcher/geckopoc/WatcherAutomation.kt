@@ -209,9 +209,16 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
                         val windowReopened=if(slot==windowKey)reopened else queue.reopenNetworkFailures(windowKey)
                         if(windowReopened>0&&prefs.getString("completed_slot",null)==windowKey)
                             check(prefs.edit().remove("completed_slot").putBoolean("completed_capture_ok",false).commit())
-                        // Diagnostics retry independently and never prevent business queue delivery.
-                        for(attempt in 0 until 3){val diagnostic=queue.nextReport(credentials.deviceId,if(RenderDiagnostics.enabled(context))slot else null)?:break
-                            try{sendReport(credentials,diagnostic);queue.reportSent(diagnostic.id)}catch(_:Exception){break}}
+                        // Prefer the active cycle even without optional render diagnostics.
+                        // A failed source must not leave its evidence behind an old backlog.
+                        fun deliverReport():Boolean {
+                            if(userStopped())return false
+                            val diagnostic=queue.nextReport(credentials.deviceId,slot)?:return false
+                            return try{sendReport(credentials,diagnostic);queue.reportSent(diagnostic.id);true}
+                            catch(e:CancellationException){throw e}
+                            catch(_:Exception){false} // Keep queued; never replace the source failure.
+                        }
+                        for(attempt in 0 until 3)if(!deliverReport())break
                         val alreadyCompleted=requested==null&&prefs.getString("completed_slot",null)==slot
                         if(!scheduleDue&&!queue.hasDue(credentials.deviceId,System.currentTimeMillis())){WatcherScanStatus.checked(context,"WINDOW_NOT_DUE");return@withTimeout}
                         if(alreadyCompleted&&!queue.hasDue(credentials.deviceId,System.currentTimeMillis())){WatcherScanStatus.checked(context,if(prefs.getBoolean("completed_capture_ok",false))"SLOT_COMPLETED"else"SLOT_PARTIAL");return@withTimeout}
@@ -291,8 +298,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
                             // One bounded retry for degraded capture; do not spin forever on the same source.
                             if(SourceRetryPolicy.closeCapture(issue,prior)){queue.completeScan(slot,group.key);if(requested!=null)queue.completeScan(windowKey,group.key)}
                             else{lastIssue=issue;queue.log(issue)}
-                            val diagnostic=queue.nextReport(credentials.deviceId,if(RenderDiagnostics.enabled(context))slot else null)
-                            if(diagnostic!=null)runCatching{sendReport(credentials,diagnostic);queue.reportSent(diagnostic.id)}
+                            deliverReport()
                             queue.log("SCAN_SAVED",result.rows.size)
                             updateCounts{it.copy(posts=it.posts+result.rows.size,photos=it.photos+result.photos.size)}
                             flush()
@@ -311,6 +317,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
                                 val hadAttempt=queue.attemptedSources(slot).contains(group.key)
                                 val evidence=WatcherCaptureReport.create(context,slot,run,group,null,lastIssue,android.os.SystemClock.elapsedRealtime()-groupClock,queue.transferCounts(),(e as? ProfileReadFailure)?.stats?:(e as? GroupReadFailure)?.stats?:(e as? RenderObservationFailure)?.stats?:emptyMap())
                                 runCatching{queue.report(credentials.deviceId,slot,group.key,evidence)}
+                                deliverReport()
                                 if(SourceRetryPolicy.closeFailure(lastIssue,hadAttempt)){queue.completeScan(slot,group.key);if(requested!=null)queue.completeScan(windowKey,group.key)}
                                 updateCounts{it.copy(phase="PREPARING",reason=lastIssue)}
                                 if(SourceRetryPolicy.pauseForNetwork(lastIssue)){networkPaused=true;break}
