@@ -17,6 +17,7 @@ class FailureReportInstrumentedTest {
     @Test fun failedSourceReportsBeforeNextCaptureWithoutRenderDiagnostics()=checkDelivery(0)
     @Test fun reportTransportFailureStaysQueuedAndDoesNotBlockNextSource()=checkDelivery(1)
     @Test fun reportDeliveryCancellationStillStopsTheWorker()=checkDelivery(2)
+    @Test fun unreadableOldReportDoesNotBlockCurrentSourceEvidence()=checkDelivery(3)
 
     private fun checkDelivery(mode:Int)=runBlocking {
         val prefs=WatcherAutomation.preferences(context);val backup=prefs.all.toMap()
@@ -54,7 +55,7 @@ class FailureReportInstrumentedTest {
                         captures++;events.add("capture")
                         if(captures==2){
                             assertEquals("Failure evidence must be attempted before the next source",1,attempted)
-                            assertEquals(if(mode==0)1 else 0,delivered)
+                            assertEquals(if(mode==0||mode==3)1 else 0,delivered)
                         }
                         throw GroupReadFailure.fromOutcome("SCAN_NOTICE_BLOCKED",DesktopReply("STOP","NOTICE_BLOCKED",emptyList(),mapOf("noticeReason" to 1)),5,0)
                     }
@@ -67,18 +68,21 @@ class FailureReportInstrumentedTest {
             // Startup drains only three old records. Current failures must outrank the two remaining.
             WatcherOutbox(context).use{q->repeat(5){
                 q.report(device,"old-cycle",selected.first().key,WatcherCaptureReport.create(context,"old-cycle","fixture",selected.first(),null,"OLD_READ"))
+                if(mode==3)q.writableDatabase.execSQL("UPDATE capture_reports SET body=X'00' WHERE slot='old-cycle'")
             }}
             val worker=androidx.work.testing.TestListenableWorkerBuilder<WatcherAutomationWorker>(context).setWorkerFactory(factory).build()
             val outcome=runCatching{worker.doWork()}
-            assertEquals(listOf("old","old","old","capture","report"),events.take(5))
+            if(mode==3)assertEquals(listOf("capture","report"),events.take(2))
+            else assertEquals(listOf("old","old","old","capture","report"),events.take(5))
             if(mode==2){assertTrue(outcome.exceptionOrNull() is CancellationException);assertEquals(1,captures)}
             else {
                 assertEquals(ListenableWorker.Result.success(),outcome.getOrThrow());assertEquals(2,captures)
                 assertEquals("SCAN_NOTICE_BLOCKED",WatcherScanStatus.read(context).reason)
             }
             WatcherOutbox(context).use{q->
-                val pending=JSONObject(checkNotNull(q.nextReport(device,slot)).body)
-                assertEquals(mode!=0,pending.getString("cycle")==slot)
+                q.readableDatabase.rawQuery("SELECT COUNT(*) FROM capture_reports WHERE slot=? AND sent=0",arrayOf(slot)).use{c->
+                    assertTrue(c.moveToFirst());assertEquals(when(mode){1->2;2->1;else->0},c.getInt(0))
+                }
                 assertEquals(if(mode==2)1 else 2,q.cycleReports(slot).size)
             }
         }finally {

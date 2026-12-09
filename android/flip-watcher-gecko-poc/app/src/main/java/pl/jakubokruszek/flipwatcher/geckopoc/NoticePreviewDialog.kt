@@ -31,7 +31,7 @@ internal object NoticePreviewDialog {
                 val pending=withContext(Dispatchers.IO){
                     if(NoticePreview.state(activity)==1)true else {NoticePreview.request(activity);false}
                 }
-                Toast.makeText(activity,if(pending)"Oczekiwanie na obraz przy następnym nierozpoznanym oknie."else"Zlecono jeden obraz. Wznów skan, jeśli jest zatrzymany. Obraz pozostanie tylko na telefonie.",Toast.LENGTH_LONG).show()
+                Toast.makeText(activity,if(pending)"Oczekiwanie na obraz przy następnym nierozpoznanym oknie."else"Zlecono jeden obraz. Uruchom lub wznów skan, jeśli nie trwa. Obraz pozostanie tylko na telefonie.",Toast.LENGTH_LONG).show()
                 return@launch
             }
             show(activity,owned);image=null

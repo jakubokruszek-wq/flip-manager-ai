@@ -31,6 +31,11 @@ class NoticePreviewInstrumentedTest {
         assertFalse(NoticePreview.capture(context,{true},{error("Must not capture without user request")}))
         assertEquals(0,NoticePreview.state(context));assertNull(NoticePreview.load(context))
     }}
+    @Test fun failedOwnershipCheckDoesNotMaskTheOriginalReadFailure()=runBlocking {isolated {
+        NoticePreview.request(context)
+        assertFalse(NoticePreview.capture(context,{error("synthetic ownership failure")},{error("Must not capture an unverified page")}))
+        assertNull(NoticePreview.load(context));assertEquals(1,NoticePreview.state(context))
+    }}
     @Test fun changedPageCannotSupplyThePreviewAndItsBitmapIsRecycled()=runBlocking {isolated {
         NoticePreview.request(context);var reads=0
         val bitmap=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888)

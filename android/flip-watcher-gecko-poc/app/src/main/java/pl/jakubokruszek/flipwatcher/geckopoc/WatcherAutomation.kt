@@ -211,13 +211,13 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
                             check(prefs.edit().remove("completed_slot").putBoolean("completed_capture_ok",false).commit())
                         // Prefer the active cycle even without optional render diagnostics.
                         // A failed source must not leave its evidence behind an old backlog.
-                        fun deliverReport():Boolean {
-                            if(userStopped())return false
-                            val diagnostic=queue.nextReport(credentials.deviceId,slot)?:return false
-                            return try{sendReport(credentials,diagnostic);queue.reportSent(diagnostic.id);true}
-                            catch(e:CancellationException){throw e}
-                            catch(_:Exception){false} // Keep queued; never replace the source failure.
-                        }
+                        fun deliverReport():Boolean = try {
+                            if(userStopped())false else {
+                                val diagnostic=queue.nextReport(credentials.deviceId,slot)
+                                if(diagnostic==null)false else {sendReport(credentials,diagnostic);queue.reportSent(diagnostic.id);true}
+                            }
+                        }catch(e:CancellationException){throw e}
+                        catch(_:Exception){false} // Keep queued; never replace the source failure.
                         for(attempt in 0 until 3)if(!deliverReport())break
                         val alreadyCompleted=requested==null&&prefs.getString("completed_slot",null)==slot
                         if(!scheduleDue&&!queue.hasDue(credentials.deviceId,System.currentTimeMillis())){WatcherScanStatus.checked(context,"WINDOW_NOT_DUE");return@withTimeout}

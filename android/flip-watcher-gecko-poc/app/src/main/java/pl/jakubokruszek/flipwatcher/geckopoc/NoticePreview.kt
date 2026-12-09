@@ -43,11 +43,11 @@ internal object NoticePreview {
         return BitmapFactory.decodeFile(f.absolutePath)
     }
     suspend fun capture(context:Context,stillOwnPage:()->Boolean,frame:()->GeckoResult<Bitmap>,timeoutMs:Long=2500):Boolean=withContext(Dispatchers.Main){
-        val prefs=WatcherAutomation.preferences(context)
-        val until=prefs.getLong(KEY,0);val stamp=System.currentTimeMillis()
-        if(until<=stamp||until>stamp+REQUEST_MS||!stillOwnPage())return@withContext false
         var bitmap:Bitmap?=null
         try {
+            val prefs=WatcherAutomation.preferences(context)
+            val until=prefs.getLong(KEY,0);val stamp=System.currentTimeMillis()
+            if(until<=stamp||until>stamp+REQUEST_MS||!stillOwnPage())return@withContext false
             bitmap=withTimeoutOrNull(timeoutMs){ownedBitmap(frame())}?:return@withContext false
             val owned=checkNotNull(bitmap)
             if(!stillOwnPage()||System.currentTimeMillis()>=until||owned.width.toLong()*owned.height>4_000_000)return@withContext false
