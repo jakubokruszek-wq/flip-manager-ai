@@ -108,7 +108,15 @@ class BackgroundWatcherScan(private val context:Context) {
                 channel.viewportBridge=DesktopViewportBridge(checkNotNull(surface),nonce,images,{live()&&trial.active&&trial.phase==DesktopTrial.Phase.READING},background=true)
                 val result=DesktopSessionPreview.run(browser,channel,trial,nonce,actualTarget,{current},{load.ready&&live()},fastScroll=true,fixture=fixture,groupId=group.id,alive=::live,includePostText=true)
                 check(live()){"CANCELLED"}
-                if(result.reason!="DONE")throw GroupReadFailure.fromOutcome(load.reason?:"SCAN_"+result.reason,result.reply,checkNotNull(surface).renderedFrames,surfaceResets)
+                if(result.reason!="DONE"){
+                    val code=load.reason?:"SCAN_"+result.reason
+                    val stats=result.reply?.stats.orEmpty()
+                    val preview=code=="SCAN_NOTICE_BLOCKED"&&stats["verified"]==1&&stats["noticeReason"]==1&&
+                        NoticePreview.capture(context,{live()&&load.reason==null&&current==actualTarget},{checkNotNull(surface).capturePixels()})
+                    val failure=GroupReadFailure.fromOutcome(code,result.reply,checkNotNull(surface).renderedFrames,surfaceResets)
+                    if(preview)throw GroupReadFailure(code,failure.stats+mapOf("noticePreviewCaptured" to 1))
+                    throw failure
+                }
                 val sourceRows=checkNotNull(result.reply).rows
                 val rows=BackgroundPosterOcr.run(sourceRows,::live,{images.ocrRows(it).size},
                     read={id,slot->images.ocrRows(id).getOrNull(slot)?.copy(Bitmap.Config.ARGB_8888,false)?.let{LocalOcr.readOwned(it)}},

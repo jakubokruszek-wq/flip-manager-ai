@@ -24,6 +24,7 @@ class ScanStatusActivity:ComponentActivity(){
     private lateinit var guidance:TextView
     private lateinit var nextScan:TextView
     private lateinit var progress:ProgressBar
+    private lateinit var noticePreview:Button
     private lateinit var technicalReport:TextView
     private lateinit var journal:TextView
     private lateinit var sources:TextView
@@ -32,7 +33,7 @@ class ScanStatusActivity:ComponentActivity(){
     private var sourcesExpanded=false
     private var journalExpanded=false
     private var refresh:Job?=null
-    private data class Snapshot(val state:ScanState,val report:String,val sources:String?,val journal:String?)
+    private data class Snapshot(val state:ScanState,val report:String,val sources:String?,val journal:String?,val previewState:Int)
     private fun column()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
     private fun LinearLayout.addSpaced(view:View,top:Int=12){addView(view,LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT).apply{topMargin=WatcherUi.dp(this@ScanStatusActivity,top)})}
     private fun action(label:String,viewTag:String?=null,primary:Boolean=false,danger:Boolean=false,clicked:()->Unit)=Button(this).apply{
@@ -95,6 +96,9 @@ class ScanStatusActivity:ComponentActivity(){
         journal=WatcherUi.label(this,"",13f,muted=true).apply{tag="scan.live.journal";setTextIsSelectable(true);visibility=if(journalExpanded)View.VISIBLE else View.GONE}
         advancedContent=column().apply{tag="scan.advanced.content";visibility=if(journalExpanded)View.VISIBLE else View.GONE;setPadding(WatcherUi.dp(this@ScanStatusActivity,16),WatcherUi.dp(this@ScanStatusActivity,16),WatcherUi.dp(this@ScanStatusActivity,16),WatcherUi.dp(this@ScanStatusActivity,16));background=WatcherUi.panel(this@ScanStatusActivity)}
         advancedContent.addView(WatcherUi.label(this,"Szczegóły działania",16f,bold=true))
+        noticePreview=action("Zleć obraz blokującego okna","scan.notice.preview"){NoticePreviewDialog.open(this@ScanStatusActivity)}
+        advancedContent.addSpaced(noticePreview)
+        advancedContent.addSpaced(WatcherUi.label(this,"Jednorazowy obraz na Twoje żądanie, tylko na telefonie. Nie jest wysyłany do Managera. Służy do sprawdzenia okna, które zatrzymuje skan.",13f,muted=true),4)
         advancedContent.addSpaced(technicalReport,8)
         advancedContent.addSpaced(WatcherUi.label(this,"Dziennik techniczny",16f,bold=true),20)
         advancedContent.addSpaced(journal,8)
@@ -114,9 +118,10 @@ class ScanStatusActivity:ComponentActivity(){
     override fun onResume(){super.onResume();refresh=lifecycleScope.launch{
         while(true){
             val showSources=sourcesExpanded;val showJournal=journalExpanded
-            val value=withContext(Dispatchers.IO){runCatching{Snapshot(WatcherScanStatus.read(this@ScanStatusActivity),WatcherScanStatus.report(this@ScanStatusActivity),if(showSources)WatcherScanStatus.sourceReport(this@ScanStatusActivity)else null,if(showJournal)WatcherOutbox(this@ScanStatusActivity).use{it.status()}+"\n\n"+AppExitDiagnostics.text(this@ScanStatusActivity)+"\n\n"+ScanMemoryDiagnostics.text(this@ScanStatusActivity)+"\n"+ManualScanHandoff.failureCounts(this@ScanStatusActivity).entries.joinToString(" • "){"${it.key}: ${it.value}"}else null)}}
+            val value=withContext(Dispatchers.IO){runCatching{Snapshot(WatcherScanStatus.read(this@ScanStatusActivity),WatcherScanStatus.report(this@ScanStatusActivity),if(showSources)WatcherScanStatus.sourceReport(this@ScanStatusActivity)else null,if(showJournal)WatcherOutbox(this@ScanStatusActivity).use{it.status()}+"\n\n"+AppExitDiagnostics.text(this@ScanStatusActivity)+"\n\n"+ScanMemoryDiagnostics.text(this@ScanStatusActivity)+"\n"+ManualScanHandoff.failureCounts(this@ScanStatusActivity).entries.joinToString(" • "){"${it.key}: ${it.value}"}else null,NoticePreview.state(this@ScanStatusActivity))}}
             value.onSuccess{snapshot->
                 val state=snapshot.state
+                noticePreview.text=when(snapshot.previewState){2->"Pokaż blokujące okno";1->"Oczekiwanie na obraz blokady…";else->"Zleć obraz blokującego okna"}
                 phase.text=snapshot.report.lineSequence().firstOrNull().orEmpty()
                 val compact=buildString{
                     if(state.total>0)appendLine("Źródła z próbą odczytu: ${maxOf(state.attempted,state.done)}/${state.total}")
