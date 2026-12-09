@@ -598,7 +598,9 @@ function readDOM(w,model,core,group){
  }
 }
 async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=null){
- const empty=reason=>({status:'STOP',reason,rows:[],stats:zero()});
+ let noticeAudit={};
+ const auditNotice=info=>{noticeAudit={noticeReason:info.reason||1,noticeModals:info.modals||0,noticeVisible:info.visible||0,noticeNameSource:info.source||0};};
+ const empty=reason=>({status:'STOP',reason,rows:[],stats:{...zero(),...noticeAudit}});
  if(m.consent!==true||!safe(m))return empty('CONTEXT');
  const baseline=m.baselineScroll===true;
  const automatic=m.includePostText===true,scrollMs=automatic?45000:30000;
@@ -619,14 +621,14 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
   const info=await send({type:'desktopContext',nonce:m.nonce});if(!info?.active||info.nonce!==m.nonce||!safe(m))return empty('CONTEXT');
   dispose=w.FlipVisiblePosts.watch(w,m,abort);
   const ack=await send({type:'confirmDesktop',nonce:m.nonce,safe:true});if(!ack?.confirmed||invalid||!safe(m))return empty('CONTEXT');
-  const active=async()=>{if(invalid||!safe(m)||w.FlipDesktopNotice?.inspect(w).blocked||w.performance.now()>=end)return false;const c=await send({type:'desktopContext',nonce:m.nonce});return !invalid&&safe(m)&&c?.active===true&&c.nonce===m.nonce;};
+  const active=async()=>{if(invalid||!safe(m)||w.performance.now()>=end)return false;const overlay=w.FlipDesktopNotice?.inspect(w);if(overlay?.blocked){auditNotice(overlay);return false;}const c=await send({type:'desktopContext',nonce:m.nonce});return !invalid&&safe(m)&&c?.active===true&&c.nonce===m.nonce;};
   if(!w.FlipDesktopNotice)return empty('ERROR');
   const notice=await w.FlipDesktopNotice.dismiss(w,{safe:()=>!invalid&&safe(m),pause,deadline:end-1500,onKnown:()=>notify({type:'desktopGestureHint',nonce:m.nonce,stage:'NOTICE'})});
   model.stats.noticeDetected=notice.detected;model.stats.noticeClosed=notice.closed;
   for(const [from,to] of [['reason','noticeReason'],['modals','noticeModals'],['visible','noticeVisible'],['source','noticeNameSource']])model.stats[to]=notice[from]||0;
   if(invalid||!safe(m)||notice.status==='CONTEXT')return empty('CONTEXT');
   if(notice.status==='BLOCKED')return {status:'STOP',reason:'NOTICE_BLOCKED',rows:[],stats:{...zero(),verified:1,desktop:Number(w.innerWidth>=900),noticeDetected:notice.detected,noticeReason:notice.reason||1,noticeModals:notice.modals||0,noticeVisible:notice.visible||0,noticeNameSource:notice.source||0}};
-  noticeDispose=w.FlipDesktopNotice.watch?.(w,abort);if(invalid)return empty('CONTEXT');
+  noticeDispose=w.FlipDesktopNotice.watch?.(w,()=>{auditNotice(w.FlipDesktopNotice.inspect(w));abort();});if(invalid)return empty('CONTEXT');
   let gestureTarget=null;
   model.stats.gestureRequested=Number(m.gestureScroll===true);
   if(m.gestureScroll===true){

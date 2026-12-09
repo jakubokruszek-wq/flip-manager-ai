@@ -37,3 +37,17 @@ test('external, foreign or excessive accessible-name references fail closed',asy
 test('post-owned or oversized text is never used as a notification description',async()=>{const h=fixture({post:true,name:'Informacje',body:boilerplate});Object.defineProperty(h.dialog,'childNodes',{get(){throw Error('must not read post text')}});assert.equal((await notice.dismiss(h.w,h.args)).reason,3);assert.equal(h.clicks(),0);const t=fixture({name:'Informacje',body:'x'.repeat(1025)});assert.equal((await notice.dismiss(t.w,t.args)).reason,8);assert.equal(t.clicks(),0)});
 test('rejection audit distinguishes name, multiple modals, form, hidden and covered buttons',async()=>{for(const [p,reason] of [[{name:'Unknown'},1],[{input:true},3],[{many:true},4],[{label:'Allow'},5],[{hidden:true},6],[{covered:true},7]]){const h=fixture(p);const r=await notice.dismiss(h.w,h.args);assert.equal(r.reason,reason);assert.equal(r.modals,1);assert.equal(r.visible,1);for(const [k,v] of Object.entries(r))assert.equal(typeof v,k==='status'?'string':'number');assert.equal(h.clicks(),0)}});
 test('a deadline reached during recognition cannot trigger a late click',async()=>{const h=fixture();let remaining=1;Object.defineProperty(h.w.performance,'now',{value:()=>remaining--?0:100});const r=await notice.dismiss(h.w,{...h.args,deadline:10});assert.equal(r.status,'BLOCKED');assert.equal(r.reason,11);assert.equal(h.clicks(),0)});
+
+test('hydrating modal shell waits within the original deadline then closes only the recognized notice',async()=>{
+ const h=fixture({name:'',body:''});let pauses=0;
+ const r=await notice.dismiss(h.w,{...h.args,pause:async ms=>{await h.args.pause(ms);if(++pauses===3)h.dialog.getAttribute=k=>({'aria-modal':'true','aria-label':'Push notifications request'})[k]||''}});
+ assert.equal(r.status,'CLOSED');assert.equal(h.clicks(),1);assert.equal(h.clock(),150);
+});
+test('unknown modal may settle but is never clicked or silently bypassed',async()=>{
+ const h=fixture({name:'Unknown'});const r=await notice.dismiss(h.w,{...h.args,deadline:200});
+ assert.equal(r.status,'BLOCKED');assert.equal(r.reason,1);assert.equal(h.clock(),200);assert.equal(h.clicks(),0);
+});
+test('navigation during modal hydration cancels before any click',async()=>{
+ const h=fixture({name:''});const r=await notice.dismiss(h.w,{...h.args,pause:async ms=>{await h.args.pause(ms);h.stop()}});
+ assert.equal(r.status,'CONTEXT');assert.equal(h.clicks(),0);
+});

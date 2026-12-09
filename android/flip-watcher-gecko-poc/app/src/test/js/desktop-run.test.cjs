@@ -194,3 +194,11 @@ test('pinch-sized visible viewport caps the step even when the layout viewport i
  const h=env(),moves=[];h.w.visualViewport={width:400,height:291,scale:2,offsetLeft:0,offsetTop:0};const original=h.w.scrollBy;h.w.scrollBy=function(o){moves.push(o.top);original.call(this,o)};
  const r=await preview.run(h.w,{...m,fastScroll:true},core,fields,h.safe,h.send,h.setAbort,h.notify);assert.equal(r.status,'OK');assert.equal(r.stats.scrollMoves,60);assert(moves.every(n=>n===247));assert.equal(r.stats.viewportHeight,800);assert.equal(r.stats.visualViewportHeight,291);assert.equal(r.stats.visualScale100,200);
 });
+
+test('late overlay cancellation retains only numeric notice audit and no partial posts',async()=>{
+ const h=env();h.w.FlipDesktopNotice={inspect:()=>({blocked:true,reason:4,modals:1,visible:1,source:2}),dismiss:async()=>({status:'CLEAR',detected:0,closed:0}),watch:(_w,stop)=>{stop();return()=>{}}};
+ const r=await preview.run(h.w,m,core,fields,h.safe,h.send,h.setAbort,h.notify);
+ assert.equal(r.status,'STOP');assert.equal(r.reason,'CONTEXT');assert.deepEqual(r.rows,[]);
+ assert.equal(r.stats.noticeReason,4);assert.equal(r.stats.noticeModals,1);assert.equal(r.stats.noticeVisible,1);assert.equal(r.stats.noticeNameSource,2);
+ assert(!h.sent.includes('readDesktop'));assert(h.disposed());
+});

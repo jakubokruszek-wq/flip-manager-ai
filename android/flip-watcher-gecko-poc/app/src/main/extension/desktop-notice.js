@@ -70,6 +70,16 @@ async function dismiss(w,{safe,pause,deadline,onKnown=()=>{}}){
  const result=(status,detected=0,closed=0,info={},reason=info.reason||0)=>({status,detected,closed,reason,modals:info.modals||0,visible:info.visible||0,source:info.source||0});
  if(!safe())return result('CONTEXT',0,0,{},12);
  let found=inspect(w);if(!found.blocked)return result('CLEAR',0,0,found);
+ // React can publish an empty modal shell before its accessible name/button.
+ // Observe briefly inside the original deadline; never click an unknown shell.
+ const settleEnd=Math.min(deadline,w.performance.now()+1500);
+ while(found.blocked&&[1,4].includes(found.reason)&&safe()&&w.performance.now()<settleEnd){
+  await pause(Math.min(50,settleEnd-w.performance.now()));
+  if(!safe())return result('CONTEXT',0,0,found,12);
+  found=inspect(w);
+ }
+ if(!safe())return result('CONTEXT',0,0,found,12);
+ if(!found.blocked)return result('CLEAR',0,0,found);
  const detected=Number(found.known);
  if(!found.button)return result('BLOCKED',detected,0,found);
  if(w.performance.now()>=deadline)return result('BLOCKED',detected,0,found,11);

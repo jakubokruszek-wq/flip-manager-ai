@@ -107,7 +107,8 @@ class BackgroundWatcherScan(private val context:Context) {
                 observer=launch{var last="";while(true){val phase=if(trial.phase==DesktopTrial.Phase.READING)"READING"else"LOADING";if(phase!=last){last=phase;progress(phase)};delay(500)}}
                 channel.viewportBridge=DesktopViewportBridge(checkNotNull(surface),nonce,images,{live()&&trial.active&&trial.phase==DesktopTrial.Phase.READING},background=true)
                 val result=DesktopSessionPreview.run(browser,channel,trial,nonce,actualTarget,{current},{load.ready&&live()},fastScroll=true,fixture=fixture,groupId=group.id,alive=::live,includePostText=true)
-                check(live()&&result.reason=="DONE"){load.reason?:"SCAN_"+result.reason}
+                check(live()){"CANCELLED"}
+                if(result.reason!="DONE")throw GroupReadFailure.fromOutcome(load.reason?:"SCAN_"+result.reason,result.reply,checkNotNull(surface).renderedFrames,surfaceResets)
                 val sourceRows=checkNotNull(result.reply).rows
                 val rows=BackgroundPosterOcr.run(sourceRows,::live,{images.ocrRows(it).size},
                     read={id,slot->images.ocrRows(id).getOrNull(slot)?.copy(Bitmap.Config.ARGB_8888,false)?.let{LocalOcr.readOwned(it)}},
@@ -126,7 +127,11 @@ class BackgroundWatcherScan(private val context:Context) {
                 val keys=listOf("groupCaptureAttempts","groupCaptureInactive","groupCaptureAspect","groupCaptureFrame","groupCaptureLate","groupCaptureError","groupCapturePending","groupCaptureCommitted")
                 SavedResult(System.currentTimeMillis(),rows,emptyList(),photos,checkNotNull(result.reply).postTexts,
                     checkNotNull(result.reply).stats+detailStats+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to checkNotNull(surface).renderedFrames,"groupSurfaceResets" to surfaceResets)+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
-            }catch(e:Exception){throw RenderDiagnostics.failure(context,"GROUP",e,observation,surface,surfaceResets)}finally {
+            }catch(e:Exception){
+                val observed=RenderDiagnostics.failure(context,"GROUP",e,observation,surface,surfaceResets)
+                if(e is GroupReadFailure)throw GroupReadFailure(checkNotNull(e.message),e.stats+((observed as? RenderObservationFailure)?.stats?:emptyMap()),e)
+                throw observed
+            }finally {
                 observer?.cancel()
                 runCatching{channel.close()};runCatching{surface?.close()};images.clear()
                 runCatching{browser.stop()};runCatching{browser.setActive(false)};runCatching{browser.close()}

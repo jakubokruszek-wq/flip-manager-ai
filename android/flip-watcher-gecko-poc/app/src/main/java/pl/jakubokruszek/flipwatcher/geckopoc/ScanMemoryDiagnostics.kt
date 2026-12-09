@@ -39,7 +39,7 @@ internal object ScanMemoryDiagnostics {
         val rows=JSONArray(WatcherPreferences.get(context,STORE).getString("samples","[]"))
         if(rows.length()==0)return@runCatching "Pomiary pamięci między źródłami: jeszcze brak."
         val clock=DateTimeFormatter.ofPattern("dd.MM HH:mm:ss").withZone(ZoneId.systemDefault())
-        "Pamięć procesu głównego między źródłami (bez procesów pomocniczych Gecko):\n"+(0 until rows.length()).joinToString("\n"){i->
+        "Pamięć procesu skanera między źródłami (bez procesów pomocniczych Gecko):\n"+(0 until rows.length()).joinToString("\n"){i->
             val row=rows.getJSONObject(i)
             "${clock.format(Instant.ofEpochMilli(row.getLong("time")))} • ${if(row.getBoolean("after"))"po zakończeniu źródła" else "przed źródłem"}"+
                 " • PSS ${row.getLong("pss")/1024} MiB • Java ${row.getLong("heap")/1024} MiB • natywna ${row.getLong("native")/1024} MiB"+
