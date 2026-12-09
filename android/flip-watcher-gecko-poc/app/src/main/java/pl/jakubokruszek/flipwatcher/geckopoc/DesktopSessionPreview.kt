@@ -75,7 +75,9 @@ object DesktopSessionPreview {
                     live()&&gate.phase==DesktopTrial.Phase.READING&&currentUrl()==expected&&channel.connectionGeneration==generation&&channel.connectedUrl==expected
                 })
                 val reply=channel.desktopPreview(nonce,documentAfter,remaining().toInt(),group,previousDocument,baseline,gesture,fastScroll,expandMessages=true,includePostText=includePostText)
-                if(!live())return@withContext failure(gate.reason)
+                if(!live())return@withContext failure(gate.reason,reply?.takeIf{
+                    it.status=="STOP"&&currentUrl()==expected&&generation==channel.connectionGeneration
+                })
                 if(currentUrl()!=expected||generation!=channel.connectionGeneration)return@withContext failure("NAVIGATION")
                 if(reply==null)return@withContext failure(if(channel.isConnected)"PROTOCOL" else "PORT_LOST")
                 if(reply.status=="WAIT_FRESH"){gate.waitFor(DesktopTrial.Phase.FRESHNESS);delay(200);continue}
