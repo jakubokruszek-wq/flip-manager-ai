@@ -35,6 +35,8 @@ object ScanStatusText {
         "SESSION_CACHE_READ_FAILED","SESSION_CACHE_WRITE_FAILED"->"Nie udało się odczytać lub zapisać prywatnej sesji skanu w tle. Otwórz Watchera i ponów skan; nie usuwaj danych aplikacji."
         "SESSION_MAIN_PORT_UNAVAILABLE","SESSION_MAIN_REPLY_TIMEOUT","SESSION_MAIN_APPLY_FAILED","SESSION_MAIN_EXTENSION_FAILED"->"Nie udało się przygotować sesji w otwartym Watcherze. Poczekaj chwilę i ponów skan."
         "SESSION_SCANNER_PORT_UNAVAILABLE","SESSION_SCANNER_REPLY_TIMEOUT","SESSION_SCANNER_APPLY_FAILED","SESSION_SCANNER_EXTENSION_FAILED"->"Silnik skanowania w tle nie przyjął zapisanej sesji. Ponów skan; logowanie pozostaje zachowane."
+        "SESSION_MAIN_COOKIE_READ_FAILED","SESSION_MAIN_COOKIE_SNAPSHOT_INVALID","SESSION_MAIN_COOKIE_REMOVE_FAILED","SESSION_MAIN_COOKIE_WRITE_REJECTED","SESSION_MAIN_COOKIE_WRITE_EMPTY"->"Nie udało się przygotować sesji Facebooka. Dokładny etap zapisano w dzienniku technicznym; logowanie pozostaje zachowane."
+        "SESSION_SCANNER_COOKIE_READ_FAILED","SESSION_SCANNER_COOKIE_SNAPSHOT_INVALID","SESSION_SCANNER_COOKIE_REMOVE_FAILED","SESSION_SCANNER_COOKIE_WRITE_REJECTED","SESSION_SCANNER_COOKIE_WRITE_EMPTY"->"Nie udało się przenieść sesji do skanera. Dokładny etap zapisano w dzienniku technicznym; logowanie pozostaje zachowane."
         "WAITING_FOR_BACKGROUND"->"Aplikacja jest otwarta. Przejdź na ekran główny telefonu, aby kontynuować skan w tle."
         "PAIRING_REQUIRED","WATCHER_PAIRING_REQUIRED","UPLOAD_HTTP_401","UPLOAD_HTTP_403"->"Połącz ponownie Watchera z Managerem."
         "LOGIN_REQUIRED"->"Facebook wymaga logowania. Otwórz sesję i zaloguj się ręcznie."

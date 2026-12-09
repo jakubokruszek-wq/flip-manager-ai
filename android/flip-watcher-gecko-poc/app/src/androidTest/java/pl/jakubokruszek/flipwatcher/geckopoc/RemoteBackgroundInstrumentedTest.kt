@@ -73,13 +73,24 @@ class RemoteBackgroundInstrumentedTest {
     oldSession=WatcherSessionSync.read(context)
     val snapshots=JSONArray().put(JSONObject().put("name","c_user").put("value",synthetic).put("domain",".facebook.com").put("path","/").put("secure",true).put("httpOnly",true).put("hostOnly",false).put("session",true).put("sameSite","lax"))
      .put(JSONObject().put("name","xs").put("value","synthetic-"+nonce).put("domain",".facebook.com").put("path","/").put("secure",true).put("httpOnly",true).put("hostOnly",false).put("session",true).put("sameSite","lax"))
+    fun auxiliary(name:String,path:String,site:String="lax",hostOnly:Boolean=false,secure:Boolean=true)=JSONObject().put("name",name).put("value","synthetic-"+nonce).put("domain",if(hostOnly)"www.facebook.com" else ".facebook.com").put("path",path).put("secure",secure).put("httpOnly",true).put("hostOnly",hostOnly).put("session",false).put("sameSite",site).put("expirationDate",System.currentTimeMillis()/1000+3600)
+    snapshots.put(auxiliary("fixture_checkpoint","/login/checkpoint/"))
+      .put(auxiliary("fixture_host_path","/login/","strict",hostOnly=true))
+      .put(auxiliary("__Host-fixture","/","no_restriction",hostOnly=true))
+      .put(auxiliary("fixture_legacy","/","unspecified",secure=false))
     WatcherSessionSync.write(context,snapshots.toString())
     WatcherSessionSync.prepareForeground(context)
-    val hash=MessageDigest.getInstance("SHA-256").digest(synthetic.toByteArray()).joinToString(""){"%02x".format(it)}
-    work=enqueue(nonce,"render",Data.Builder().putString("fixture_url","http://127.0.0.1:${server.port}$path").putString("fixture_identity_hash",hash).build())
-    stage(1)
     scenario.moveToState(Lifecycle.State.CREATED);withContext(Dispatchers.Main){};delay(1500)
     val sleepingCommands=WatcherSessionSync.mainLiveCommands
+    // A cached auxiliary cookie may expire overnight; it must not block live auth.
+    val cached=checkNotNull(WatcherSessionVault.load(context))
+    val observed=JSONArray(cached.raw)
+    val legacySite=(0 until observed.length()).map{observed.getJSONObject(it)}.single{it.optString("name")=="fixture_legacy"}.getString("sameSite")
+    val withExpired=JSONArray(cached.raw).put(auxiliary("fixture_expired","/").put("expirationDate",1))
+    WatcherSessionVault.save(context,WatcherSessionVault.Snapshot(withExpired.toString(),cached.mainRevision))
+    val hash=MessageDigest.getInstance("SHA-256").digest(synthetic.toByteArray()).joinToString(""){"%02x".format(it)}
+    work=enqueue(nonce,"render",Data.Builder().putString("fixture_url","http://127.0.0.1:${server.port}$path").putString("fixture_identity_hash",hash).putString("fixture_legacy_site",legacySite).build())
+    stage(1)
     prefs.edit().putBoolean("enabled",true).putInt("fixture_go",1).commit();stage(2)
     WatcherAutomation.configure(context,false)
     assertEquals("Background preparation and refresh must never wake the UI Gecko engine",sleepingCommands,WatcherSessionSync.mainLiveCommands)

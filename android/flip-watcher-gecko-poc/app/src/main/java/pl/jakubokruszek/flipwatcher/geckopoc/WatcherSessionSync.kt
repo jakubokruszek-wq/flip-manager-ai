@@ -21,7 +21,7 @@ internal class WatcherSessionSync(private val context:Context) {
         val snapshot=WatcherProcess.call(context,"sessionRead")
         check(snapshot.getBoolean("ok")){"SESSION_SYNC_FAILED"}
         val raw=checked(checkNotNull(snapshot.getString("snapshot")))
-        check(identity(raw)!=null){"LOGIN_REQUIRED"}
+        check(identity(raw)!=null&&!value(raw,"xs").isNullOrBlank()){"LOGIN_REQUIRED"}
         write(context,raw)
         base=snapshot.getString("revision")
     }
@@ -39,7 +39,7 @@ internal class WatcherSessionSync(private val context:Context) {
         private fun checked(raw:String):String = try{require(raw.length<=65536);require(JSONArray(raw).length()<=128);raw}catch(_:Exception){error("SESSION_SYNC_FAILED")}
         private fun value(raw:String,name:String):String? {
             val a=JSONArray(raw)
-            return (0 until a.length()).map{a.getJSONObject(it)}.firstOrNull{it.optString("name")==name&&it.optString("domain").removePrefix(".")=="facebook.com"&&it.optString("path")=="/"}?.optString("value")
+            return (0 until a.length()).map{a.getJSONObject(it)}.firstOrNull{it.optString("name")==name&&it.optString("domain").removePrefix(".")=="facebook.com"&&it.optString("path")=="/"&&(it.optBoolean("session")||it.optDouble("expirationDate",0.0)>System.currentTimeMillis()/1000.0)}?.optString("value")
         }
         private fun identity(raw:String)=value(raw,"c_user")?.takeIf{it.matches(Regex("[0-9]{1,30}"))}
         private fun revision(raw:String)=MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).joinToString(""){"%02x".format(it)}
@@ -53,10 +53,14 @@ internal class WatcherSessionSync(private val context:Context) {
                 val message=JSONObject().put("type",type).put("nonce",nonce)
                 if(raw!=null)message.put("snapshot",checked(raw))
                 val reply=checkNotNull(GeckoHost.background.request(message,8000)){"${stage}_REPLY_TIMEOUT"}
-                check(reply.optString("type")=="sessionResult"&&reply.optString("nonce")==nonce&&reply.optBoolean("ok")){"${stage}_APPLY_FAILED"}
+                check(reply.optString("type")=="sessionResult"&&reply.optString("nonce")==nonce){"${stage}_APPLY_FAILED"}
+                if(!reply.optBoolean("ok")){
+                    val code=reply.optString("reason").takeIf{it in setOf("COOKIE_READ_FAILED","COOKIE_SNAPSHOT_INVALID","COOKIE_REMOVE_FAILED","COOKIE_WRITE_REJECTED","COOKIE_WRITE_EMPTY")}
+                    error(if(code==null)"${stage}_APPLY_FAILED" else "${stage}_$code")
+                }
                 reply
             }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(e:Exception){
-                val safe=e.message?.takeIf{it in setOf("${stage}_PORT_UNAVAILABLE","${stage}_REPLY_TIMEOUT","${stage}_APPLY_FAILED")}
+                val safe=e.message?.takeIf{it in setOf("${stage}_PORT_UNAVAILABLE","${stage}_REPLY_TIMEOUT","${stage}_APPLY_FAILED","${stage}_COOKIE_READ_FAILED","${stage}_COOKIE_SNAPSHOT_INVALID","${stage}_COOKIE_REMOVE_FAILED","${stage}_COOKIE_WRITE_REJECTED","${stage}_COOKIE_WRITE_EMPTY")}
                 error(safe?:"${stage}_EXTENSION_FAILED")
             }
         }

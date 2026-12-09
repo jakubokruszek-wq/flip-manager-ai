@@ -97,7 +97,7 @@
       const reply = value => { try { if(appPort===current)current.postMessage({ nonce: message.nonce, ...value }); } catch { /* app gone */ } };
       if(message.type==='sessionRead'||message.type==='sessionWrite'||message.type==='sessionMerge'){
         const task=()=>message.type==='sessionRead'?scope.FlipSessionSync.fromProfile():message.type==='sessionMerge'?scope.FlipSessionSync.mergeToProfile(message.snapshot):scope.FlipSessionSync.toProfile(message.snapshot);
-        Promise.resolve().then(task).then(value=>reply({type:'sessionResult',ok:true,...(message.type==='sessionRead'?{snapshot:value}:{})})).catch(()=>reply({type:'sessionResult',ok:false}));
+        Promise.resolve().then(task).then(value=>reply({type:'sessionResult',ok:true,...(message.type==='sessionRead'?{snapshot:value}:{})})).catch(error=>reply({type:'sessionResult',ok:false,reason:scope.FlipSessionSync.failureCode(error)}));
       } else if (message.type === "profileOcrFields") {
         reply(scope.FlipProfileReader.ocr(message,scope.FlipDesktopFields,scope.FlipDesktopPreview));
       } else if (message.type === "ocrFields") {

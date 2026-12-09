@@ -238,13 +238,20 @@ class PocActivity : ComponentActivity() {
     private lateinit var automationSummary:TextView
     private var automationLiveJob:Job?=null
     private var sessionPreparationJob:Job?=null
+    private var sessionPreparationIssue:String?=null
     private fun prepareBackgroundSession(){
         sessionPreparationJob?.cancel()
         sessionPreparationJob=lifecycleScope.launch{
             while(true){
-                try{WatcherSessionSync.prepareForeground(this@PocActivity)}
+                try{WatcherSessionSync.prepareForeground(this@PocActivity);sessionPreparationIssue=null}
                 catch(e:kotlinx.coroutines.CancellationException){throw e}
-                catch(_:Exception){/* Fixed safe failure codes are shown if a scan cannot prepare. */}
+                catch(e:Exception){
+                    val code=WatcherAutomation.errorCode(e)
+                    if(sessionPreparationIssue!=code){
+                        sessionPreparationIssue=code
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){runCatching{WatcherOutbox(this@PocActivity).use{it.log(code)}}}
+                    }
+                }
                 delay(5_000)
             }
         }

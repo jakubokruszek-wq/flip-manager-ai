@@ -30,6 +30,15 @@ internal object RemoteScannerFixture {
    val isolated=digest(user(WatcherSessionSync.read(context)))!=input.getString("fixture_identity_hash")
    check(isolated){"FIXTURE_PROFILES_SHARED"}
    val session=WatcherSessionSync(context);session.start()
+   val restored=JSONArray(WatcherSessionSync.read(context))
+   fun restoredCookie(name:String)=(0 until restored.length()).map{restored.getJSONObject(it)}.firstOrNull{it.optString("name")==name}
+   check(restoredCookie("fixture_checkpoint")?.let{it.optString("path")=="/login/checkpoint/"&&it.optBoolean("httpOnly")&&it.optString("value")=="synthetic-"+nonce}==true){"FIXTURE_SUBPATH_TRANSFER"}
+   check(restoredCookie("fixture_host_path")?.let{it.optString("path")=="/login/"&&it.optBoolean("hostOnly")&&it.optString("sameSite")=="strict"}==true){"FIXTURE_HOST_PATH_TRANSFER"}
+   check(restoredCookie("__Host-fixture")?.let{it.optBoolean("hostOnly")&&it.optBoolean("secure")&&it.optString("sameSite")=="no_restriction"}==true){"FIXTURE_PREFIX_TRANSFER"}
+   val legacySite=input.getString("fixture_legacy_site")
+   require(legacySite in setOf("unspecified","no_restriction","lax","strict"))
+   check(restoredCookie("fixture_legacy")?.let{!it.optBoolean("secure")&&it.optString("sameSite")==legacySite}==true){"FIXTURE_UNSPECIFIED_TRANSFER"}
+   check(restoredCookie("fixture_expired")==null){"FIXTURE_EXPIRED_TRANSFER"}
    suspend fun capture():SavedResult {
     val request=java.util.UUID.randomUUID().toString()
     prefs.edit().putString("requested_scan",request).putString(ManualScanHandoff.KEY,request).remove("completed_slot").commit()
