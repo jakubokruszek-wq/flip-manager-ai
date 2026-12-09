@@ -1,0 +1,61 @@
+name: Publish verified Watcher 130 installer
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-watcher-130.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Require the successful tested source
+        run: |
+          gh api repos/jakubokruszek-wq/flip-manager-ai/actions/runs/48298895416 > run.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('run.json'))
+          assert r['head_sha']=='9bcc29514fecb1f6fb5f31795bb855272e3bd591' and r['status']=='completed' and r['conclusion']=='success'
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          repository: jakubokruszek-wq/flip-manager-ai
+          run-id: 48298895416
+          name: flip-watcher-gecko-poc-arm64-763
+          github-token: ${{ github.token }}
+          path: tested
+      - name: Verify the unchanged APK and root-file ZIP
+        run: |
+          python3 - <<'PY'
+          import pathlib,hashlib,zipfile,json
+          files=list(pathlib.Path('tested').rglob('app-arm64-v8a-debug.apk'));assert len(files)==1
+          data=files[0].read_bytes()
+          assert 100000000<len(data)<130000000 and hashlib.sha256(data).hexdigest()=='0b72e0c15bfb715f51a1fb6a184500322dc3d8736980d699d05ac888f98b38b1'
+          with zipfile.ZipFile(files[0]) as z:
+              assert json.loads(z.read('assets/ext/flip_poc/manifest.json'))['version']=='0.5.130'
+              assert hashlib.sha256(z.read('assets/ext/flip_poc/collector-core.js')).hexdigest()=='32c98525cfac6b580b93b4847140d4872ee4119b26981786322235df42e5b88b'
+          apk=pathlib.Path('flip-watcher-0.5.130-arm64.apk');apk.write_bytes(data)
+          out=apk.with_suffix('.zip');info=zipfile.ZipInfo(apk.name,date_time=(2026,12,9,0,0,0));info.compress_type=zipfile.ZIP_STORED;info.external_attr=0o100644<<16
+          with zipfile.ZipFile(out,'w') as z:z.writestr(info,data)
+          metadata={'version':'0.5.130','versionCode':8763,'files':[{'filename':p.name,'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in [apk,out]]}
+          pathlib.Path('release-delivery.json').write_text(json.dumps(metadata,indent=2));print(json.dumps(metadata))
+          pathlib.Path('SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in [apk,out]))
+          PY
+      - name: Publish reviewed installer without rebuilding
+        run: |
+          cat > notes.txt <<'NOTES'
+          Watcher 0.5.130 poprawia przenoszenie sesji do skanera: zapis ciasteczek używa ich rzeczywistej ścieżki, a pusty wynik API jest sprawdzany w magazynie zamiast automatycznie przerywać całą sesję. Wygasłe pomocnicze ciasteczka z zapisu nocnego nie blokują ważnego logowania; wygasłe dane logowania nie są używane.
+          Zainstaluj jako aktualizację, bez odinstalowywania i usuwania danych. Otwórz Watchera na kilka sekund raz po aktualizacji, następnie zleć nowy skan. Możesz korzystać z innych aplikacji podczas skanowania.
+          Zachowano logowanie, kolejkę, oferty i harmonogram. Sesja pozostaje w prywatnych profilach oraz zaszyfrowanym zapisie poza kopiami zapasowymi na telefonie; nie trafia do raportów ani Managera. Błędy API są przekazywane wyłącznie jako stałe kody, bez nazw, wartości i adresów ciasteczek.
+          Testy obejmują rzeczywiste przeniesienie syntetycznych ciasteczek o różnych ścieżkach i atrybutach w silniku Androida, wygasły zapis pomocniczy oraz odczyt ofert i zdjęć w osobnym procesie przy schowanym, ponownie otwartym i znów schowanym interfejsie. Wykryty błąd jest odtworzony w testach; wynik na telefonie potwierdzi nowy skan.
+          APK pochodzi bez zmian ze zweryfikowanego przebiegu 48298895416.
+          NOTES
+          gh release create gecko-poc-0.5.130 flip-watcher-0.5.130-arm64.apk flip-watcher-0.5.130-arm64.zip SHA256SUMS release-delivery.json --repo jakubokruszek-wq/flip-manager-ai --target 9bcc29514fecb1f6fb5f31795bb855272e3bd591 --title 'Watcher 0.5.130 — poprawka ścieżek sesji skanera' --prerelease --latest=false --notes-file notes.txt
