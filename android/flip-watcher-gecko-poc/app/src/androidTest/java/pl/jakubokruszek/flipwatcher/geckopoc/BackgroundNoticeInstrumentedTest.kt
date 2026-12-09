@@ -18,7 +18,7 @@ class BackgroundNoticeInstrumentedTest {
             <div id="notice" role="dialog" aria-modal="true" aria-label="Unknown" style="position:fixed;inset:0;z-index:99999;background:white"><button type="button">Close</button></div>
             <script>
             const notice=document.querySelector('#notice');notice.querySelector('button').onclick=()=>notice.remove();
-            if(${hydrate}){const rect=notice.getBoundingClientRect.bind(notice);let armed=false;notice.getBoundingClientRect=()=>{if(!armed){armed=true;setTimeout(()=>notice.setAttribute('aria-label','Push notifications request'),250)}return rect()};}
+            if(${hydrate})setTimeout(()=>notice.setAttribute('aria-label','Push notifications request'),1000);
             </script></body>
             """.trimIndent())
         }}.getOrNull()
@@ -26,7 +26,8 @@ class BackgroundNoticeInstrumentedTest {
     @Test fun realBackgroundReaderWaitsForKnownHydratingNoticeAndRetainsOffers()=runBlocking {
         val server=server(true)
         try {
-            val result=withTimeout(120000){BackgroundWatcherScan(context).runFixture("http://127.0.0.1:${server.port}/groups/$FIXTURE_GROUP_ID/"){true}}
+            val result=try{withTimeout(120000){BackgroundWatcherScan(context).runFixture("http://127.0.0.1:${server.port}/groups/$FIXTURE_GROUP_ID/"){true}}}
+                catch(e:GroupReadFailure){throw AssertionError("Known notice rejected: ${e.stats}",e)}
             assertEquals(1,result.captureStats["noticeDetected"]);assertEquals(1,result.captureStats["noticeClosed"])
             assertTrue("Actual own post evidence must survive notification dismissal",result.rows.isNotEmpty())
             assertTrue((result.captureStats["groupRenderedFrames"]?:0)>0)
