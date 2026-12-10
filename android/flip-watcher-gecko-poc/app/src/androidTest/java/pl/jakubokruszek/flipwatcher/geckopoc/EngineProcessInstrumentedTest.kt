@@ -76,9 +76,13 @@ class EngineProcessInstrumentedTest {
                 android.util.Log.i("WatcherEngineTest","Warm browser restored original profile")
                 assertEquals(out.getInt("pid",0),prefs.getInt("engine_fixture_browser_pid",0))
                 context.startActivity(android.content.Intent(context,PocActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                proofStage("Stopped browser must retire engine"){prefs.getInt("engine_fixture_closed_pid",0)!=0}
-                android.util.Log.i("WatcherEngineTest","Idle engine retirement completed")
-                assertEquals(out.getInt("pid",0),prefs.getInt("engine_fixture_closed_pid",0))
+                val activityManager=context.getSystemService(android.app.ActivityManager::class.java)
+                proofStage("Stopped browser must exit the engine process"){
+                    val processes=activityManager.runningAppProcesses
+                    processes!=null&&processes.any{it.pid==android.os.Process.myPid()}&&processes.none{it.pid==out.getInt("pid",0)}
+                }
+                assertTrue("Archive barrier precedes engine exit",prefs.getInt("engine_fixture_shutdown_stage",0)>=2)
+                android.util.Log.i("WatcherEngineTest","Android confirmed idle engine process exited")
                 delay(1500)
                 prefs.edit().putInt("engine_fixture_stage",0).putInt("engine_fixture_go",2).commit()
                 val fresh=WatcherProcess.request(context).setInputData(data).build();id=fresh.id
