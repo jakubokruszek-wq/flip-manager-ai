@@ -9,5 +9,6 @@
             android:name="pl.jakubokruszek.flipwatcher.geckopoc.GeckoTestHostActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity android:name=".EngineFixtureActivity" android:process=":watcher_engine" android:exported="false" />
     </application>
 </manifest>

@@ -23,7 +23,7 @@ internal object EngineProfileProof {
             delay(700);session.close()
             val shutdown=CompletableDeferred<Unit>()
             runtime.delegate=object:org.mozilla.geckoview.GeckoRuntime.Delegate{
-                override fun onShutdown(r:org.mozilla.geckoview.GeckoRuntime){shutdown.complete(Unit)}
+                override fun onShutdown(){shutdown.complete(Unit)}
             }
             runtime.shutdown();shutdown.await()
         }finally{server.close()}

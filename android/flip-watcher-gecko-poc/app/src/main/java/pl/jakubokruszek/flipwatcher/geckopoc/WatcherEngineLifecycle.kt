@@ -50,7 +50,11 @@ internal object WatcherEngineLifecycle {
             GeckoHost.shutdown {
                 // Queue a future kick in the surviving dashboard before exiting ONLY
                 // this managed engine process, after Gecko released its profile lock.
-                runCatching{WatcherAutomation.onBackground(application)}
+                runCatching{
+                    val prefs=WatcherAutomation.preferences(application)
+                    if(prefs.getString(RemoteEngineFixture.NONCE,null)!=null)prefs.edit().putInt("engine_fixture_closed_pid",android.os.Process.myPid()).commit()
+                    WatcherAutomation.onBackground(application)
+                }
                 android.os.Process.killProcess(android.os.Process.myPid())
             }
         }

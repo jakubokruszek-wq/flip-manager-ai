@@ -19,7 +19,7 @@ internal object ManualScanHandoff {
     fun ready(visible:Boolean=RenderComparisonVisibility.hasStartedActivity, now:Long=android.os.SystemClock.elapsedRealtime(), since:Long=backgroundSince)=
         !visible && since!=Long.MAX_VALUE && now-since>=1_500L
     fun waiting(context: Context, request: String?, visible: Boolean = RenderComparisonVisibility.hasStartedActivity): Boolean =
-        request != null && visible && WatcherAutomation.preferences(context).getString(KEY, null) == request
+        request != null && visible && (WatcherProcess.scanner||GeckoHost.fixtureRuntimeAllowed) && WatcherAutomation.preferences(context).getString(KEY, null) == request
 
     private fun processName(context:Context):String? = runCatching {
         if(Build.VERSION.SDK_INT>=28)Application.getProcessName()
