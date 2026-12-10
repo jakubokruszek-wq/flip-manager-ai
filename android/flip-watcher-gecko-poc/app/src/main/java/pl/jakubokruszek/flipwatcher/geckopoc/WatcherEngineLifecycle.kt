@@ -10,7 +10,8 @@ import java.util.IdentityHashMap
 
 /**
  * A Gecko runtime that has owned an Activity is globally paused when that Activity
- * stops. Retire only that idle child process through Gecko's shutdown callback.
+ * stops. Retire only that idle child after the application write barrier,
+ * requesting Gecko shutdown and bounding a missing callback.
  * WorkManager, dashboard, queue, login and the original profile remain intact.
  * A subsequent job opens the same profile in an engine with no Activity lifecycle.
  */
@@ -59,17 +60,27 @@ internal object WatcherEngineLifecycle {
         // FIFO archive barrier prevents shutdown from losing a queued save.
         ResultArchiveJobs.flush {
             fixtureStage(2)
-            GeckoHost.shutdown {
-                fixtureStage(3)
-                // Queue a future kick in the surviving dashboard before exiting ONLY
-                // this managed engine process, after Gecko released its profile lock.
+            val exited=java.util.concurrent.atomic.AtomicBoolean(false)
+            fun exitEngine(stage:Int){
+                // Admission closed before the archive barrier: no worker can enter
+                // this child. Never terminate the dashboard or a live scan.
+                check(WatcherProcess.scanner)
+                synchronized(this){check(retiring&&work==0)}
+                if(!exited.compareAndSet(false,true))return
                 runCatching{
+                    fixtureStage(stage)
                     val prefs=WatcherAutomation.preferences(application)
                     if(prefs.getString(RemoteEngineFixture.NONCE,null)!=null)prefs.edit().putInt("engine_fixture_closed_pid",android.os.Process.myPid()).commit()
                     WatcherAutomation.onBackground(application)
                 }
                 android.os.Process.killProcess(android.os.Process.myPid())
             }
+            // A paused Gecko compositor can omit onShutdown. Bound its idle-child
+            // teardown independently of the engine's main looper. All application
+            // writes finished above; the next process opens the same durable profile.
+            val watchdog=java.util.concurrent.Executors.newSingleThreadScheduledExecutor{r->Thread(r,"engine-retirement").apply{isDaemon=true}}
+            watchdog.schedule({exitEngine(4)},5,java.util.concurrent.TimeUnit.SECONDS)
+            runCatching{GeckoHost.shutdown{watchdog.shutdownNow();exitEngine(3)}}
         }
     }
 }

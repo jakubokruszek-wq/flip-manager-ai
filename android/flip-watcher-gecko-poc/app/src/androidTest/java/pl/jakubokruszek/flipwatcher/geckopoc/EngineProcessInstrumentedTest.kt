@@ -77,7 +77,7 @@ class EngineProcessInstrumentedTest {
                 assertEquals(out.getInt("pid",0),prefs.getInt("engine_fixture_browser_pid",0))
                 context.startActivity(android.content.Intent(context,PocActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                 proofStage("Stopped browser must retire engine"){prefs.getInt("engine_fixture_closed_pid",0)!=0}
-                android.util.Log.i("WatcherEngineTest","Warm engine shutdown callback completed")
+                android.util.Log.i("WatcherEngineTest","Idle engine retirement completed")
                 assertEquals(out.getInt("pid",0),prefs.getInt("engine_fixture_closed_pid",0))
                 delay(1500)
                 prefs.edit().putInt("engine_fixture_stage",0).putInt("engine_fixture_go",2).commit()
