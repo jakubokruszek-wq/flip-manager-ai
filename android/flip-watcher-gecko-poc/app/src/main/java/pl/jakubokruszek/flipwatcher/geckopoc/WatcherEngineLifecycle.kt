@@ -60,6 +60,9 @@ internal object WatcherEngineLifecycle {
         // FIFO archive barrier prevents shutdown from losing a queued save.
         ResultArchiveJobs.flush {
             fixtureStage(2)
+            // Gecko may exit the child before invoking its Java delegate. Persist
+            // the next kick in the surviving dashboard BEFORE requesting shutdown.
+            runCatching{WatcherAutomation.onBackground(application)}
             val exited=java.util.concurrent.atomic.AtomicBoolean(false)
             fun exitEngine(stage:Int){
                 // Admission closed before the archive barrier: no worker can enter
