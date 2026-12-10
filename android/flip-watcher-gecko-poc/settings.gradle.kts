@@ -18,8 +18,9 @@ dependencyResolutionManagement {
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         // GeckoView is published only to Mozilla's Maven repository.
-        maven("https://maven.mozilla.org/maven2/") {
-            content { includeGroup("org.mozilla.geckoview") }
+        exclusiveContent {
+            forRepository { maven("https://maven.mozilla.org/maven2/") }
+            filter { includeGroup("org.mozilla.geckoview") }
         }
     }
 }
