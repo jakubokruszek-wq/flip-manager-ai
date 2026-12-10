@@ -46,7 +46,7 @@ object GeckoHost {
         val current=runtime
         if(current==null){done();return}
         current.delegate=object:GeckoRuntime.Delegate {
-            override fun onShutdown(runtime:GeckoRuntime){done()}
+            override fun onShutdown(){done()}
         }
         current.shutdown()
     }
