@@ -74,7 +74,13 @@ object DesktopSessionPreview {
                 if(!baseline&&view!=null&&images!=null&&channel.viewportBridge==null)channel.viewportBridge=DesktopViewportBridge(view,nonce,images,{
                     live()&&gate.phase==DesktopTrial.Phase.READING&&currentUrl()==expected&&channel.connectionGeneration==generation&&channel.connectedUrl==expected
                 })
-                val reply=channel.desktopPreview(nonce,documentAfter,remaining().toInt(),group,previousDocument,baseline,gesture,fastScroll,expandMessages=true,includePostText=includePostText)
+                // Reload and port negotiation already consumed part of the same hard window.
+                // Stop optional extraction early enough for the final native reply;
+                // neither this reserve nor IPC can extend the authorization deadline.
+                val responseMs=remaining().toInt()
+                val readMs=DesktopReadBudget.readMs(responseMs,fastScroll&&includePostText&&view==null)
+                if(readMs==0)return@withContext failure("DEADLINE_READING")
+                val reply=channel.desktopPreview(nonce,documentAfter,readMs,group,previousDocument,baseline,gesture,fastScroll,expandMessages=true,includePostText=includePostText,responseTimeoutMs=responseMs)
                 if(!live())return@withContext failure(gate.reason)
                 if(currentUrl()!=expected||generation!=channel.connectionGeneration)return@withContext failure("NAVIGATION")
                 if(reply==null)return@withContext failure(if(channel.isConnected)"PROTOCOL" else "PORT_LOST")

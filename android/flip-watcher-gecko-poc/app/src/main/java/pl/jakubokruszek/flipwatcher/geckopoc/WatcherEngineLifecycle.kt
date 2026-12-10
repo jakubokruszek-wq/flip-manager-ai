@@ -1,0 +1,58 @@
+package pl.jakubokruszek.flipwatcher.geckopoc
+
+import android.app.Activity
+import android.app.Application
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import java.util.Collections
+import java.util.IdentityHashMap
+
+/**
+ * A Gecko runtime that has owned an Activity is globally paused when that Activity
+ * stops. Retire only that idle child process through Gecko's shutdown callback.
+ * WorkManager, dashboard, queue, login and the original profile remain intact.
+ * A subsequent job opens the same profile in an engine with no Activity lifecycle.
+ */
+internal object WatcherEngineLifecycle {
+    private val handler=Handler(Looper.getMainLooper())
+    private val activities=Collections.newSetFromMap(IdentityHashMap<Activity,Boolean>())
+    @Volatile var retiring=false;private set
+    private var work=0
+    private var usedWindow=false
+    private lateinit var application:Application
+    @Synchronized fun beginWork():Boolean {
+        if(retiring||usedWindow)return false
+        work++;return true
+    }
+    @Synchronized fun endWork(){check(work>0);work--;handler.post{retireIfIdle()}}
+    fun install(app:Application){
+        if(!WatcherProcess.scanner)return
+        application=app
+        app.registerActivityLifecycleCallbacks(object:Application.ActivityLifecycleCallbacks{
+            override fun onActivityCreated(activity:Activity,state:Bundle?){usedWindow=true;activities.add(activity)}
+            override fun onActivityStopped(activity:Activity){
+                // No stopped browser Activity can resume a retired Gecko runtime.
+                if(!activity.isChangingConfigurations)activity.finish()
+            }
+            override fun onActivityDestroyed(activity:Activity){activities.remove(activity);handler.postDelayed({retireIfIdle()},1500)}
+            override fun onActivityStarted(activity:Activity){}
+            override fun onActivityResumed(activity:Activity){}
+            override fun onActivityPaused(activity:Activity){}
+            override fun onActivitySaveInstanceState(activity:Activity,state:Bundle){}
+        })
+    }
+    @Synchronized private fun retireIfIdle(){
+        if(!usedWindow||activities.isNotEmpty()||work!=0||retiring||GeckoHost.fixtureRuntimeAllowed)return
+        retiring=true
+        // FIFO archive barrier prevents shutdown from losing a queued save.
+        ResultArchiveJobs.flush {
+            GeckoHost.shutdown {
+                // Queue a future kick in the surviving dashboard before exiting ONLY
+                // this managed engine process, after Gecko released its profile lock.
+                runCatching{WatcherAutomation.onBackground(application)}
+                android.os.Process.killProcess(android.os.Process.myPid())
+            }
+        }
+    }
+}

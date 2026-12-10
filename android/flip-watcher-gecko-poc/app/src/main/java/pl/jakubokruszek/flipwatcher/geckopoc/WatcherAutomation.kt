@@ -21,19 +21,23 @@ import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
 object WatcherAutomation {
-    @Volatile var uiVisible=false
+    @Volatile private var showing=false
+    var uiVisible:Boolean
+        get()=showing&&(WatcherProcess.scanner||GeckoHost.fixtureRuntimeAllowed)
+        set(value){showing=value}
     val lock=Mutex()
-    fun preferences(context:Context)=context.getSharedPreferences("watcher-automation-v1",Context.MODE_PRIVATE)
+    fun preferences(context:Context)=WatcherPreferences.get(context,"watcher-automation-v1")
     fun enabled(context:Context)=preferences(context).getBoolean("enabled",false)
     private const val WINDOW_TAG="watcher-window-v2"
     internal const val CONTINUATION_TAG="watcher-continuation-v1"
     internal const val CONTINUATION_DELAY_MS=30_000L
     internal const val RECOVERY_WORK="watcher-interruption-recovery-v1"
     internal fun recoverInterrupted(context:Context,enqueue:(String,ExistingWorkPolicy,OneTimeWorkRequest)->Unit={name,policy,work->WorkManager.getInstance(context).enqueueUniqueWork(name,policy,work);Unit}){
+        if(WatcherProcess.dispatch(context,"recover"))return
         if(!enabled(context))return
         // Independent from the interrupted continuation's dependency chain. KEEP
         // coalesces repeated stops; WorkManager may also reschedule the original.
-        val work=OneTimeWorkRequestBuilder<WatcherAutomationWorker>()
+        val work=WatcherProcess.request(context)
             .setInitialDelay(CONTINUATION_DELAY_MS,TimeUnit.MILLISECONDS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .addTag(CONTINUATION_TAG).build()
@@ -41,8 +45,9 @@ object WatcherAutomation {
         check(preferences(context).edit().putLong("continuation_at",System.currentTimeMillis()+CONTINUATION_DELAY_MS).commit())
     }
     internal fun continuation(context:Context,enqueue:(String,ExistingWorkPolicy,OneTimeWorkRequest)->Unit={name,policy,work->WorkManager.getInstance(context).enqueueUniqueWork(name,policy,work);Unit}){
+        if(WatcherProcess.dispatch(context,"continue"))return
         if(!enabled(context))return
-        val work=OneTimeWorkRequestBuilder<WatcherAutomationWorker>()
+        val work=WatcherProcess.request(context)
             .setInitialDelay(CONTINUATION_DELAY_MS,TimeUnit.MILLISECONDS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .addTag(CONTINUATION_TAG).build()
@@ -50,12 +55,13 @@ object WatcherAutomation {
         check(preferences(context).edit().putLong("continuation_at",System.currentTimeMillis()+CONTINUATION_DELAY_MS).commit())
     }
     internal fun resume(context:Context,enqueue:(OneTimeWorkRequest)->Unit={WorkManager.getInstance(context).enqueue(it);Unit}){
+        if(WatcherProcess.dispatch(context,"resume"))return
         check(enabled(context)){"AUTOMATION_DISABLED"}
         val state=WatcherScanStatus.read(context)
         check(state.phase!="STOPPED"){"SCAN_STOPPED_BY_USER"}
         check(!(state.phase in setOf("DONE","PARTIAL")&&state.total>0&&state.done>=state.total)){"SCAN_ALREADY_FINISHED"}
         // Preserve the pending manual cycle and every durable source receipt.
-        enqueue(OneTimeWorkRequestBuilder<WatcherAutomationWorker>()
+        enqueue(WatcherProcess.request(context)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .addTag(CONTINUATION_TAG).build())
         preferences(context).edit().remove("continuation_at").apply()
@@ -66,30 +72,34 @@ object WatcherAutomation {
         val value=AutomationPolicy.encode(minutes)
         check(preferences(context).edit().putString("scan_minutes",value)
             .putLong("schedule_since",System.currentTimeMillis()).remove("completed_slot").commit())
+        if(WatcherProcess.dispatch(context,"reschedule"))return
         WorkManager.getInstance(context).cancelAllWorkByTag(WINDOW_TAG)
         if(enabled(context))scheduleNext(context)
     }
     fun scheduleNext(context:Context){
+        if(WatcherProcess.dispatch(context,"schedule"))return
         if(!enabled(context))return
         val now=Instant.now();val at=AutomationPolicy.next(now,ZoneId.systemDefault(),schedule(context))
-        val work=OneTimeWorkRequestBuilder<WatcherAutomationWorker>()
+        val work=WatcherProcess.request(context)
             .setInitialDelay((at.toEpochMilli()-now.toEpochMilli()).coerceAtLeast(0),TimeUnit.MILLISECONDS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .addTag(WINDOW_TAG).build()
         WorkManager.getInstance(context).enqueueUniqueWork("watcher-window-"+at.toEpochMilli(),ExistingWorkPolicy.KEEP,work)
     }
     fun configure(context:Context,enabled:Boolean){
+        if(WatcherProcess.dispatch(context,if(enabled)"enable"else"disable"))return
         check(preferences(context).edit().putBoolean("enabled",enabled).commit())
         val manager=WorkManager.getInstance(context)
         if(enabled){
             // Persistent calendar work plus a cheap watchdog to recover reboot/time-zone/network changes.
-            val work=PeriodicWorkRequestBuilder<WatcherAutomationWorker>(15,TimeUnit.MINUTES)
+            val work=PeriodicWorkRequest.Builder(RemoteWatcherWorker::class.java,15,TimeUnit.MINUTES).setInputData(WatcherProcess.workData(context))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
-            manager.enqueueUniquePeriodicWork("watcher-calendar-v1",ExistingPeriodicWorkPolicy.KEEP,work)
+            manager.cancelUniqueWork("watcher-calendar-v1")
+            manager.enqueueUniquePeriodicWork("watcher-calendar-v2",ExistingPeriodicWorkPolicy.KEEP,work)
             scheduleNext(context);retry(context)
         }else{
             WatcherScanStatus.quiet(context)
-            manager.cancelUniqueWork("watcher-calendar-v1");manager.cancelUniqueWork("watcher-retry-v1")
+            manager.cancelUniqueWork("watcher-calendar-v1");manager.cancelUniqueWork("watcher-calendar-v2");manager.cancelUniqueWork("watcher-retry-v1")
             manager.cancelUniqueWork("watcher-background-kick-v2");manager.cancelAllWorkByTag(WINDOW_TAG)
             manager.cancelUniqueWork(CONTINUATION_TAG);manager.cancelAllWorkByTag(CONTINUATION_TAG)
             manager.cancelUniqueWork(RECOVERY_WORK)
@@ -97,14 +107,16 @@ object WatcherAutomation {
         }
     }
     fun retry(context:Context){
+        if(WatcherProcess.dispatch(context,"retry"))return
         WorkManager.getInstance(context).enqueueUniqueWork("watcher-retry-v1",ExistingWorkPolicy.KEEP,
-            OneTimeWorkRequestBuilder<WatcherAutomationWorker>().setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build())
+            WatcherProcess.request(context).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build())
     }
     /** Called after the UI is paused: an immediate foreground attempt can no longer be silently consumed. */
     fun onBackground(context:Context){
+        if(WatcherProcess.dispatch(context,"kick"))return
         if(!enabled(context))return
         WorkManager.getInstance(context).enqueueUniqueWork("watcher-background-kick-v2",ExistingWorkPolicy.APPEND_OR_REPLACE,
-            OneTimeWorkRequestBuilder<WatcherAutomationWorker>().setInitialDelay(2,TimeUnit.SECONDS)
+            WatcherProcess.request(context).setInitialDelay(2,TimeUnit.SECONDS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build())
     }
     fun requestScan(context:Context){
@@ -112,7 +124,7 @@ object WatcherAutomation {
         val request=java.util.UUID.randomUUID().toString()
         check(preferences(context).edit().putString("requested_scan",request).putString(ManualScanHandoff.KEY,request).commit())
         WatcherScanStatus.request(context)
-        if(!RenderComparisonVisibility.hasStartedActivity)onBackground(context)
+        onBackground(context)
     }
     fun errorCode(error:Exception):String = when(error.javaClass.simpleName){
         "TimeoutCancellationException"->"SOURCE_TIMEOUT"
@@ -131,7 +143,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
     private var activeSlot:String?=null
     private fun userStopped()=activeSlot?.let{ScanUserControl.isStopped(applicationContext,it)}==true
     internal open fun appWindowsVisible()=RenderComparisonVisibility.hasStartedActivity
-    internal open fun manualBackgroundReady()=ManualScanHandoff.ready(appWindowsVisible())
+    internal open fun manualBackgroundReady()=if(WatcherProcess.scanner)!appWindowsVisible()&&!WatcherEngineLifecycle.retiring else ManualScanHandoff.ready(appWindowsVisible())
     private fun blockedByWindow():Boolean {
         val manualBlocked=manualBackgroundOnly&&!manualBackgroundReady()
         if(manualBlocked)manualWindowInterrupted=true
@@ -156,6 +168,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
         }
     }
     override suspend fun doWork():Result {
+        if(!WatcherProcess.scanner&&javaClass==WatcherAutomationWorker::class.java){WatcherAutomation.onBackground(applicationContext);return Result.success()}
         // Retain a kick/continuation that arrives while another source is unwinding.
         // WorkManager retries later; this job never waits behind the browser lock.
         if(!WatcherAutomation.lock.tryLock())return if(WatcherAutomation.enabled(applicationContext))Result.retry()else Result.success()
@@ -239,7 +252,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
                         WatcherSources.setActive(groups)
                         WatcherScanSummary.start(context,slot,groups)
                         val groupCache=org.json.JSONObject().put("version",1).put("groups",org.json.JSONArray(groups.filter{it.type=="GROUP"}.map{org.json.JSONObject().put("groupId",it.id).put("url",it.url).put("name",it.name)})).toString()
-                        check(context.getSharedPreferences("gecko_poc",Context.MODE_PRIVATE).edit().putString("watcher_active_groups",groupCache).commit())
+                        check(WatcherPreferences.get(context,"gecko_poc").edit().putString("watcher_active_groups",groupCache).commit())
                         // Start every new cycle at source 1. Durable receipts alone
                         // select the first unfinished source on continuation.
                         val ordered=groups

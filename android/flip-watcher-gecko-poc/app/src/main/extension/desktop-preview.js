@@ -639,12 +639,13 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
    for(const [from,to] of [['touches','gestureTouches'],['anchored','gestureAnchored'],['rejected','gestureRejected']])model.stats[to]=picked?.stats?.[from]||0;
   }
   // Reserve time for final extraction and native delivery within the original deadline.
-  const scrollStart=w.performance.now(),scrollEnd=m.gestureScroll===true&&!gestureTarget?scrollStart:Math.min(scrollStart+scrollMs,end-1500);
+  const finalReserve=automatic?5000:1500;
+  const scrollStart=w.performance.now(),scrollEnd=m.gestureScroll===true&&!gestureTarget?scrollStart:Math.min(scrollStart+scrollMs,end-finalReserve);
   let noTargetStreak=0,lastTailAt=-Infinity,nativeFailures=0,lastMoved=null;const photoSlots=new Map(),viewport=baseline?null:w.FlipDesktopViewport;let mediaBindings=[];const snapshots=new Map(),textExpansions=new Set();
   model.stats.viewportModule=Number(!!viewport);
   model.stats.viewportGranted=Number(m.viewportConsent===true||m.photosConsent===true);
   if(viewport&&model.stats.viewportGranted){
-   for(let attempt=0;attempt<3&&w.performance.now()<scrollEnd;attempt++){
+   for(let attempt=0;attempt<3&&w.performance.now()<scrollEnd-(automatic?8000:0);attempt++){
     if(!await active())return empty('CONTEXT');
     const probe=await notify({type:'desktopViewportRequest',nonce:m.nonce,action:'probe'});
     if(invalid||!safe(m))return empty('CONTEXT');
@@ -723,7 +724,7 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
     }
     container=!baseline&&noTargetStreak>=2?recoveryContainer(w,core,m.groupId):null;
     if(!container){
-     let point=viewport&&m.viewportConsent===true&&noTargetStreak>=2&&nativeFailures<3?viewport.point(w,core,m.groupId,lastMoved,model.stats):null;
+     let point=viewport&&m.viewportConsent===true&&noTargetStreak>=2&&nativeFailures<3&&w.performance.now()<scrollEnd-(automatic?8000:0)?viewport.point(w,core,m.groupId,lastMoved,model.stats):null;
      if(!point&&viewport&&m.viewportConsent===true&&noTargetStreak>=2&&nativeFailures<3)model.stats.pointMisses++;
      if(point){
       if(!await active())return empty('CONTEXT');point=viewport.point(w,core,m.groupId,lastMoved,model.stats);if(!point){model.stats.scrollNoTarget++;await pause(Math.min(1000,Math.max(0,scrollEnd-w.performance.now())));continue;}if(w.performance.now()>=scrollEnd)break;

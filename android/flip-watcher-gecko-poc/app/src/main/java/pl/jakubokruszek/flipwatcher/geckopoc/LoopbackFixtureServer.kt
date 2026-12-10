@@ -17,7 +17,7 @@ import kotlin.concurrent.thread
  * test — never by the Facebook session.
  */
 class LoopbackFixtureServer(private val redirects: Map<String, String> = emptyMap(), private val pages: Map<String, String> = emptyMap(), private val onRequest: ((String, String?) -> Unit)? = null, private val readAsset: (String) -> String?) : AutoCloseable {
-    private val socket = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
+    private val socket = ServerSocket().apply{reuseAddress=true;bind(java.net.InetSocketAddress(InetAddress.getByName("127.0.0.1"),fixturePreferredPort),8)}
     val port: Int get() = socket.localPort
 
     init {
@@ -61,6 +61,7 @@ class LoopbackFixtureServer(private val redirects: Map<String, String> = emptyMa
     override fun close() { runCatching { socket.close() } }
 
     companion object {
+        @JvmField internal var fixturePreferredPort=0
         fun fixtureName(target: String): String? {
             val query = runCatching { URI("http://127.0.0.1$target").rawQuery }.getOrNull() ?: return null
             val value = query.split("&").firstNotNullOfOrNull { part -> part.split("=", limit = 2).takeIf { it[0] == "fixture" }?.getOrNull(1) }

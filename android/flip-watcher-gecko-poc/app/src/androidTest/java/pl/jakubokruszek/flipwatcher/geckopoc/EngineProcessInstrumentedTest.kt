@@ -1,0 +1,60 @@
+package pl.jakubokruszek.flipwatcher.geckopoc
+
+import android.content.Context
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.*
+import kotlinx.coroutines.*
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class EngineProcessInstrumentedTest {
+    private val context:Context=ApplicationProvider.getApplicationContext()
+    @Test fun originalProfileSurvivesUpdateAndFramesContinueAcrossDashboardPauseAndResume()=runBlocking {
+        val proof=context.getSharedPreferences("engine-profile-proof-v1",Context.MODE_PRIVATE)
+        val original=checkNotNull(proof.getString("nonce",null)){"Upgrade profile seed is required"}
+        val port=proof.getInt("port",0);check(port>0)
+        val path="/groups/$FIXTURE_GROUP_ID/"
+        LoopbackFixtureServer.fixturePreferredPort=port
+        val server=LoopbackFixtureServer(pages=mapOf(path to "desktop-green-sale-posters")){name->
+            val page=context.assets.open(name).bufferedReader().use{it.readText()}
+            // Fail closed: offers and their actual images exist only if the ORIGINAL
+            // profile's loopback localStorage survived the in-place app update.
+            page.replace("<head>","<head><script>if(localStorage.getItem('engine-proof')!='$original')location.replace('/profile-missing/');</script>")
+        }
+        LoopbackFixtureServer.fixturePreferredPort=0
+        val prefs=WatcherAutomation.preferences(context);val nonce=java.util.UUID.randomUUID().toString()
+        prefs.edit().putBoolean("enabled",false).putString(RemoteEngineFixture.NONCE,nonce).putInt("engine_fixture_go",0).putInt("engine_fixture_stage",0).commit()
+        var id:java.util.UUID?=null
+        suspend fun stage(n:Int)=withTimeout(90000){while(prefs.getInt("engine_fixture_stage",0)<n)delay(100)}
+        try{
+            ActivityScenario.launch(PocActivity::class.java).use{scenario->
+                // The normal production dashboard, with fixture main-runtime bypass disabled.
+                GeckoHost.fixtureRuntimeAllowed=false
+                scenario.moveToState(Lifecycle.State.CREATED);delay(1500)
+                val data=Data.Builder().putAll(WatcherProcess.workData(context)).putString(RemoteEngineFixture.NONCE,nonce).putString("fixture_url","http://127.0.0.1:$port$path").build()
+                val work=WatcherProcess.request(context).setInputData(data).build();id=work.id
+                val manager=WorkManager.getInstance(context);manager.enqueue(work).result.get()
+                stage(1);prefs.edit().putInt("engine_fixture_go",1).commit();stage(2)
+                assertTrue("Actual original-profile photos",prefs.getInt("engine_fixture_first_photos",0)>0)
+                scenario.moveToState(Lifecycle.State.RESUMED);delay(1500)
+                scenario.moveToState(Lifecycle.State.CREATED);delay(1500)
+                prefs.edit().putInt("engine_fixture_go",2).commit()
+                val info=withTimeout(180000){var result=manager.getWorkInfoById(work.id).get();while(result==null||!result.state.isFinished){delay(100);result=manager.getWorkInfoById(work.id).get()};checkNotNull(result)}
+                assertEquals(WorkInfo.State.SUCCEEDED,info.state)
+                val out=info.outputData
+                assertNotEquals(android.os.Process.myPid(),out.getInt("pid",0))
+                for(key in listOf("firstFrames","secondFrames","firstPhotos","secondPhotos"))assertTrue(key,out.getInt(key,0)>0)
+                assertEquals("Dashboard lifecycle must not pause the engine",0,out.getInt("paused",-1))
+            }
+        }finally{
+            GeckoHost.fixtureRuntimeAllowed=true
+            id?.let{WorkManager.getInstance(context).cancelWorkById(it).result.get()}
+            prefs.edit().remove(RemoteEngineFixture.NONCE).remove("engine_fixture_go").remove("engine_fixture_stage").commit();server.close()
+        }
+    }
+}

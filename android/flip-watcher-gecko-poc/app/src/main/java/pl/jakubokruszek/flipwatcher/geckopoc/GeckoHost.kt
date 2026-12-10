@@ -17,6 +17,7 @@ import kotlin.coroutines.resumeWithException
  * test service use it. Call from the main thread.
  */
 object GeckoHost {
+    @JvmField internal var fixtureRuntimeAllowed=false
     @Volatile private var runtime: GeckoRuntime? = null
     @Volatile private var extension: WebExtension? = null
     private val extensionLock = Mutex()
@@ -25,6 +26,8 @@ object GeckoHost {
 
     fun runtime(context: Context): GeckoRuntime = runtime ?: synchronized(this) {
         runtime ?: run {
+        check(WatcherProcess.scanner||fixtureRuntimeAllowed){"BROWSER_ENGINE_PROCESS_REQUIRED"}
+        check(!WatcherEngineLifecycle.retiring){"BROWSER_ENGINE_RESTARTING"}
         GeckoBackgroundLease.installBeforeRuntime()
         GeckoRuntime.create(
             context.applicationContext,
@@ -37,6 +40,15 @@ object GeckoHost {
                 .build(),
         ).also { runtime = it; GeckoBackgroundLease.runtimeCreated() }
         }
+    }
+
+    internal fun shutdown(done:()->Unit){
+        val current=runtime
+        if(current==null){done();return}
+        current.delegate=object:GeckoRuntime.Delegate {
+            override fun onShutdown(runtime:GeckoRuntime){done()}
+        }
+        current.shutdown()
     }
 
     /**

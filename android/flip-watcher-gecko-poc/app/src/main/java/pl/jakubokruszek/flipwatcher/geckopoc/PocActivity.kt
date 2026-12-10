@@ -47,7 +47,7 @@ import java.util.UUID
  * page diagnostics, a single operator-started scan and the local screen-off
  * test. Nothing runs on its own and nothing is uploaded.
  */
-class PocActivity : ComponentActivity() {
+open class PocActivity : ComponentActivity() {
     private lateinit var geckoView: GeckoView
     private lateinit var offersPanel:OffersPanel
     private lateinit var facebookTab:Button
@@ -197,7 +197,7 @@ class PocActivity : ComponentActivity() {
     /** Last top-level navigations (sanitized), the evidence for "Diagnoza grupy". */
     private val navTrace = ArrayDeque<NavStep>()
 
-    private val preferences by lazy { getSharedPreferences("gecko_poc", MODE_PRIVATE) }
+    private val preferences by lazy { WatcherPreferences.get(this,"gecko_poc") }
     private val store by lazy { ScreenOffTest.store(this) }
     /** Last device measurements, combined into the GO / CONDITIONAL GO / NO-GO verdict. */
     private var lastControl: ControlStatus? = null
@@ -217,11 +217,13 @@ class PocActivity : ComponentActivity() {
         setContentView(buildLayout())
         readSavedResult()
         if(WatcherAutomation.enabled(this))runCatching{WatcherAutomation.configure(this,true)}
-        lifecycleScope.launch {
-            extension = runCatching { GeckoHost.collectorExtension(this@PocActivity) }
-                .onFailure { extensionError = it.javaClass.simpleName + ": " + (it.message ?: "").take(80) }
-                .getOrNull()
-            render()
+        // Start/settings/scan monitor must never instantiate Gecko in this process.
+        if(this is EnginePocActivity)window.decorView.post{
+            when(intent.getStringExtra(ENGINE_ACTION)){
+                "OPEN"->askConsentAndOpen()
+                "OCR"->askSavedOcr()
+                "CLEAR"->clearSessionData()
+            }
         }
         render()
     }
@@ -510,6 +512,7 @@ class PocActivity : ComponentActivity() {
     }
 
     internal fun askSavedOcr(){
+        if(openEngine("OCR"))return
         if(busyForTabs()||!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))return
         if(archiveWritePending){android.widget.Toast.makeText(this,"Trwa zapis wyniku. Spróbuj za chwilę.",android.widget.Toast.LENGTH_SHORT).show();return}
         val saved=savedResult?:return
@@ -1170,10 +1173,28 @@ class PocActivity : ComponentActivity() {
             }.setNegativeButton("Wróć",null).show()
     }
 
+    private val ENGINE_ACTION="watcher.engine.action"
+    private var extensionJob:Job?=null
+    private fun openEngine(action:String):Boolean {
+        if(this is EnginePocActivity||GeckoHost.fixtureRuntimeAllowed)return false
+        startActivity(Intent(this,EnginePocActivity::class.java).putExtra(ENGINE_ACTION,action))
+        return true
+    }
     private fun openSession() {
+        if(openEngine("OPEN"))return
         if(WatcherAutomation.lock.isLocked){output.text="Automat kończy pracę w tle. Spróbuj za chwilę.";return}
         if (session != null) return
-        val ext = extension ?: run { output.text = "Rozszerzenie kolektora nie jest gotowe: ${extensionError ?: "instalacja w toku"}"; return }
+        val ext = extension ?: run {
+            if(extensionJob?.isActive==true)return
+            output.text="Uruchamiam przeglądarkę…"
+            extensionJob=lifecycleScope.launch {
+                extension=runCatching{GeckoHost.collectorExtension(this@PocActivity)}
+                    .onFailure{extensionError=it.javaClass.simpleName}.getOrNull()
+                if(extension!=null&&lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))openSession()
+                else if(extension==null)output.text="Nie udało się uruchomić przeglądarki. Spróbuj ponownie."
+            }
+            return
+        }
         // Default settings: normal mobile Firefox user agent, JavaScript and cookies as in the browser. No override, no spoofing.
         val newSession = GeckoSession(GeckoSessionSettings.Builder().build())
         val newChannel = CollectorChannel(newSession, fixtureMode = false, onVisibleStop = { stopVisiblePosts() }, onPageDisconnect = { if(!reviewWorking()&&!desktopBusy&&desktopRows.isNotEmpty())clearDesktopDetails(); if(desktopBusy&&desktopGate?.phase==DesktopTrial.Phase.READING)finishDesktop("PORT_LOST"); shareResolver?.disconnected(); if (!responseReloadGate.allowOldDisconnect()) stopVisiblePosts(); if (shareBusy && shareResolver?.active != true) finishShare() }, onPageConnected = { responseReloadGate.connected() }, onShareStop = { if (shareBusy) finishShare("UNSAFE_DOCUMENT") }, onDesktopStop={if(desktopBusy)finishDesktop("CONTEXT")}) { value -> probe = value; render() }
@@ -1224,6 +1245,7 @@ class PocActivity : ComponentActivity() {
     }
 
     private fun clearSessionData() {
+        if(openEngine("CLEAR"))return
         AlertDialog.Builder(this)
             .setTitle("Wylogować i usunąć dane sesji?")
             .setMessage("Usunie ciasteczka, pamięć stron i pamięć podręczną tej aplikacji. Konto na Facebooku nie jest zmieniane.")
@@ -1734,7 +1756,7 @@ class PocActivity : ComponentActivity() {
             appendLine("STAN: ${banner.text}")
             appendLine("PRÓBA SKANU: " + scanAttemptSummary())
             appendLine()
-            appendLine("Silnik: GeckoView ${org.mozilla.geckoview.BuildConfig.MOZ_APP_VERSION} • rozszerzenie: ${if (extension != null) "zainstalowane" else extensionError ?: "instalacja…"}")
+            appendLine("Silnik: GeckoView ${org.mozilla.geckoview.BuildConfig.MOZ_APP_VERSION} • rozszerzenie: ${if (extension != null) "zainstalowane" else extensionError ?: "uruchamiane na żądanie"}")
             appendLine("User-Agent: ${userAgent ?: "—"}")
             appendLine("UA zawiera „; wv”: ${userAgent?.contains("; wv") ?: "—"} • nadpisany: nie")
             appendLine("Adres: ${if (shareResolver != null) "link operatora (ukryty)" else PocPolicy.sanitize(url)} • typ: $kind • ładowanie: $progress%")

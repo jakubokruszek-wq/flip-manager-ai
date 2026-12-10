@@ -17,6 +17,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** Independent of the existing encrypted local archive and Gecko profile. No token is stored here. */
 class WatcherOutbox(context:Context):SQLiteOpenHelper(context,"watcher-outbox-v1.db",null,4) {
+    private val keyFile=java.io.File(context.noBackupFilesDir,"watcher-outbox-key-v1.lock")
     override fun onCreate(db:SQLiteDatabase) {
         db.execSQL("CREATE TABLE outbox (id TEXT PRIMARY KEY, device TEXT NOT NULL, body BLOB NOT NULL, state TEXT NOT NULL DEFAULT 'pending', attempt INTEGER NOT NULL DEFAULT 0, next_at INTEGER NOT NULL DEFAULT 0, receipt TEXT, source TEXT, post TEXT, saved_at INTEGER)")
         db.execSQL("CREATE TABLE journal (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, code TEXT NOT NULL, count INTEGER NOT NULL)")
@@ -53,11 +54,13 @@ class WatcherOutbox(context:Context):SQLiteOpenHelper(context,"watcher-outbox-v1
         db.execSQL("CREATE TABLE IF NOT EXISTS capture_reports (id TEXT PRIMARY KEY, device TEXT NOT NULL, slot TEXT NOT NULL, source TEXT NOT NULL, body BLOB NOT NULL, sent INTEGER NOT NULL DEFAULT 0)")
     }
     private fun key():SecretKey = synchronized(KEY_LOCK) {
-        val store=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
-        (store.getKey("watcher-outbox-v1",null) as? SecretKey)?:KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore").apply{
-            init(KeyGenParameterSpec.Builder("watcher-outbox-v1",KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
-        }.generateKey()
+        fun existing()=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}.getKey("watcher-outbox-v1",null) as? SecretKey
+        existing()?:java.io.RandomAccessFile(keyFile,"rw").use{file->file.channel.use{channel->channel.lock().use{
+            existing()?:KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore").apply{
+                init(KeyGenParameterSpec.Builder("watcher-outbox-v1",KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
+            }.generateKey()
+        }}}
     }
     private fun seal(id:String,body:ByteArray):ByteArray {
         val c=Cipher.getInstance("AES/GCM/NoPadding").apply{init(Cipher.ENCRYPT_MODE,key());updateAAD(id.toByteArray())}

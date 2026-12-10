@@ -46,6 +46,7 @@ object ResultArchiveJobs {
             save(context,rows,ocr,images){ok->if(continuation.isActive)continuation.resumeWith(Result.success(ok))}
         }
     }
+    internal fun flush(done:()->Unit){worker.execute{main.post{done()}}}
     fun delete(context:Context,done:(Boolean)->Unit){val app=context.applicationContext;val groupId=PocPolicy.APPROVED_GROUP_ID
         // FIFO: every earlier save finishes before deletion. No queued write can resurrect it.
         worker.execute{val ok=runCatching{ResultArchive(app,groupId).delete()}.isSuccess;main.post{done(ok)}}

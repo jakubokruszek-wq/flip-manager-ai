@@ -17,8 +17,8 @@ internal object ScanUserControl {
     }
     fun isStopped(context:Context,slot:String)=slot.isNotEmpty()&&cycles(context).contains(slot)
     fun stop(context:Context,
-             cancelUnique:(String)->Unit={WorkManager.getInstance(context).cancelUniqueWork(it);Unit},
-             cancelTag:(String)->Unit={WorkManager.getInstance(context).cancelAllWorkByTag(it);Unit}):Set<String> {
+             cancelUnique:(String)->Unit={WatcherProcess.cancel(context,"cancelUnique",it)},
+             cancelTag:(String)->Unit={WatcherProcess.cancel(context,"cancelTag",it)}):Set<String> {
         val prefs=WatcherAutomation.preferences(context)
         val target=linkedSetOf<String>()
         prefs.getString("capture_cycle",null)?.takeIf{cyclePattern.matches(it)}?.let(target::add)
@@ -38,8 +38,8 @@ internal object ScanUserControl {
         return target
     }
     fun restartFromZero(context:Context,
-                        cancelUnique:(String)->Unit={WorkManager.getInstance(context).cancelUniqueWork(it);Unit},
-                        cancelTag:(String)->Unit={WorkManager.getInstance(context).cancelAllWorkByTag(it);Unit}) {
+                        cancelUnique:(String)->Unit={WatcherProcess.cancel(context,"cancelUnique",it)},
+                        cancelTag:(String)->Unit={WatcherProcess.cancel(context,"cancelTag",it)}) {
         check(WatcherAutomation.enabled(context)){"AUTOMATION_DISABLED"}
         stop(context,cancelUnique,cancelTag)
         // New UUID means a new receipt namespace; old receipts and all frozen
