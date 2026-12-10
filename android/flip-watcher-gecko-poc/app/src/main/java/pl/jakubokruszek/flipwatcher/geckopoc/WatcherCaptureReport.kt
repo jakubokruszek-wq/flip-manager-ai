@@ -8,12 +8,21 @@ import java.util.UUID
 
 /** Numeric reader evidence and exact IDs only. Business text/images never enter diagnostics. */
 object WatcherCaptureReport {
+    // Reserve room for elapsed time, two capture timestamps, diagnostic flag and
+    // four queue counters. Prefer explicit rendering/identity facts over zero
+    // optional detail counters; never reject an otherwise valid report at 161 fields.
+    internal fun evidenceStats(stats:Map<String,Int>):Map<String,Int> {
+        if(stats.size<=152)return stats
+        val essential=setOf("groupRenderedFrames","profileRenderedFrames","groupSurfaceResets","profileSurfaceResets","groupRenderTextFallback","profileRenderTextFallback","groupReaderErrors","profileReaderErrors","renderRuntimePaused","pageVisible","pageFocused","verified","desktop","viewportReady","scrollMoves","scrollSteps","profileIdReason")
+        return stats.entries.sortedBy{if(it.key in essential)0 else if(it.value!=0)1 else 2}.take(152).associate{it.key to it.value}
+    }
     fun cycle(key:String)="capture-2/reader6/"+key
     fun issue(value:SavedResult):String {
         val s=value.captureStats
         if(s.isEmpty())return "CAPTURE_NOT_MEASURED"
         if(s["pageVisible"]!=1)return "PAGE_HIDDEN"
         if(value.rows.isEmpty())return "NO_POST_EVIDENCE"
+        if(s["groupRenderTextFallback"]==1||s["profileRenderTextFallback"]==1)return "RENDER_TEXT_ONLY"
         if((s["scrollMoves"]?:0)==0&&value.rows.size<50)return "SCROLL_NOT_CONFIRMED"
         if(value.rows.any{(DesktopSummary.eligible(it)||DesktopPresentation.reviewable(it))&&value.photos.none{p->p.postId==it.postId}})return "SALE_PHOTO_MISSING"
         return ""
@@ -25,7 +34,7 @@ object WatcherCaptureReport {
             .put("versionCode",BuildConfig.VERSION_CODE).put("issue",issue)
             .put("interactive",power.isInteractive).put("idle",power.isDeviceIdleMode)
             .put("batteryExempt",power.isIgnoringBatteryOptimizations(context.packageName))
-            .put("stats",JSONObject(value?.captureStats?:failureStats).apply{
+            .put("stats",JSONObject(evidenceStats(value?.captureStats?:failureStats)).apply{
                 if(elapsedMs>0)put("groupElapsedMs",elapsedMs.coerceAtMost(100_000_000L))
                 // Record capture time even without render diagnostics. Delivery
                 // can be delayed in the durable outbox: received_at is not scan time.
@@ -45,7 +54,7 @@ object WatcherCaptureReport {
         appendLine("Ostatni odczyt każdego źródła w cyklu: źródła ${reports.size} • posty ${reports.sumOf{it.getJSONArray("posts").length()}} • zapisane zdjęcia ${reports.sumOf{r->val p=r.getJSONArray("posts");(0 until p.length()).sumOf{p.getJSONObject(it).getInt("photos")}}}")
         val gaps=reports.filter{it.optString("issue").isNotEmpty()}
         if(gaps.isNotEmpty()){
-            val names=mapOf("PAGE_HIDDEN" to "strona nie była widoczna", "NO_POST_EVIDENCE" to "brak potwierdzonych postów", "SCROLL_NOT_CONFIRMED" to "brak potwierdzenia przewijania", "SALE_PHOTO_MISSING" to "nie zapisano zdjęć części ofert", "CAPTURE_NOT_MEASURED" to "brak pomiaru odczytu")
+            val names=mapOf("RENDER_TEXT_ONLY" to "odczyt tekstu bez potwierdzonego obrazu", "PAGE_HIDDEN" to "strona nie była widoczna", "NO_POST_EVIDENCE" to "brak potwierdzonych postów", "SCROLL_NOT_CONFIRMED" to "brak potwierdzenia przewijania", "SALE_PHOTO_MISSING" to "nie zapisano zdjęć części ofert", "CAPTURE_NOT_MEASURED" to "brak pomiaru odczytu")
             for((reason,items)in gaps.groupBy{it.optString("issue")})appendLine("${names[reason]?:reason}: ${items.size} źródeł")
             val missing=gaps.filter{it.optString("issue")=="SALE_PHOTO_MISSING"}.sumOf{r->val p=r.getJSONArray("posts");(0 until p.length()).count{val post=p.getJSONObject(it);post.optInt("photos")==0&&post.optString("intent")=="SELL_PROPERTY"}}
             if(missing>0)appendLine("Posty sprzedaży bez zapisanego zdjęcia: $missing. Ten brak nie oznacza problemu z przewijaniem.")

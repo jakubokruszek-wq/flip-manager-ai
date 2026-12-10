@@ -41,7 +41,7 @@ object DesktopViewportProtocol {
 }
 
 /** Bounded RAM ownership. The private archive takes separate pixel copies before recycling. */
-class DesktopThumbnails(private val maxPosts:Int=20,private val profile:Boolean=false) {
+class DesktopThumbnails(private val maxPosts:Int=20,private val profile:Boolean=false,internal val capturesEnabled:Boolean=true) {
     init{require(maxPosts in setOf(20,50))}
     private val images=LinkedHashMap<String,MutableMap<Int,Bitmap>>()
     private val ocr=LinkedHashMap<String,MutableMap<Int,Bitmap>>()
@@ -103,7 +103,7 @@ private class VisibleWatcherViewport(private val view:GeckoView):WatcherViewport
 
 /** Official GeckoView wheel input and rendered-pixel crops, under the same live native gate. */
 class DesktopViewportBridge(private val view:WatcherViewport,private val nonce:String,private val images:DesktopThumbnails,
-                            private val live:()->Boolean,private val now:()->Long={android.os.SystemClock.elapsedRealtime()},private val background:Boolean=false,private val profile:Boolean=false) {
+                            private val live:()->Boolean,private val now:()->Long={android.os.SystemClock.elapsedRealtime()},private val background:Boolean=false,private val profile:Boolean=false,internal val capturesEnabled:Boolean=true) {
     constructor(view:GeckoView,nonce:String,images:DesktopThumbnails,live:()->Boolean):this(VisibleWatcherViewport(view),nonce,images,live)
     internal val captureCounts=IntArray(8) // attempts,inactive,aspect,frame,late,error,pending,committed; counts only
     private var closed=false;private var busy=false;private var captures=0;private var scrolls=0;private var lastScroll=Long.MIN_VALUE
@@ -141,6 +141,7 @@ class DesktopViewportBridge(private val view:WatcherViewport,private val nonce:S
             try{if(!active()){ack(false);return};view.onGenericMotionEvent(event);scrolls++;lastScroll=stamp;ack(true)}finally{event.recycle()}
             return
         }
+        if(!capturesEnabled){captureCounts[1]++;ack(false);return}
         captureCounts[0]++
         if(captures>=(if(background)50 else 20)||abs((r.width/r.height)/(view.width.toDouble()/view.height)-1)>0.005){captureCounts[2]++;ack(false);return}
         busy=true;captures++;val started=now()

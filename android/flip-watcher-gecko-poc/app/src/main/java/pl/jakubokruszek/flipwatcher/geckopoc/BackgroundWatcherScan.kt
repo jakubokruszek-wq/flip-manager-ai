@@ -21,9 +21,9 @@ import java.util.UUID
 /** Phone-only Gecko session using the existing profile, parser, document proofs and photo binding. */
 class BackgroundWatcherScan(private val context:Context) {
     suspend fun run(group:WatcherGroup,alive:()->Boolean,progress:(String)->Unit={}):SavedResult=BackgroundLoadRetry.run("GROUP",alive,progress){runTarget(group,group.url,false,alive,progress)}
-    internal suspend fun runFixture(target:String,forceSurfaceRefresh:Boolean=false,alive:()->Boolean):SavedResult {
+    internal suspend fun runFixture(target:String,forceSurfaceRefresh:Boolean=false,suppressRenderEvidence:Boolean=false,alive:()->Boolean):SavedResult {
         require(java.net.URI(target).host=="127.0.0.1")
-        return runTarget(WatcherGroup(FIXTURE_GROUP_ID,"Fixture"),target,true,alive,forceSurfaceRefresh=forceSurfaceRefresh)
+        return runTarget(WatcherGroup(FIXTURE_GROUP_ID,"Fixture"),target,true,alive,forceSurfaceRefresh=forceSurfaceRefresh,suppressRenderEvidence=suppressRenderEvidence)
     }
     internal suspend fun runFixtureWithRecovery(target:String,alive:()->Boolean,
                                               configureChannel:(Int,CollectorChannel)->Unit,
@@ -36,7 +36,7 @@ class BackgroundWatcherScan(private val context:Context) {
             finally{cleaned(current)}
         }
     }
-    private suspend fun runTarget(group:WatcherGroup,target:String,fixture:Boolean,alive:()->Boolean,progress:(String)->Unit={},forceSurfaceRefresh:Boolean=false,fixtureChannel:((CollectorChannel)->Unit)?=null):SavedResult=withContext(Dispatchers.Main){
+    private suspend fun runTarget(group:WatcherGroup,target:String,fixture:Boolean,alive:()->Boolean,progress:(String)->Unit={},forceSurfaceRefresh:Boolean=false,fixtureChannel:((CollectorChannel)->Unit)?=null,suppressRenderEvidence:Boolean=false):SavedResult=withContext(Dispatchers.Main){
         withTimeout(if(fixture)300_000 else 180_000){
             val sourceDeadline=android.os.SystemClock.elapsedRealtime()+175_000L
             check(alive())
@@ -51,6 +51,7 @@ class BackgroundWatcherScan(private val context:Context) {
             val channel=CollectorChannel(browser,fixtureMode=fixture)
             var surface:BackgroundViewport?=null
             fun live()=alive()&&load.reason==null
+            fun frames()=if(fixture&&suppressRenderEvidence)0 else surface?.renderedFrames?:0
             browser.navigationDelegate=object:GeckoSession.NavigationDelegate {
                 override fun onLoadRequest(s:GeckoSession,r:GeckoSession.NavigationDelegate.LoadRequest):GeckoResult<org.mozilla.geckoview.AllowOrDeny>? {
                     val newWindow=r.target==GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW
@@ -91,21 +92,23 @@ class BackgroundWatcherScan(private val context:Context) {
                 val initialGeneration=channel.connectionGeneration
                 fun documentReady()=live()&&load.ready&&current==actualTarget&&channel.connectionGeneration==initialGeneration&&channel.connectedUrl==actualTarget
                 val frameUntil=android.os.SystemClock.elapsedRealtime()+2500
-                while(!forceSurfaceRefresh&&documentReady()&&checkNotNull(surface).renderedFrames==0&&android.os.SystemClock.elapsedRealtime()<frameUntil)delay(50)
-                if(documentReady()&&(forceSurfaceRefresh||checkNotNull(surface).renderedFrames==0)){
+                while(!forceSurfaceRefresh&&documentReady()&&frames()==0&&android.os.SystemClock.elapsedRealtime()<frameUntil)delay(50)
+                if(documentReady()&&(forceSurfaceRefresh||frames()==0)){
                     // Match the proven profile recovery: only a delivered frame
                     // on the replacement surface counts as rendering evidence.
+                    browser.setFocused(false);browser.setActive(false)
                     checkNotNull(surface).close();surface=BackgroundViewport(browser,observation);surfaceResets++
                     browser.setActive(true);browser.setFocused(true)
                     val freshUntil=android.os.SystemClock.elapsedRealtime()+5000
-                    while(documentReady()&&checkNotNull(surface).renderedFrames==0&&android.os.SystemClock.elapsedRealtime()<freshUntil)delay(50)
+                    while(documentReady()&&frames()==0&&android.os.SystemClock.elapsedRealtime()<freshUntil)delay(50)
                 }
                 check(documentReady()){load.reason?:"GROUP_NOT_READY"}
-                check(checkNotNull(surface).renderedFrames>0){"GROUP_RENDER_RETRY_FAILED"}
+                // Rendering is mandatory for pixels, not independently bound text.
+                val rendered=frames()>0
                 val trial=DesktopTrial(actualTarget,{android.os.SystemClock.elapsedRealtime()},fixture,groupId=group.id,allowRootQuery=true)
                 gate=trial;initial=false;check(trial.begin(true));val nonce=UUID.randomUUID().toString()
                 observer=launch{var last="";while(true){val phase=if(trial.phase==DesktopTrial.Phase.READING)"READING"else"LOADING";if(phase!=last){last=phase;progress(phase)};delay(500)}}
-                channel.viewportBridge=DesktopViewportBridge(checkNotNull(surface),nonce,images,{live()&&trial.active&&trial.phase==DesktopTrial.Phase.READING},background=true)
+                channel.viewportBridge=DesktopViewportBridge(checkNotNull(surface),nonce,images,{live()&&trial.active&&trial.phase==DesktopTrial.Phase.READING},background=true,capturesEnabled=rendered)
                 val result=DesktopSessionPreview.run(browser,channel,trial,nonce,actualTarget,{current},{load.ready&&live()},fastScroll=true,fixture=fixture,groupId=group.id,alive=::live,includePostText=true)
                 check(live()&&result.reason=="DONE"){load.reason?:"SCAN_"+result.reason}
                 val sourceRows=checkNotNull(result.reply).rows
@@ -118,14 +121,14 @@ class BackgroundWatcherScan(private val context:Context) {
                 // The feed result already exists. Only unresolved recognized sales get
                 // a bounded exact-permalink pass; detail failures cannot erase that result.
                 browser.setFocused(false);browser.setActive(false)
-                val detailStats=if(fixture)emptyMap()else BackgroundMissingPhotoScan(context).run(group.id,rows,images,sourceDeadline,::live,progress)
+                val detailStats=if(fixture||!rendered)emptyMap()else BackgroundMissingPhotoScan(context).run(group.id,rows,images,sourceDeadline,::live,progress)
                 check(live()){load.reason?:"CANCELLED"}
                 val photos=BackgroundPhotoEncoding.encode(rows,images)
                 check(live()){load.reason?:"CANCELLED"}
                 val counts=channel.lastViewportCaptureCounts
                 val keys=listOf("groupCaptureAttempts","groupCaptureInactive","groupCaptureAspect","groupCaptureFrame","groupCaptureLate","groupCaptureError","groupCapturePending","groupCaptureCommitted")
                 SavedResult(System.currentTimeMillis(),rows,emptyList(),photos,checkNotNull(result.reply).postTexts,
-                    checkNotNull(result.reply).stats+detailStats+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to checkNotNull(surface).renderedFrames,"groupSurfaceResets" to surfaceResets)+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
+                    checkNotNull(result.reply).stats+detailStats+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to frames(),"groupSurfaceResets" to surfaceResets,"groupRenderTextFallback" to if(rendered)0 else 1,"groupReaderErrors" to checkNotNull(surface).acquisitionErrors,"renderRuntimePaused" to (GeckoBackgroundLease.snapshot()["runtimePaused"]?:0))+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
             }catch(e:Exception){throw RenderDiagnostics.failure(context,"GROUP",e,observation,surface,surfaceResets)}finally {
                 observer?.cancel()
                 runCatching{channel.close()};runCatching{surface?.close()};images.clear()
@@ -140,9 +143,10 @@ internal class BackgroundViewport(private val browser:GeckoSession,private val o
     init { require(width in 128..2160&&height in 128..2160) }
     private var closed=false
     @Volatile internal var renderedFrames:Int=0;private set
+    @Volatile internal var acquisitionErrors:Int=0;private set
     private val thread=HandlerThread("watcher-render").apply{start()}
     private val reader=ImageReader.newInstance(width,height,PixelFormat.RGBX_8888,2).apply{
-        setOnImageAvailableListener({reader->runCatching{observation?.available();reader.acquireLatestImage()?.let{image->renderedFrames=(renderedFrames+1).coerceAtMost(100_000_000);observation?.acquired();image.close()}}.onFailure{observation?.acquisitionFailed(when(it){is IllegalStateException->1;is UnsupportedOperationException->2;is RuntimeException->3;else->4})}},Handler(thread.looper))
+        setOnImageAvailableListener({reader->runCatching{observation?.available();reader.acquireLatestImage()?.let{image->renderedFrames=(renderedFrames+1).coerceAtMost(100_000_000);observation?.acquired();image.close()}}.onFailure{acquisitionErrors=(acquisitionErrors+1).coerceAtMost(100_000_000);observation?.acquisitionFailed(when(it){is IllegalStateException->1;is UnsupportedOperationException->2;is RuntimeException->3;else->4})}},Handler(thread.looper))
     }
     private val display=browser.acquireDisplay().apply{surfaceChanged(GeckoDisplay.SurfaceInfo.Builder(reader.surface).size(width,height).build())}
     internal val surfaceValid get()=!closed&&reader.surface.isValid
