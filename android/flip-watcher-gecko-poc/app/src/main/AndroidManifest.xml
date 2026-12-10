@@ -33,19 +33,23 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".RenderComparisonActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density" />
+        <activity android:name=".EnginePocActivity" android:process=":watcher_engine" android:theme="@style/Theme.Watcher" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
+        <service android:name="androidx.work.multiprocess.RemoteWorkerService" android:process=":watcher_engine" android:exported="false" />
+        <provider android:name=".WatcherControlProvider" android:authorities="${applicationId}.watcher-control" android:exported="false" />
+
+        <activity android:name=".RenderComparisonActivity" android:process=":watcher_engine" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density" />
         <activity android:name=".ScanStatusActivity" android:theme="@style/Theme.Watcher" android:exported="false" />
-        <activity android:name=".JoinedGroupsActivity" android:exported="false" />
+        <activity android:name=".JoinedGroupsActivity" android:process=":watcher_engine" android:exported="false" />
 
         <receiver
             android:name=".ScreenOffAlarmReceiver"
             android:exported="false" />
 
         <service
-            android:name=".ScreenOffTestService"
+            android:name=".ScreenOffTestService" android:process=":watcher_engine"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
-        <service android:name=".RenderComparisonForegroundService"
+        <service android:name=".RenderComparisonForegroundService" android:process=":watcher_engine"
             android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync" android:exported="false"

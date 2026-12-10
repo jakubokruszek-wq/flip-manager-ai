@@ -10,8 +10,8 @@ object WatcherScanSummary {
     private var countedAt=0L
     private var countsKey=""
     private var counts=emptyMap<String,Int>()
-    private fun read(c:Context)=runCatching{JSONObject(c.getSharedPreferences("watcher-source-summary-v1",Context.MODE_PRIVATE).getString("current",null)?:"{}")} .getOrElse{JSONObject()}
-    private fun save(c:Context,j:JSONObject){check(c.getSharedPreferences("watcher-source-summary-v1",Context.MODE_PRIVATE).edit().putString("current",j.toString()).commit())}
+    private fun read(c:Context)=runCatching{JSONObject(WatcherPreferences.get(c,"watcher-source-summary-v1").getString("current",null)?:"{}")} .getOrElse{JSONObject()}
+    private fun save(c:Context,j:JSONObject){check(WatcherPreferences.get(c,"watcher-source-summary-v1").edit().putString("current",j.toString()).commit())}
     fun start(c:Context,cycle:String,groups:List<WatcherGroup>)=synchronized(guard){
         val previous=read(c)
         if(previous.optString("cycle")==cycle)return@synchronized
