@@ -1,0 +1,25 @@
+name: Check public Maven mirrors for Watcher build
+on:
+  push:
+    paths: ['.github/workflows/watcher-maven-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  endpoints:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Compare exact public Kotlin plugin coordinates
+        run: |
+          python3 - <<'PY'
+          import urllib.request,hashlib
+          suffix='org/jetbrains/kotlin/android/org.jetbrains.kotlin.android.gradle.plugin/2.4.20/org.jetbrains.kotlin.android.gradle.plugin-2.4.20.pom'
+          for origin in ['https://maven-central.storage-download.googleapis.com/maven2/','https://repo.maven.apache.org/maven2/','https://plugins.gradle.org/m2/']:
+              url=origin+suffix
+              try:
+                  with urllib.request.urlopen(url,timeout=20) as r:
+                      data=r.read(65536)
+                      print(url,r.status,len(data),hashlib.sha256(data).hexdigest())
+                      print(data.decode('utf-8')[:4000])
+              except Exception as e: print(url,type(e).__name__,str(e))
+          PY
