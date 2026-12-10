@@ -35,6 +35,11 @@ class EngineProcessInstrumentedTest {
         val prefs=WatcherAutomation.preferences(context);val nonce=java.util.UUID.randomUUID().toString()
         prefs.edit().putBoolean("enabled",false).putString(RemoteEngineFixture.NONCE,nonce).putInt("engine_fixture_go",0).putInt("engine_fixture_stage",0).commit()
         var id:java.util.UUID?=null
+        suspend fun proofStage(label:String,ready:()->Boolean){
+            try{withTimeout(45000){while(!ready())delay(100)}}catch(error:TimeoutCancellationException){
+                throw AssertionError("$label: created=${prefs.getInt("engine_fixture_browser_created_pid",0)}, browser=${prefs.getInt("engine_fixture_browser_pid",0)}, title=${prefs.getInt("engine_fixture_browser_title",0)}, closed=${prefs.getInt("engine_fixture_closed_pid",0)}, shutdown=${prefs.getInt("engine_fixture_shutdown_stage",-1)}, work=${prefs.getInt("engine_fixture_active_work",-1)}, windows=${prefs.getInt("engine_fixture_windows",-1)}",error)
+            }
+        }
         suspend fun stage(n:Int)=withTimeout(90000){while(prefs.getInt("engine_fixture_stage",0)<n)delay(100)}
         try{
             ActivityScenario.launch(PocActivity::class.java).use{scenario->
@@ -56,6 +61,7 @@ class EngineProcessInstrumentedTest {
                 assertEquals(WorkInfo.State.SUCCEEDED,info.state)
                 assertFalse("Actual photos must complete with the display asleep",power.isInteractive)
                 shell("input keyevent KEYCODE_WAKEUP");shell("wm dismiss-keyguard")
+                android.util.Log.i("WatcherEngineTest","Original profile and real photos passed hidden/resumed/asleep")
                 val out=info.outputData
                 assertNotEquals(android.os.Process.myPid(),out.getInt("pid",0))
                 for(key in listOf("firstFrames","secondFrames","firstPhotos","secondPhotos"))assertTrue(key,out.getInt(key,0)>0)
@@ -66,10 +72,12 @@ class EngineProcessInstrumentedTest {
                 context.startActivity(android.content.Intent(context,EngineFixtureActivity::class.java)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                     .putExtra(RemoteEngineFixture.NONCE,nonce).putExtra("fixture_url","http://127.0.0.1:$port/browser-proof/"))
-                withTimeout(45000){while(prefs.getInt("engine_fixture_browser_pid",0)==0)delay(100)}
+                proofStage("Browser must restore original profile"){prefs.getInt("engine_fixture_browser_pid",0)!=0}
+                android.util.Log.i("WatcherEngineTest","Warm browser restored original profile")
                 assertEquals(out.getInt("pid",0),prefs.getInt("engine_fixture_browser_pid",0))
                 context.startActivity(android.content.Intent(context,PocActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                withTimeout(45000){while(prefs.getInt("engine_fixture_closed_pid",0)==0)delay(100)}
+                proofStage("Stopped browser must retire engine"){prefs.getInt("engine_fixture_closed_pid",0)!=0}
+                android.util.Log.i("WatcherEngineTest","Warm engine shutdown callback completed")
                 assertEquals(out.getInt("pid",0),prefs.getInt("engine_fixture_closed_pid",0))
                 delay(1500)
                 prefs.edit().putInt("engine_fixture_stage",0).putInt("engine_fixture_go",2).commit()

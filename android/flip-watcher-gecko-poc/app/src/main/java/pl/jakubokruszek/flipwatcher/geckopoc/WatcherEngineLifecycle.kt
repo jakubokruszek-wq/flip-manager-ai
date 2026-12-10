@@ -47,12 +47,20 @@ internal object WatcherEngineLifecycle {
             override fun onActivitySaveInstanceState(activity:Activity,state:Bundle){}
         })
     }
+    private fun fixtureStage(stage:Int){
+        val prefs=WatcherAutomation.preferences(application)
+        if(prefs.getString(RemoteEngineFixture.NONCE,null)!=null)prefs.edit().putInt("engine_fixture_shutdown_stage",stage).putInt("engine_fixture_active_work",work).putInt("engine_fixture_windows",activities.size).commit()
+    }
     @Synchronized private fun retireIfIdle(){
-        if(!usedWindow||activities.isNotEmpty()||work!=0||retiring||GeckoHost.fixtureRuntimeAllowed)return
+        fixtureStage(0)
+        if(!usedWindow||activities.isNotEmpty()||work!=0||retiring)return
         retiring=true
+        fixtureStage(1)
         // FIFO archive barrier prevents shutdown from losing a queued save.
         ResultArchiveJobs.flush {
+            fixtureStage(2)
             GeckoHost.shutdown {
+                fixtureStage(3)
                 // Queue a future kick in the surviving dashboard before exiting ONLY
                 // this managed engine process, after Gecko released its profile lock.
                 runCatching{
