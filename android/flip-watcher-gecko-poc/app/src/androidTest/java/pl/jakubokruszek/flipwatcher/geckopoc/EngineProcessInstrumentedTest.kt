@@ -14,6 +14,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class EngineProcessInstrumentedTest {
     private val context:Context=ApplicationProvider.getApplicationContext()
+    private fun shell(command:String){
+        val descriptor=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use{it.readBytes()}
+    }
     @Test fun originalProfileSurvivesUpdateAndFramesContinueAcrossDashboardPauseAndResume()=runBlocking {
         val proof=context.getSharedPreferences("engine-profile-proof-v1",Context.MODE_PRIVATE)
         val original=checkNotNull(proof.getString("nonce",null)){"Upgrade profile seed is required"}
@@ -44,9 +48,14 @@ class EngineProcessInstrumentedTest {
                 assertTrue("Actual original-profile photos",prefs.getInt("engine_fixture_first_photos",0)>0)
                 scenario.moveToState(Lifecycle.State.RESUMED);delay(1500)
                 scenario.moveToState(Lifecycle.State.CREATED);delay(1500)
+                shell("input keyevent KEYCODE_SLEEP")
+                val power=context.getSystemService(android.os.PowerManager::class.java)
+                withTimeout(10000){while(power.isInteractive)delay(100)}
                 prefs.edit().putInt("engine_fixture_go",2).commit()
                 val info=withTimeout(180000){var result=manager.getWorkInfoById(work.id).get();while(result==null||!result.state.isFinished){delay(100);result=manager.getWorkInfoById(work.id).get()};checkNotNull(result)}
                 assertEquals(WorkInfo.State.SUCCEEDED,info.state)
+                assertFalse("Actual photos must complete with the display asleep",power.isInteractive)
+                shell("input keyevent KEYCODE_WAKEUP");shell("wm dismiss-keyguard")
                 val out=info.outputData
                 assertNotEquals(android.os.Process.myPid(),out.getInt("pid",0))
                 for(key in listOf("firstFrames","secondFrames","firstPhotos","secondPhotos"))assertTrue(key,out.getInt(key,0)>0)
@@ -73,6 +82,7 @@ class EngineProcessInstrumentedTest {
                 assertEquals(0,renewed.outputData.getInt("paused",-1))
             }
         }finally{
+            shell("input keyevent KEYCODE_WAKEUP");shell("wm dismiss-keyguard")
             GeckoHost.fixtureRuntimeAllowed=true
             id?.let{WorkManager.getInstance(context).cancelWorkById(it).result.get()}
             prefs.edit().remove(RemoteEngineFixture.NONCE).remove("engine_fixture_go").remove("engine_fixture_stage").commit();server.close()
