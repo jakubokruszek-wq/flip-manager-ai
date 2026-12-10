@@ -19,7 +19,8 @@ internal object WatcherEngineLifecycle {
     private val activities=Collections.newSetFromMap(IdentityHashMap<Activity,Boolean>())
     @Volatile var retiring=false;private set
     private var work=0
-    private var usedWindow=false
+    @Volatile private var usedWindow=false
+    val scanReady:Boolean get()=!usedWindow&&!retiring
     private var diagnosticPending=false
     private lateinit var application:Application
     @Synchronized fun beginDiagnosticWork():Boolean {if(retiring)return false;work++;return true}

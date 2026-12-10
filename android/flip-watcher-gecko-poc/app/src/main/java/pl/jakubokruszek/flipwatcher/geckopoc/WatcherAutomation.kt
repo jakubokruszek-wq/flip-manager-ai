@@ -147,7 +147,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
     private fun blockedByWindow():Boolean {
         val manualBlocked=manualBackgroundOnly&&!manualBackgroundReady()
         if(manualBlocked)manualWindowInterrupted=true
-        return WatcherAutomation.uiVisible||manualBlocked
+        return WatcherAutomation.uiVisible||manualBlocked||(WatcherProcess.scanner&&!WatcherEngineLifecycle.scanReady)
     }
     internal open fun interruptionReason()=stopReason
     internal open fun scheduleFuture(context:Context)=WatcherAutomation.scheduleNext(context)
