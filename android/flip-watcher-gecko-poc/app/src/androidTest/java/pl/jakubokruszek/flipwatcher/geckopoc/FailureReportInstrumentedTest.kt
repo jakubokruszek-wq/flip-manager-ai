@@ -77,7 +77,7 @@ class FailureReportInstrumentedTest {
             if(mode==2){assertTrue(outcome.exceptionOrNull() is CancellationException);assertEquals(1,captures)}
             else {
                 assertEquals(ListenableWorker.Result.success(),outcome.getOrThrow());assertEquals(2,captures)
-                assertEquals("GROUP_RENDER_RETRY_FAILED",WatcherScanStatus.read(context).reason)
+                assertEquals("CAPTURE_PARTIAL",WatcherScanStatus.read(context).reason)
             }
             WatcherOutbox(context).use{q->
                 q.readableDatabase.rawQuery("SELECT COUNT(*) FROM capture_reports WHERE slot=? AND sent=0",arrayOf(slot)).use{c->
