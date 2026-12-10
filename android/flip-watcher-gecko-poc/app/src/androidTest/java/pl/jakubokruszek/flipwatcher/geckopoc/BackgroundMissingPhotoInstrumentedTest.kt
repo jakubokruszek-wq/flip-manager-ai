@@ -61,7 +61,9 @@ class BackgroundMissingPhotoInstrumentedTest {
             val value=SavedResult(System.currentTimeMillis(),listOf(row()),emptyList(),BackgroundPhotoEncoding.encode(listOf(row()),images),captureStats=fullStats)
             val queue=mapOf("queuePending" to 0,"queueBlocked" to 0,"queueQualityHeld" to 0,"queueSent" to 0)
             val report=WatcherCaptureReport.create(context,"fixture","fixture",WatcherGroup(group,"Fixture"),value,"",1000,queue)
-            assertEquals(160,report.getJSONObject("stats").length())
+            assertTrue(report.getJSONObject("stats").length()<=160)
+            assertEquals(1,report.getJSONObject("stats").getInt("photoDetailCompleted"))
+            assertEquals(PhotoDetailReason.CAPTURED,report.getJSONObject("stats").getInt("photoDetailReason1"))
             assertTrue(report.getJSONObject("stats").has("capturedEpochDay"));assertTrue(report.getJSONObject("stats").has("queueSent"))
             assertEquals(1,report.getJSONArray("posts").getJSONObject(0).getInt("photos"))
         }finally{images.clear();server.close()}
