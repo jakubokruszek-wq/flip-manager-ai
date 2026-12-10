@@ -21,7 +21,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 /** Explicit diagnostic priority factor only: no browser, scan, wake lock or offer writes. */
-class RenderComparisonForegroundService:Service() {
+open class RenderComparisonForegroundService:Service() {
  private var engineOwned=false
  override fun onCreate(){super.onCreate();if(WatcherProcess.scanner){engineOwned=WatcherEngineLifecycle.beginDiagnosticWork();check(engineOwned)}}
  private var owned:Entry?=null
@@ -91,6 +91,10 @@ class RenderComparisonForegroundService:Service() {
    entry.active=false;entry.service=null;entry.ready.complete(false)
    if(current===entry)current=null
   }
+  private fun serviceIntent(context:Context):Intent =
+   if(GeckoHost.fixtureRuntimeAllowed&&!WatcherProcess.scanner)
+    Intent().setClassName(context,context.packageName+".MainFixtureRenderComparisonService")
+   else Intent(context,RenderComparisonForegroundService::class.java)
   /** The Activity remains visible until this returns a confirmed foreground acknowledgment. */
   suspend fun start(context:Context,run:String,arm:Int):Boolean {
    var attempted:Entry?=null
@@ -104,7 +108,7 @@ class RenderComparisonForegroundService:Service() {
      val entry=Entry(run,arm);attempted=entry;current=entry
      var acknowledged=false
      try {
-      context.applicationContext.startForegroundService(Intent(context,RenderComparisonForegroundService::class.java).putExtra(EXTRA_OWNER,entry.token))
+      context.applicationContext.startForegroundService(serviceIntent(context).putExtra(EXTRA_OWNER,entry.token))
       acknowledged=withTimeoutOrNull(5000){entry.ready.await()}==true && current===entry && entry.active
       acknowledged
      }catch(e:kotlinx.coroutines.CancellationException){throw e}
@@ -129,7 +133,7 @@ class RenderComparisonForegroundService:Service() {
    val entry=current?.takeIf{it.run==run&&it.arm==arm}?:return
    val service=entry.service
    if(service!=null)service.finish(entry)
-   else {revoke(entry);context.applicationContext.stopService(Intent(context,RenderComparisonForegroundService::class.java))}
+   else {revoke(entry);context.applicationContext.stopService(serviceIntent(context))}
   }
  }
 }
