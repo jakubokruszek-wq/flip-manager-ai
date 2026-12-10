@@ -1,0 +1,43 @@
+name: Validate Watcher 134 rendered photos before release
+on:
+  push:
+    paths: ['.github/workflows/watcher-render-validation.yml']
+permissions:
+  contents: read
+jobs:
+  rendered-photos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e20bcda3c6102a21b1500212e3e990d2ade8397e
+      - name: Require the exact release source
+        run: test "$(git rev-parse HEAD)" = e20bcda3c6102a21b1500212e3e990d2ade8397e
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify forced surface recovery, background photos and display-asleep photos
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          working-directory: android/flip-watcher-gecko-poc
+          script: ./gradlew --no-daemon connectedDebugAndroidTest -PGECKO_POC_VERSION_CODE=8776 -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=pl.jakubokruszek.flipwatcher.geckopoc.WatcherAutomationInstrumentedTest#groupRecreatesStalledSurfaceAndKeepsBoundPhotosAfterActualFrame,pl.jakubokruszek.flipwatcher.geckopoc.WatcherAutomationInstrumentedTest#actualBackgroundRendererReadsExactRowsAndBoundPhotoWithoutActivity,pl.jakubokruszek.flipwatcher.geckopoc.WatcherAutomationInstrumentedTest#colouredPosterBackgroundCaptureWorksWithDisplayAsleep
+      - name: Upload verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watcher-134-rendered-photo-verification
+          path: android/flip-watcher-gecko-poc/app/build/reports/androidTests/
+          if-no-files-found: ignore
