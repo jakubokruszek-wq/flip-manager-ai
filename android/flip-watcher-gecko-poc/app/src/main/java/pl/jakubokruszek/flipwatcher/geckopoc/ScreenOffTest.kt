@@ -115,6 +115,8 @@ class ScreenOffAlarmReceiver : BroadcastReceiver() {
 
 /** Short-lived (≤ 3 min) foreground service that runs the local fixture scan once and stops. */
 class ScreenOffTestService : Service() {
+    private var engineOwned=false
+    override fun onCreate(){super.onCreate();if(WatcherProcess.scanner){engineOwned=WatcherEngineLifecycle.beginDiagnosticWork();check(engineOwned)}}
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -160,6 +162,7 @@ class ScreenOffTestService : Service() {
     override fun onDestroy() {
         scope.cancel()
         wakeLock?.let { if (it.isHeld) it.release() }
+        if(engineOwned){engineOwned=false;WatcherEngineLifecycle.endWork()}
         super.onDestroy()
     }
 

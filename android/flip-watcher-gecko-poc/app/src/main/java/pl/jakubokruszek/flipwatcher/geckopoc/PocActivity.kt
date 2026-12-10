@@ -94,7 +94,7 @@ open class PocActivity : ComponentActivity() {
     private var reviewLast:ReviewDataSummary?=null
     private var reviewSnapshot:ReviewDataSummary?=null
     private var reviewReportPending=false
-    private val reviewPrefs get()=getSharedPreferences(groupPreference("review_data_counts_v1"),MODE_PRIVATE)
+    private val reviewPrefs get()=WatcherPreferences.get(this,groupPreference("review_data_counts_v1"))
     private var desktopBusy=false
     private var desktopGate:DesktopTrial?=null
     private var desktopNonce:String?=null
@@ -109,7 +109,7 @@ open class PocActivity : ComponentActivity() {
     private var ocrReportPending=false
     private var reviewOcrActive=false
     private val ocrResults=linkedMapOf<String,DesktopRow>()
-    private val ocrPrefs get()=getSharedPreferences(groupPreference("ocr_counts_v1"),MODE_PRIVATE)
+    private val ocrPrefs get()=WatcherPreferences.get(this,groupPreference("ocr_counts_v1"))
     private var desktopRows:List<DesktopRow> = emptyList()
     private var savedResult:SavedResult?=null
     private val savedThumbnails=DesktopThumbnails()
@@ -182,7 +182,7 @@ open class PocActivity : ComponentActivity() {
             }.create().also{it.show()}
     }
     private var desktopResultText:TextView?=null
-    private val desktopPrefs get()=getSharedPreferences(groupPreference("desktop_trial_summary_v1"),MODE_PRIVATE)
+    private val desktopPrefs get()=WatcherPreferences.get(this,groupPreference("desktop_trial_summary_v1"))
     private var shareResolver: ShareLinkResolver? = null
     internal var lastShareResultDialog: AlertDialog? = null; private set
     private val shareResults by lazy { ShareLinkResultStore(this) }
@@ -226,6 +226,7 @@ open class PocActivity : ComponentActivity() {
                 "OPEN"->askConsentAndOpen()
                 "OCR"->Unit // Dispatched once the saved archive finishes loading.
                 "CLEAR"->clearSessionData()
+                "NETWORK"->runNetworkControl()
             }
         }
         render()
@@ -555,7 +556,7 @@ open class PocActivity : ComponentActivity() {
     private var reviewPhotosActive=false
     private var photoLast:PhotoSummary?=null
     private var photoReportPending=false
-    private val photoPrefs get()=getSharedPreferences(groupPreference("photo_collection_v1"),MODE_PRIVATE)
+    private val photoPrefs get()=WatcherPreferences.get(this,groupPreference("photo_collection_v1"))
     private fun offerPictures(id:String)=desktopThumbnails.rows(id).ifEmpty{savedThumbnails.rows(id)}
     private fun hasOfferPhoto(id:String)=desktopThumbnails.rows(id).isNotEmpty()||savedResult?.photos?.any{it.postId==id&&!it.crop}==true
     private fun savePhotos(value:PhotoSummary){photoLast=value;photoPrefs.edit().putString("last",value.encode()).commit()}
@@ -634,7 +635,7 @@ open class PocActivity : ComponentActivity() {
             .setNegativeButton("Anuluj",null).setPositiveButton("Zapisz zdjęcia"){_,_->start()}.create().also{it.setCanceledOnTouchOutside(false);it.show()}
     }
 
-    private val photoDiagnosisPrefs get()=getSharedPreferences(groupPreference("photo_diagnosis_v1"),MODE_PRIVATE)
+    private val photoDiagnosisPrefs get()=WatcherPreferences.get(this,groupPreference("photo_diagnosis_v1"))
     private fun savePhotoDiagnosis(id:String,reason:String,details:Map<String,Int>,checks:Map<String,Int>){
         photoDiagnosisPrefs.edit().putString("last",PhotoDiagnosis(id,reason,details,checks).encode()).commit()
     }
@@ -1475,6 +1476,7 @@ open class PocActivity : ComponentActivity() {
 
     // ---- listener control test (local page, own session, no Facebook)
     private fun runNetworkControl() {
+        if(openEngine("NETWORK"))return
         if (responseBusy || scanning || inspectingDom) return
         inspectingDom = true
         render()

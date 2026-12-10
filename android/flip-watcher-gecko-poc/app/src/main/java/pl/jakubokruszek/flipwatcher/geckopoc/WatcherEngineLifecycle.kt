@@ -20,7 +20,11 @@ internal object WatcherEngineLifecycle {
     @Volatile var retiring=false;private set
     private var work=0
     private var usedWindow=false
+    private var diagnosticPending=false
     private lateinit var application:Application
+    @Synchronized fun beginDiagnosticWork():Boolean {if(retiring)return false;work++;return true}
+    fun diagnosticRequested(){diagnosticPending=true}
+    fun diagnosticFinished(){handler.post{diagnosticPending=false;activities.filterIsInstance<RenderComparisonActivity>().forEach{it.finish()}}}
     @Synchronized fun beginWork():Boolean {
         if(retiring||usedWindow)return false
         work++;return true
@@ -33,7 +37,7 @@ internal object WatcherEngineLifecycle {
             override fun onActivityCreated(activity:Activity,state:Bundle?){usedWindow=true;activities.add(activity)}
             override fun onActivityStopped(activity:Activity){
                 // No stopped browser Activity can resume a retired Gecko runtime.
-                if(!activity.isChangingConfigurations)activity.finish()
+                if(!activity.isChangingConfigurations&&!(activity is RenderComparisonActivity&&diagnosticPending))activity.finish()
             }
             override fun onActivityDestroyed(activity:Activity){activities.remove(activity);handler.postDelayed({retireIfIdle()},1500)}
             override fun onActivityStarted(activity:Activity){}
