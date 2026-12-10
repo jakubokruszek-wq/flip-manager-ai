@@ -22,6 +22,8 @@ import java.util.UUID
 
 /** Explicit diagnostic priority factor only: no browser, scan, wake lock or offer writes. */
 class RenderComparisonForegroundService:Service() {
+ private var engineOwned=false
+ override fun onCreate(){super.onCreate();if(WatcherProcess.scanner){engineOwned=WatcherEngineLifecycle.beginDiagnosticWork();check(engineOwned)}}
  private var owned:Entry?=null
  private val handler=Handler(Looper.getMainLooper())
  private var expiry:Runnable?=null
@@ -68,6 +70,7 @@ class RenderComparisonForegroundService:Service() {
   owned?.let(::revoke);owned=null
   stopForeground(STOP_FOREGROUND_REMOVE)
   if(retiring===this)retiring=null
+  if(engineOwned){engineOwned=false;WatcherEngineLifecycle.endWork()}
   super.onDestroy()
  }
  private class Entry(val run:String,val arm:Int){

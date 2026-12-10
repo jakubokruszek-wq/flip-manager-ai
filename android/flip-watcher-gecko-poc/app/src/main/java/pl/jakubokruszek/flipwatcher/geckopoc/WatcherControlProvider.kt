@@ -45,6 +45,10 @@ class WatcherControlProvider:ContentProvider() {
                     })}
                 }
             }
+            "comparison"->{
+                RenderComparisonWorker.enqueue(c,checkNotNull(args.getString("run")),WatcherGroup(checkNotNull(args.getString("group")),checkNotNull(args.getString("name"))),args.getInt("width"),args.getInt("height"),args.getBoolean("runtimeLease"),args.getBoolean("foreground"),args.getBoolean("frameSignal"))
+                Bundle().apply{putBoolean("ok",true)}
+            }
             "work"->{when(args.getString("action")){
                 "enable"->WatcherAutomation.configure(c,true)
                 "disable"->WatcherAutomation.configure(c,false)
@@ -62,7 +66,7 @@ class WatcherControlProvider:ContentProvider() {
             else->error("WATCHER_CONTROL_METHOD")
         }
     }
-    private fun checkedName(args:Bundle)=checkNotNull(args.getString("name")).also{require(it in WatcherPreferences.allowed)}
+    private fun checkedName(args:Bundle)=checkNotNull(args.getString("name")).also{require(WatcherPreferences.isAllowed(it))}
     private fun bundle(values:Map<String,*>):Bundle=Bundle().apply{for((k,v)in values)when(v){
         is String->putString(k,v);is Boolean->putBoolean(k,v);is Int->putInt(k,v);is Long->putLong(k,v);is Float->putFloat(k,v)
         is Set<*>->putStringArrayList(k,ArrayList(v.filterIsInstance<String>()))

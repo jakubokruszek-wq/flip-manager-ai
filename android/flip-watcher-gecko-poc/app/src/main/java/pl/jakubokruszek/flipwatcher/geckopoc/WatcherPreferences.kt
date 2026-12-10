@@ -7,10 +7,12 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Main-process ownership avoids the unsupported multi-process SharedPreferences cache mode. */
 internal object WatcherPreferences {
-    val allowed=setOf("watcher-automation-v1","watcher-scan-status-v1","watcher-source-summary-v1","watcher-memory-observations-v1","gecko_poc")
+    val allowed=setOf("watcher-automation-v1","watcher-scan-status-v1","watcher-source-summary-v1","watcher-memory-observations-v1","gecko_poc","watcher-render-comparison-v1","share_link_terminal_result_v1")
+    private val groupStores=setOf("review_data_counts_v1","ocr_counts_v1","desktop_trial_summary_v1","photo_collection_v1","photo_diagnosis_v1")
+    fun isAllowed(name:String)=name in allowed||groupStores.any{base->name==base||name.startsWith(base+"_")&&name.removePrefix(base+"_").matches(Regex("[A-Za-z0-9_.-]{1,100}"))}
     private val remote=ConcurrentHashMap<String,RemotePreferences>()
     fun get(context:Context,name:String):SharedPreferences {
-        require(name in allowed)
+        require(isAllowed(name))
         return if(!WatcherProcess.scanner)context.getSharedPreferences(name,Context.MODE_PRIVATE)
         else remote.getOrPut(name){RemotePreferences(context.applicationContext,name)}
     }

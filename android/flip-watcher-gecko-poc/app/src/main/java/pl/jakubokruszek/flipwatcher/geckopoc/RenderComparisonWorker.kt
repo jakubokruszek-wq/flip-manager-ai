@@ -82,7 +82,12 @@ class RenderComparisonWorker(context:Context,parameters:WorkerParameters):Corout
             require(UUID.fromString(run).toString()==run&&group.type=="GROUP")
             require(width in 128..2160&&height in 128..2160&&width.toLong()*height<=4_000_000)
             val input=Data.Builder().putString("run",run).putString("group",group.id).putString("name",group.name.take(200)).putInt("width",width).putInt("height",height).putBoolean("runtimeLease",runtimeLease).putBoolean("foreground",foreground).putBoolean("frameSignal",frameSignal).build()
-            val work=OneTimeWorkRequestBuilder<RenderComparisonWorker>().setInputData(input)
+            if(WatcherProcess.scanner){
+                WatcherEngineLifecycle.diagnosticRequested()
+                check(WatcherProcess.call(context,"comparison",android.os.Bundle().apply{putString("run",run);putString("group",group.id);putString("name",group.name);putInt("width",width);putInt("height",height);putBoolean("runtimeLease",runtimeLease);putBoolean("foreground",foreground);putBoolean("frameSignal",frameSignal)}).getBoolean("ok"))
+                return
+            }
+            val work=androidx.work.OneTimeWorkRequest.Builder(RemoteRenderComparisonWorker::class.java).setInputData(Data.Builder().putAll(input).putAll(WatcherProcess.workData(context)).build())
                 .setInitialDelay(2,TimeUnit.SECONDS).setBackoffCriteria(BackoffPolicy.LINEAR,10,TimeUnit.SECONDS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
             WorkManager.getInstance(context).enqueueUniqueWork("watcher-render-comparison-$run-${if(frameSignal)7 else if(foreground){if(runtimeLease)6 else 5}else if(runtimeLease)4 else 3}",ExistingWorkPolicy.KEEP,work)

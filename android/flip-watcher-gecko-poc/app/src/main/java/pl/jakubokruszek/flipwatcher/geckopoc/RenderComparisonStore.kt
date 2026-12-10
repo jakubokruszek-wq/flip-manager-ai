@@ -13,7 +13,7 @@ internal object RenderComparisonStore {
     private const val KEY="latest"
     private const val MAX_BYTES=65536
     private val statKey=Regex("[A-Za-z][A-Za-z0-9]{0,40}")
-    private fun preferences(context:Context)=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
+    private fun preferences(context:Context)=WatcherPreferences.get(context,PREFS)
     private fun read(context:Context):JSONObject {
         val raw=preferences(context).getString(KEY,null)?:return JSONObject()
         return if(raw.length>MAX_BYTES)JSONObject() else runCatching{JSONObject(raw)}.getOrDefault(JSONObject())
