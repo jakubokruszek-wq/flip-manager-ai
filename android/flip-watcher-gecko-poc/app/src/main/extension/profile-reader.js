@@ -397,7 +397,7 @@ async function run(w,m,fields,preview,send,network=async()=>null){
     const old=rows.get(id);if(!old||boundText.length>(texts.get(id)?.length||0))rows.set(id,r);stats.dom++;
     if(boundText&&!texts.has(id)&&textBytes+boundText.length<=64000){texts.set(id,boundText.slice(0,12000));textBytes+=boundText.length;}
    }
-   if(captured.has(id)||!rows.has(id))continue;
+   if(m.photosConsent===false||captured.has(id)||!rows.has(id))continue;
    const candidates=photoNodes(card,preview,m.fixture===true);
    const media=new Set((record?.media||[]).filter(p=>p.exactAssociation===true&&p.exactPostId===numeric).map(p=>preview.imageURL(p.url)).filter(Boolean));
    if(media.size){for(const node of Array.from(w.document.images||[]).slice(0,500)){

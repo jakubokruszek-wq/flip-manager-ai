@@ -138,6 +138,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
         return WatcherAutomation.uiVisible||manualBlocked
     }
     internal open fun interruptionReason()=stopReason
+    internal open fun scheduleFuture(context:Context)=WatcherAutomation.scheduleNext(context)
     internal open fun recoverInterrupted(context:Context)=WatcherAutomation.recoverInterrupted(context)
     internal open fun continueScan(context:Context)=WatcherAutomation.continuation(context)
     internal open fun sourceTimeoutMs(remaining:Long)=minOf(175_000L,(remaining-30_000L).coerceAtLeast(1L))
@@ -196,8 +197,14 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
                         if(windowReopened>0&&prefs.getString("completed_slot",null)==windowKey)
                             check(prefs.edit().remove("completed_slot").putBoolean("completed_capture_ok",false).commit())
                         // Diagnostics retry independently and never prevent business queue delivery.
-                        for(attempt in 0 until 3){val diagnostic=queue.nextReport(credentials.deviceId,if(RenderDiagnostics.enabled(context))slot else null)?:break
-                            try{sendReport(credentials,diagnostic);queue.reportSent(diagnostic.id)}catch(_:Exception){break}}
+                        suspend fun deliverReport():Boolean {
+                            return try {
+                                if(userStopped())return false
+                                val diagnostic=queue.nextReport(credentials.deviceId,slot)?:return false
+                                sendReport(credentials,diagnostic);queue.reportSent(diagnostic.id);true
+                            }catch(e:CancellationException){throw e}catch(_:Exception){false}
+                        }
+                        for(attempt in 0 until 3)if(!deliverReport())break
                         val alreadyCompleted=requested==null&&prefs.getString("completed_slot",null)==slot
                         if(!scheduleDue&&!queue.hasDue(credentials.deviceId,System.currentTimeMillis())){WatcherScanStatus.checked(context,"WINDOW_NOT_DUE");return@withTimeout}
                         if(alreadyCompleted&&!queue.hasDue(credentials.deviceId,System.currentTimeMillis())){WatcherScanStatus.checked(context,if(prefs.getBoolean("completed_capture_ok",false))"SLOT_COMPLETED"else"SLOT_PARTIAL");return@withTimeout}
@@ -276,8 +283,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
                             // One bounded retry for degraded capture; do not spin forever on the same source.
                             if(SourceRetryPolicy.closeCapture(issue,prior)){queue.completeScan(slot,group.key);if(requested!=null)queue.completeScan(windowKey,group.key)}
                             else{lastIssue=issue;queue.log(issue)}
-                            val diagnostic=queue.nextReport(credentials.deviceId,if(RenderDiagnostics.enabled(context))slot else null)
-                            if(diagnostic!=null)runCatching{sendReport(credentials,diagnostic);queue.reportSent(diagnostic.id)}
+                            deliverReport()
                             queue.log("SCAN_SAVED",result.rows.size)
                             updateCounts{it.copy(posts=it.posts+result.rows.size,photos=it.photos+result.photos.size)}
                             flush()
@@ -296,6 +302,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
                                 val hadAttempt=queue.attemptedSources(slot).contains(group.key)
                                 val evidence=WatcherCaptureReport.create(context,slot,run,group,null,lastIssue,android.os.SystemClock.elapsedRealtime()-groupClock,queue.transferCounts(),(e as? ProfileReadFailure)?.stats?:(e as? RenderObservationFailure)?.stats?:emptyMap())
                                 runCatching{queue.report(credentials.deviceId,slot,group.key,evidence)}
+                                deliverReport()
                                 if(SourceRetryPolicy.closeFailure(lastIssue,hadAttempt)){queue.completeScan(slot,group.key);if(requested!=null)queue.completeScan(windowKey,group.key)}
                                 updateCounts{it.copy(phase="PREPARING",reason=lastIssue)}
                                 if(SourceRetryPolicy.pauseForNetwork(lastIssue)){networkPaused=true;break}
@@ -349,7 +356,7 @@ open class WatcherAutomationWorker(context:Context,parameters:WorkerParameters):
                     throw e
                 }
                 catch(e:Exception){if(userStopped())return@use Result.success();val reason=if(e is WatcherUpload.HttpFailure)"UPLOAD_HTTP_"+e.status else WatcherAutomation.errorCode(e);queue.log(reason);begin();WatcherScanStatus.finish(context,run,"ERROR",reason);Result.retry()}
-                finally{ticker?.cancel();runCatching{WatcherAutomation.scheduleNext(context)}}
+                finally{ticker?.cancel();runCatching{scheduleFuture(context)}}
             }
         }
     }

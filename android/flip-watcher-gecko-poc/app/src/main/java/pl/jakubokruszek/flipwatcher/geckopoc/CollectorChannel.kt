@@ -145,7 +145,7 @@ class CollectorChannel(
     }
     suspend fun desktopPreview(nonce:String,documentAfter:Long,remainingMs:Int,group:String=PocPolicy.APPROVED_GROUP_ID,previous:DesktopDocumentProof?=null,baseline:Boolean=false,gesture:Boolean=false,fastScroll:Boolean=false,expandMessages:Boolean=false,includePostText:Boolean=false):DesktopReply? {
         if(desktopNonce!=nonce||previous==null)return null
-        val result=request(nonce,JSONObject().put("type","desktopPreview").put("nonce",nonce).put("consent",true).put("groupId",group).put("allowLoopback",fixtureMode).put("documentAfter",documentAfter).put("remainingMs",remainingMs).put("previousDocumentId",previous.documentId).put("previousTimeOrigin",previous.timeOrigin).put("baselineScroll",baseline).put("gestureScroll",gesture).put("fastScroll",fastScroll).put("viewportConsent",!baseline&&viewportBridge!=null).put("photosConsent",!baseline&&viewportBridge!=null).put("messageConsent",expandMessages).put("includePostText",includePostText),remainingMs.toLong().coerceIn(500,60_000))
+        val result=request(nonce,JSONObject().put("type","desktopPreview").put("nonce",nonce).put("consent",true).put("groupId",group).put("allowLoopback",fixtureMode).put("documentAfter",documentAfter).put("remainingMs",remainingMs).put("previousDocumentId",previous.documentId).put("previousTimeOrigin",previous.timeOrigin).put("baselineScroll",baseline).put("gestureScroll",gesture).put("fastScroll",fastScroll).put("viewportConsent",!baseline&&viewportBridge!=null).put("photosConsent",!baseline&&viewportBridge?.capturesEnabled==true).put("messageConsent",expandMessages).put("includePostText",includePostText),remainingMs.toLong().coerceIn(500,60_000))
         return DesktopProtocol.parse(result,nonce,group,includePostText)
     }
     fun abortDesktop(){viewportBridge?.let{it.close();lastViewportCaptureCounts=it.captureCounts.toList()};viewportBridge=null;desktopNonce=null;runCatching{port?.postMessage(JSONObject().put("type","abortDesktopPreview").put("nonce",UUID.randomUUID().toString()))}}
@@ -329,7 +329,7 @@ class CollectorChannel(
     internal suspend fun profilePreview(nonce:String,source:WatcherGroup,expected:String):DesktopReply?{
         require(source.type=="PROFILE")
         val generation=connectionGeneration
-        val reply=request(nonce,JSONObject().put("type","profilePreview").put("nonce",nonce).put("consent",true).put("sourceId",source.id).put("fixture",fixtureMode),60_000)?:return null
+        val reply=request(nonce,JSONObject().put("type","profilePreview").put("nonce",nonce).put("consent",true).put("sourceId",source.id).put("fixture",fixtureMode).put("photosConsent",viewportBridge?.capturesEnabled==true),60_000)?:return null
         check(generation==connectionGeneration&&connectedUrl==expected){"PROFILE_CONTEXT_REJECTED"}
         require(reply.keys().asSequence().toSet()==setOf("type","nonce","sourceId","status","reason","rows","stats","postTexts"))
         require(reply.getString("sourceId")==source.id&&reply.getString("nonce")==nonce)

@@ -291,7 +291,7 @@ class WatcherAutomationInstrumentedTest {
             }
         }finally{context.deleteDatabase("watcher-outbox-v1.db")}
     }
-    @Test fun groupRecreatesStalledSurfaceAndRequiresActualFrameBeforeReading()=runBlocking {
+    @Test fun groupRecreatesStalledSurfaceAndKeepsBoundPhotosAfterActualFrame()=runBlocking {
         val path="/groups/$FIXTURE_GROUP_ID/"
         val server=LoopbackFixtureServer(pages=mapOf(path to "desktop-viewport")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}}.getOrNull()}
         try{

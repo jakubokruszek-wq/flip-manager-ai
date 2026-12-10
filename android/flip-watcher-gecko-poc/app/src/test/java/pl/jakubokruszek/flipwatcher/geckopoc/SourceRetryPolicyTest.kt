@@ -15,6 +15,7 @@ class SourceRetryPolicyTest {
     @Test fun missingPhotoDoesNotReplayTheWholeGroupButOtherEvidenceGetsOneRetry(){
         assertTrue(SourceRetryPolicy.closeCapture("",false))
         assertTrue(SourceRetryPolicy.closeCapture("SALE_PHOTO_MISSING",false))
+        assertTrue(SourceRetryPolicy.closeCapture("RENDER_TEXT_ONLY",false))
         for(issue in listOf("NO_POST_EVIDENCE","SCROLL_NOT_CONFIRMED","PAGE_HIDDEN","CAPTURE_NOT_MEASURED")){
             assertFalse(issue,SourceRetryPolicy.closeCapture(issue,false))
             assertTrue(issue,SourceRetryPolicy.closeCapture(issue,true))
