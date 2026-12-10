@@ -10,5 +10,6 @@
             android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <activity android:name=".EngineFixtureActivity" android:process=":watcher_engine" android:exported="false" />
+        <service android:name=".MainFixtureRenderComparisonService" android:exported="false" android:foregroundServiceType="dataSync" />
     </application>
 </manifest>
