@@ -74,7 +74,7 @@ class ScanStatusActivity:ComponentActivity(){
         },8)
         body.addSpaced(action("Nowy skan od pierwszej grupy","scan.restart.zero"){
             runCatching{ScanUserControl.restartFromZero(this@ScanStatusActivity)}
-                .onSuccess{android.widget.Toast.makeText(this@ScanStatusActivity,"Zlecono nowy skan od pierwszej grupy. Schowaj aplikację, aby rozpocząć. Zapisane oferty pozostają zachowane.",android.widget.Toast.LENGTH_LONG).show()}
+                .onSuccess{android.widget.Toast.makeText(this@ScanStatusActivity,"Zlecono nowy skan od pierwszej grupy w tle. Zapisane oferty pozostają zachowane.",android.widget.Toast.LENGTH_LONG).show()}
                 .onFailure{android.widget.Toast.makeText(this@ScanStatusActivity,if(it.message=="AUTOMATION_DISABLED")"Włącz automat przed rozpoczęciem nowego skanu."else"Nie udało się zlecić nowego skanu. Spróbuj ponownie.",android.widget.Toast.LENGTH_LONG).show()}
         },8)
         sources=WatcherUi.label(this,"",14f,muted=true).apply{tag="scan.live.sources";setTextIsSelectable(true);visibility=if(sourcesExpanded)View.VISIBLE else View.GONE}
@@ -129,7 +129,7 @@ class ScanStatusActivity:ComponentActivity(){
                 progress.max=state.total.coerceAtLeast(1);progress.progress=maxOf(state.attempted,state.done).coerceIn(0,progress.max)
                 currentSource.text=state.group;currentSource.contentDescription="Bieżące źródło: ${state.group}"
                 currentSource.visibility=if(state.group.isNotBlank())View.VISIBLE else View.GONE
-                val hint=if(state.phase=="WAITING_UI"||state.reason=="WAITING_FOR_BACKGROUND")"Schowaj Watchera, aby kontynuować skan w tle."else if(state.reason in setOf("CAPTURE_PARTIAL","SLOT_PARTIAL"))"Skan zakończony z brakami. Sprawdź grupy i profile."else if(state.reason.isNotBlank())ScanStatusText.reason(state.reason).substringBefore(". ").trim().let{if(it.endsWith('.'))it else "$it."}else ""
+                val hint=if(state.phase=="WAITING_UI"||state.reason=="WAITING_FOR_BACKGROUND")"Zamknij sesję Facebooka, aby kontynuować skan w tle."else if(state.reason in setOf("CAPTURE_PARTIAL","SLOT_PARTIAL"))"Skan zakończony z brakami. Sprawdź grupy i profile."else if(state.reason.isNotBlank())ScanStatusText.reason(state.reason).substringBefore(". ").trim().let{if(it.endsWith('.'))it else "$it."}else ""
                 guidance.text=hint;guidance.visibility=if(hint.isBlank())View.GONE else View.VISIBLE
                 val next=snapshot.report.lineSequence().firstOrNull{it.startsWith("Następne okno:") }?.substringAfter(": ")?.substringBefore(" (")
                 nextScan.text=if(next==null)""else"Następny planowany skan: ${next.replace(Regex(":\\d{2}$"),"")}"

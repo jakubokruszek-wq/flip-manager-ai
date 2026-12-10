@@ -194,3 +194,20 @@ test('pinch-sized visible viewport caps the step even when the layout viewport i
  const h=env(),moves=[];h.w.visualViewport={width:400,height:291,scale:2,offsetLeft:0,offsetTop:0};const original=h.w.scrollBy;h.w.scrollBy=function(o){moves.push(o.top);original.call(this,o)};
  const r=await preview.run(h.w,{...m,fastScroll:true},core,fields,h.safe,h.send,h.setAbort,h.notify);assert.equal(r.status,'OK');assert.equal(r.stats.scrollMoves,60);assert(moves.every(n=>n===247));assert.equal(r.stats.viewportHeight,800);assert.equal(r.stats.visualViewportHeight,291);assert.equal(r.stats.visualScale100,200);
 });
+
+test('automatic read leaves final extraction and IPC inside a shorter budget after slow reload',async()=>{
+ const h=env();const readMs=37000,hardMs=45000;
+ const send=async message=>{
+  if(message.type==='desktopContext')return{active:h.w.performance.now()<hardMs,nonce};
+  if(message.type==='readDesktop')await new Promise(resolve=>h.w.setTimeout(resolve,4000));
+  return h.send(message);
+ };
+ const result=await preview.run(h.w,{...m,remainingMs:readMs,includePostText:true,fastScroll:true},core,fields,h.safe,send,h.setAbort,h.notify);
+ assert.equal(result.status,'OK');assert(h.sent.includes('readDesktop'));
+ assert(result.stats.scrollElapsedMs<=32750);assert(h.w.performance.now()<hardMs);
+});
+test('automatic delivery reserve cannot override a revoked native context',async()=>{
+ const h=env();const send=async message=>message.type==='desktopContext'?{active:h.w.performance.now()<1000,nonce}:h.send(message);
+ const result=await preview.run(h.w,{...m,remainingMs:37000,includePostText:true,fastScroll:true},core,fields,h.safe,send,h.setAbort,h.notify);
+ assert.equal(result.status,'STOP');assert.deepEqual(result.rows,[]);assert(!h.sent.includes('readDesktop'));assert(h.disposed());
+});

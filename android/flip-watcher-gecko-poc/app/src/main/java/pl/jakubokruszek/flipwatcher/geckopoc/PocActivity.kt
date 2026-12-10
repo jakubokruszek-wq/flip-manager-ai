@@ -147,6 +147,9 @@ open class PocActivity : ComponentActivity() {
             if(::offersPanel.isInitialized&&desktopRows.isNotEmpty())offersPanel.showRows(desktopRows,thumbnails=::offerPictures)else showSavedResult()
             render()
             if(!homeSelected&&desktopRows.isEmpty()&&session==null&&savedResult?.rows?.isNotEmpty()==true&&!busyForTabs())selectContentTab(true)
+            if(this is EnginePocActivity&&intent.getStringExtra(ENGINE_ACTION)=="OCR"){
+                intent.removeExtra(ENGINE_ACTION);window.decorView.post{askSavedOcr()}
+            }
         }
     }
     private fun saveResult(rows:List<DesktopRow> = desktopRows,ocr:List<DesktopRow> = ocrResults.values.toList(),photos:Boolean=false,extraImages:DesktopThumbnails?=null){
@@ -221,7 +224,7 @@ open class PocActivity : ComponentActivity() {
         if(this is EnginePocActivity)window.decorView.post{
             when(intent.getStringExtra(ENGINE_ACTION)){
                 "OPEN"->askConsentAndOpen()
-                "OCR"->askSavedOcr()
+                "OCR"->Unit // Dispatched once the saved archive finishes loading.
                 "CLEAR"->clearSessionData()
             }
         }
@@ -1083,7 +1086,7 @@ open class PocActivity : ComponentActivity() {
             actions.addView(android.widget.Button(this@PocActivity).apply{text="Liczba i godziny skanów";tag="automation.edit";setOnClickListener{dialog.dismiss();editAutomationSchedule()}})
             actions.addView(android.widget.Button(this@PocActivity).apply{
                 text="Skan teraz w tle";tag="automation.scan.now";isEnabled=enabled
-                setOnClickListener{closeSession();WatcherAutomation.requestScan(this@PocActivity);dialog.dismiss();output.text="Skan zlecony. Schowaj aplikację, aby rozpocząć. Postęp znajdziesz w powiadomieniu. Otwarty podgląd wstrzyma ręczny skan."}
+                setOnClickListener{closeSession();WatcherAutomation.requestScan(this@PocActivity);dialog.dismiss();output.text="Skan zlecony w tle. Postęp znajdziesz w powiadomieniu i podglądzie skanu. Możesz korzystać z telefonu."}
             })
             advanced.addView(android.widget.Button(this@PocActivity).apply{
                 text="Ustawienia Androida";setOnClickListener{startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:$packageName")))}
