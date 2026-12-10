@@ -20,12 +20,10 @@ internal object EngineProfileProof {
             session.open(runtime);session.setActive(true);session.loadUri("http://127.0.0.1:${server.port}/seed/")
             while(!saved)delay(50)
             check(context.getSharedPreferences("engine-profile-proof-v1",Context.MODE_PRIVATE).edit().putString("nonce",nonce).putInt("port",server.port).commit())
-            delay(700);session.close()
-            val shutdown=CompletableDeferred<Unit>()
-            runtime.delegate=object:org.mozilla.geckoview.GeckoRuntime.Delegate{
-                override fun onShutdown(){shutdown.complete(Unit)}
-            }
-            runtime.shutdown();shutdown.await()
+            // The old application's instrumented process must finish normally.
+            // Replacing the APK, as on the phone, will retire that old runtime.
+            // The next-version test proves the data really reached persistent storage.
+            delay(1500);session.close();delay(1000)
         }finally{server.close()}
     }}}
 }
