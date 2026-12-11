@@ -200,6 +200,9 @@ function profileMedia(record,owner){
  if(record?.__profileAuthorBound!==true||record.sourceType!=='PROFILE'||record.sourceId!==owner||record.identityConfidence!=='EXACT'||!postId(record.postId)||record.permalink!==`https://www.facebook.com/${owner}/posts/${record.postId}/`||!structuredText(record))return [];
  return (Array.isArray(record.__profileMedia)?record.__profileMedia:[]).slice(0,40).filter(p=>digits(p?.mediaId)&&root.FlipDesktopPreview?.imageURL(p.url)===p.url);
 }
+function mergeProfileMedia(previous,next,owner){
+ return [...profileMedia(previous,owner),...profileMedia(next,owner)].filter((p,i,a)=>a.findIndex(v=>v.url===p.url&&v.mediaId===p.mediaId)===i).slice(0,40);
+}
 function mediaCards(w,records,owner,preview,fixture=false){
  const owners=new Map(),mediaOwners=new Map();
  for(const record of records)for(const item of profileMedia(record,owner)){
@@ -433,7 +436,7 @@ async function run(w,m,fields,preview,send,network=async()=>null){
    if(scripts.get(node)===text)continue;scripts.set(node,text);
    for(const r of structuredRecords(text,m.sourceId,root.FlipFacebookCollectorCore)){
     if(structured.size>=50&&!structured.has(r.postId))break;
-    if(r.sourceType==='PROFILE'&&r.sourceId===m.sourceId&&r.permalink===`https://www.facebook.com/${m.sourceId}/posts/${r.postId}/`)structured.set(r.postId,r);
+    if(r.sourceType==='PROFILE'&&r.sourceId===m.sourceId&&r.permalink===`https://www.facebook.com/${m.sourceId}/posts/${r.postId}/`)structured.set(r.postId,{...r,__profileMedia:mergeProfileMedia(structured.get(r.postId),r,m.sourceId)});
    }
   }
   if(streamArmed){try{
@@ -442,7 +445,7 @@ async function run(w,m,fields,preview,send,network=async()=>null){
     const c=snapshot.counts||{};Object.assign(stats,{network:c.responseExactIds||0,requests:c.responseRequestsSeen||0,bytes:c.responseBytes||0,filtered:c.responseFiltered||0,completed:c.responseCompleted||0,streamErrors:c.responseStreamErrors||0,decodeErrors:c.responseDecodeErrors||0,oversize:c.responseOversize||0,limitSkipped:c.responseLimitSkipped||0});
     for(const record of snapshot.records||[]){
      if(record.__profileAuthorBound!==true||record.sourceType!=='PROFILE'||record.sourceId!==m.sourceId||record.permalink!==`https://www.facebook.com/${m.sourceId}/posts/${record.postId}/`)continue;
-     if(structured.size<50||structured.has(record.postId))structured.set(record.postId,{...record,__profileNetwork:true});
+     if(structured.size<50||structured.has(record.postId))structured.set(record.postId,{...record,__profileMedia:mergeProfileMedia(structured.get(record.postId),record,m.sourceId),__profileNetwork:true});
     }
    }
   }catch{}}
@@ -457,6 +460,7 @@ async function run(w,m,fields,preview,send,network=async()=>null){
   Object.assign(stats,preview.viewportMetrics(w));
   bindProfileAliases(proof,structured.values());
   const selected=cards(w,proof);stats.articles=Math.max(stats.articles,selected.length);
+  stats.photoDocumentNodes=Math.max(stats.photoDocumentNodes,[...structured.values()].reduce((sum,r)=>sum+profileMedia(r,m.sourceId).length,0));
   const linked=mediaCards(w,structured.values(),m.sourceId,preview,m.fixture===true);stats.mediaBindingPosts=Math.max(stats.mediaBindingPosts,new Set(linked.map(p=>p.id)).size);
   selected.push(...linked);
   // Integer-only diagnostics distinguish missing card wrappers, missing post
@@ -542,7 +546,7 @@ function createStream(api,core,factory,timers=root){
   if(state.records.size>=50&&!state.records.has(record.postId))return;
   const own={postId:record.postId,permalink:record.permalink,text:String(record.text||'').slice(0,12000),sourceType:'PROFILE',sourceId:state.sourceId,identityConfidence:'EXACT',__profileAuthorBound:true,__profileAliases:profileAliases(record,state.sourceId),__profileMedia:profileMedia(record,state.sourceId),__structuredDiagnostics:record.__structuredDiagnostics};
   const old=state.records.get(own.postId);
-  const merged=[...(old?.__profileMedia||[]),...own.__profileMedia].filter((p,i,a)=>a.findIndex(v=>v.url===p.url&&v.mediaId===p.mediaId)===i).slice(0,40);
+  const merged=mergeProfileMedia(old,own,state.sourceId);
   state.records.set(own.postId,{...(old&&old.text.length>=own.text.length?old:own),__profileMedia:merged});
  },onRelease(){if(state){revoked.add(state.nonce);while(revoked.size>32)revoked.delete(revoked.values().next().value);state.records.clear();state=null;}}});
  const valid=(m,sender)=>state&&m.nonce===state.nonce&&m.sourceId===state.sourceId&&sender?.tab?.id===state.tab&&sender.frameId===0&&sender.url===state.url;
@@ -558,7 +562,7 @@ function createStream(api,core,factory,timers=root){
   stop(m,sender){if(valid(m,sender))net.abort();return {status:'STOP',records:[]};}
  };
 }
-const api={rootMedia,profileMedia,mediaCards,bindProfileAliases,createStream,candidateURL,scriptQueue,initialEvidence,postIdentity,structuredRecords,structuredText,identity,waitIdentity,link,onePost,cards,row,run,postId,ocr,capturePhoto,viewport};if(typeof module!=='undefined')module.exports=api;root.FlipProfileReader=api;
+const api={rootMedia,profileMedia,mergeProfileMedia,mediaCards,bindProfileAliases,createStream,candidateURL,scriptQueue,initialEvidence,postIdentity,structuredRecords,structuredText,identity,waitIdentity,link,onePost,cards,row,run,postId,ocr,capturePhoto,viewport};if(typeof module!=='undefined')module.exports=api;root.FlipProfileReader=api;
 root.FlipResponseFactory?.installProfileStream?.(api);
 
 })(globalThis);
