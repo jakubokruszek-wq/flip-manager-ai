@@ -17,7 +17,7 @@ class RollbackUpgradeInstrumentedTest {
     private val token="x".repeat(40)
     private val proof get()=context.getSharedPreferences("rollback-upgrade-proof-v1",Context.MODE_PRIVATE)
     @Test fun a_seedOn133(){
-        assertEquals("0.5.135-gecko-poc",context.packageManager.getPackageInfo(context.packageName,0).versionName)
+        assertEquals("0.5.136-gecko-poc",context.packageManager.getPackageInfo(context.packageName,0).versionName)
         WatcherAutomation.configure(context,false)
         WatcherLink.save(context,WatcherLink.Credentials(device,token))
         val group=WatcherGroups.configured.first()
@@ -42,7 +42,7 @@ class RollbackUpgradeInstrumentedTest {
     }
     @Test fun b_verifyAfterInPlaceUpdate(){
         val installed=context.packageManager.getPackageInfo(context.packageName,0)
-        assertEquals("0.5.136-gecko-poc",installed.versionName)
+        assertEquals("0.5.137-gecko-poc",installed.versionName)
         assertTrue(installed.longVersionCode>proof.getLong("beforeCode",Long.MAX_VALUE))
         val pairing=checkNotNull(WatcherLink.load(context));assertEquals(device,pairing.deviceId);assertEquals(token,pairing.token)
         WatcherOutbox(context).use{q->
