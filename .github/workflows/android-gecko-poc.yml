@@ -794,3 +794,51 @@ jobs:
           name: android-122-delivery-metadata
           path: release-delivery.json
           retention-days: 30
+
+  publish-tested-0136:
+    name: Publish verified Watcher 0.5.136
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/android-profile-photos-136'
+    needs: [guard, build, instrumented, verified-apk]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: flip-watcher-gecko-poc-arm64-${{ github.run_number }}
+          path: verified
+      - name: Publish the unchanged accepted APK and root-file ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=jakubokruszek-wq/flip-manager-ai
+          test "$(gh api repos/$repo/git/ref/heads/codex/android-profile-photos-136 --jq .object.sha)" = '${{ github.sha }}'
+          python3 - <<'PY'
+          import pathlib,zipfile,hashlib,json,os
+          files=list(pathlib.Path('verified').rglob('app-arm64-v8a-debug.apk'));assert len(files)==1
+          data=files[0].read_bytes()
+          with zipfile.ZipFile(files[0]) as z:
+              assert json.loads(z.read('assets/ext/flip_poc/manifest.json'))['version']=='0.5.136'
+              assert hashlib.sha256(z.read('assets/ext/flip_poc/collector-core.js')).hexdigest()=='32c98525cfac6b580b93b4847140d4872ee4119b26981786322235df42e5b88b'
+          apk=pathlib.Path('flip-watcher-0.5.136-arm64.apk');apk.write_bytes(data)
+          out=apk.with_suffix('.zip');info=zipfile.ZipInfo(apk.name,date_time=(2026,12,11,0,0,0));info.compress_type=zipfile.ZIP_STORED;info.external_attr=0o100644<<16
+          with zipfile.ZipFile(out,'w') as z:z.writestr(info,data)
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          metadata={'version':'0.5.136','versionCode':8000+int(os.environ['GITHUB_RUN_NUMBER']),'sourceSha':os.environ['GITHUB_SHA'],'files':[{'filename':p.name,'bytes':p.stat().st_size,'sha256':digest(p)} for p in [apk,out]]}
+          pathlib.Path('release-delivery.json').write_text(json.dumps(metadata));print(json.dumps(metadata))
+          pathlib.Path('SHA256SUMS').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in [apk,out]))
+          PY
+          cat > notes.txt <<'NOTES'
+          Dopasowanie kart profilu z adresem liczbowym do nazw użytkownika potwierdzonych w tych samych postach właściciela. Obsługa kontenerów TimelineFeedUnit i ProfileTimelineFeedUnit przy zachowaniu kontroli właściciela, identyfikatora posta i geometrii zdjęcia.
+          Zawiera poprawki skanowania w tle i zachowania pełnego profilu z wersji 135. Publikowany APK jest dokładnie artefaktem tej samej kompilacji, po testach jednostkowych oraz testach Androida 16 obejmujących rzeczywiste zdjęcia, wygaszony ekran i aktualizację z zachowaniem danych. Testy korzystają z lokalnych, syntetycznych stron; wyniki Facebooka oceniamy na kolejnym skanie telefonu.
+          Instaluj jako aktualizację bez odinstalowywania i czyszczenia danych.
+          NOTES
+          gh release create gecko-poc-0.5.136 flip-watcher-0.5.136-arm64.apk flip-watcher-0.5.136-arm64.zip SHA256SUMS release-delivery.json --repo "$repo" --target '${{ github.sha }}' --title 'Watcher 0.5.136 — zdjęcia z profili' --prerelease --latest=false --notes-file notes.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-136-delivery-metadata
+          path: release-delivery.json
+          retention-days: 30
