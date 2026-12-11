@@ -4,7 +4,7 @@ const hosts=new Set(['facebook.com','www.facebook.com','m.facebook.com']);
 const postId=v=>typeof v==='string'&&/^(?:\d{5,30}|pfbid[A-Za-z0-9]{10,180})$/.test(v);
 const sourceId=v=>typeof v==='string'&&/^[A-Za-z0-9_.-]{1,100}$/.test(v);
 const forbidden='[role="comment"],[data-testid*="comment"]:not([data-testid="commentable_feed_story"]),[data-ad-rendering-role*="comment"],[data-ad-rendering-role*="shared"],[data-testid*="shared"],blockquote,form,input,textarea,video,[contenteditable="true"]';
-const article='[role="article"],article',unit='[data-pagelet^="FeedUnit_"],[data-testid="post_container"]';
+const article='[role="article"],article',unit='[data-pagelet^="FeedUnit_"],[data-pagelet^="TimelineFeedUnit_"],[data-pagelet^="ProfileTimelineFeedUnit_"],[data-testid="post_container"]';
 function url(raw,fixture=false){try{const u=new URL(raw);return !u.username&&!u.password&&!u.hash&&(!u.port&&u.protocol==='https:'&&hosts.has(u.hostname)||fixture&&u.protocol==='http:'&&u.hostname==='127.0.0.1')?u:null;}catch{return null;}}
 function profilePath(u,id){return u.pathname.replace(/\/$/,'')==='/'+id||u.pathname==='/profile.php'&&u.searchParams.get('id')===id||u.pathname.split('/').filter(Boolean).length===3&&u.pathname.split('/')[1]==='people'&&u.pathname.replace(/\/$/,'').split('/')[3]===id;}
 function candidateURL(raw,id,fixture=false){
@@ -95,6 +95,16 @@ function onePost(card,proof){const nodes=card.querySelectorAll('a[href]');if(nod
 function rootCards(w){
  const units=Array.from(w.document.querySelectorAll(unit)).slice(0,100),articles=Array.from(w.document.querySelectorAll(article)).slice(0,100);
  return [...units.filter(n=>!n.parentElement?.closest(unit)),...articles.filter(n=>!n.parentElement?.closest(article+','+unit))].filter(n=>n.isConnected!==false&&!n.closest(forbidden));
+}
+// Metadata can identify a numeric owner while timeline links use its vanity.
+// Reuse only the same exact root-author proof already required for structured
+// text; a display name, arbitrary profile link or foreign record grants nothing.
+function profileAliases(record,owner){
+ if(record?.__profileAuthorBound!==true||record.identityConfidence!=='EXACT'||record.sourceType!=='PROFILE'||record.sourceId!==owner||!postId(record.postId)||record.permalink!==`https://www.facebook.com/${owner}/posts/${record.postId}/`||!structuredText(record))return [];
+ return Array.isArray(record.__profileAliases)?record.__profileAliases.slice(0,8).filter(name=>sourceId(name)&&actorAlias('https://www.facebook.com/'+name+'/',owner)===name):[];
+}
+function bindProfileAliases(proof,records){
+ for(const record of records)for(const alias of profileAliases(record,proof.id))if(proof.aliases.size<8)proof.aliases.add(alias);
 }
 function cards(w,proof){return rootCards(w).map(card=>({card,id:onePost(card,proof)})).filter(p=>p.id);}
 const identityCounterKeys=['profileIdCards','profileIdLinks','profileIdAuthorProofs','profileIdScripts','profileIdJsonParsed','profileIdStructuredPosts','profileIdConflicts','profileIdOversize','profileIdDomAuthors','profileIdDialogs','profileIdPasswords','profileIdLoginForms','profileIdWarmupSteps'];
@@ -263,7 +273,7 @@ function structuredRecords(body,owner,core){
   // Keep the proven display permalink (including pfbid) only after core validation.
   const normalized={post_id:part.numeric,url:`https://www.facebook.com/${owner}/posts/${part.numeric}/`,author:{id:owner,name:names[0]||owner},message:{text:part.text}};
   for(const record of core.extractStructuredRecordsFromText(JSON.stringify(normalized),'HYDRATION',{sourceType:'PROFILE',sourceId:owner,sourceUrl:'https://www.facebook.com/'+owner+'/'})){
-   if(record.postId===part.numeric&&record.identityConfidence==='EXACT')records.set(part.post,{...record,__profileAuthorBound:true,text:part.text,postId:part.post,permalink:`https://www.facebook.com/${owner}/posts/${part.post}/`});
+   if(record.postId===part.numeric&&record.identityConfidence==='EXACT')records.set(part.post,{...record,__profileAuthorBound:true,__profileAliases:[...aliases].slice(0,8),text:part.text,postId:part.post,permalink:`https://www.facebook.com/${owner}/posts/${part.post}/`});
   }
  }
  let root;try{root=JSON.parse(body);}catch{return [...records.values()];}
@@ -387,6 +397,7 @@ async function run(w,m,fields,preview,send,network=async()=>null){
    if(rows.has(id)&&!texts.has(id)&&textBytes+text.length<=64000){texts.set(id,text.slice(0,12000));textBytes+=text.length;}
   }
   Object.assign(stats,preview.viewportMetrics(w));
+  bindProfileAliases(proof,structured.values());
   const selected=cards(w,proof);stats.articles=Math.max(stats.articles,selected.length);
   for(const {card,id}of selected){
    if(!live())return stop('PROFILE_CONTEXT_REJECTED');
@@ -462,7 +473,7 @@ function createStream(api,core,factory,timers=root){
  const net=factory.create(api,core,timers,{desktop:true,profile:true,onRecord(record){
   if(!state||record.__profileAuthorBound!==true)return;
   if(state.records.size>=50&&!state.records.has(record.postId))return;
-  const own={postId:record.postId,permalink:record.permalink,text:String(record.text||'').slice(0,12000),sourceType:'PROFILE',sourceId:state.sourceId,identityConfidence:'EXACT',__profileAuthorBound:true,__structuredDiagnostics:record.__structuredDiagnostics};
+  const own={postId:record.postId,permalink:record.permalink,text:String(record.text||'').slice(0,12000),sourceType:'PROFILE',sourceId:state.sourceId,identityConfidence:'EXACT',__profileAuthorBound:true,__profileAliases:profileAliases(record,state.sourceId),__structuredDiagnostics:record.__structuredDiagnostics};
   const old=state.records.get(own.postId);if(!old||own.text.length>old.text.length)state.records.set(own.postId,own);
  },onRelease(){if(state){revoked.add(state.nonce);while(revoked.size>32)revoked.delete(revoked.values().next().value);state.records.clear();state=null;}}});
  const valid=(m,sender)=>state&&m.nonce===state.nonce&&m.sourceId===state.sourceId&&sender?.tab?.id===state.tab&&sender.frameId===0&&sender.url===state.url;
@@ -478,7 +489,7 @@ function createStream(api,core,factory,timers=root){
   stop(m,sender){if(valid(m,sender))net.abort();return {status:'STOP',records:[]};}
  };
 }
-const api={createStream,candidateURL,scriptQueue,initialEvidence,postIdentity,structuredRecords,structuredText,identity,waitIdentity,link,onePost,cards,row,run,postId,ocr,capturePhoto,viewport};if(typeof module!=='undefined')module.exports=api;root.FlipProfileReader=api;
+const api={bindProfileAliases,createStream,candidateURL,scriptQueue,initialEvidence,postIdentity,structuredRecords,structuredText,identity,waitIdentity,link,onePost,cards,row,run,postId,ocr,capturePhoto,viewport};if(typeof module!=='undefined')module.exports=api;root.FlipProfileReader=api;
 root.FlipResponseFactory?.installProfileStream?.(api);
 
 })(globalThis);

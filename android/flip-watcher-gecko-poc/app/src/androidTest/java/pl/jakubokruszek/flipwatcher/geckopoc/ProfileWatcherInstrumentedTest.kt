@@ -33,6 +33,22 @@ class ProfileWatcherInstrumentedTest {
             }
         }finally{server.close();context.deleteDatabase("watcher-outbox-v1.db")}
     }
+    @Test fun numericHeadAndVanityTimelineUnitsCaptureActualOwnPhotos()=runBlocking {
+        val source=WatcherGroup("61563667387467","Synthetic profile","PROFILE")
+        val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-modern")){name->runCatching{
+            context.assets.open(name).bufferedReader().use{it.readText()}
+                .replace("<head>","<head><meta property=\"al:android:url\" content=\"fb://profile/${source.id}\"><link rel=\"canonical\" href=\"https://www.facebook.com/profile.php?id=${source.id}\">")
+                .replace("data-pagelet=\"FeedUnit_","data-pagelet=\"ProfileTimelineFeedUnit_")
+                .replace("<article role=\"article\">","<div>").replace("</article>","</div>")
+        }.getOrNull()}
+        try{
+            val saved=ProfileWatcherScan(context).runFixture(source,"http://127.0.0.1:${server.port}/profile.php?id=${source.id}"){true}
+            assertTrue("Actual renderer frames",(saved.captureStats["profileRenderedFrames"]?:0)>0)
+            assertTrue("Timeline cards must bind",(saved.captureStats["articles"]?:0)>0)
+            assertTrue("Own roleless timeline poster must produce actual JPEG pixels",saved.photos.any{it.postId=="1655103482946823"&&it.jpeg.isNotEmpty()})
+            assertTrue(saved.rows.none{it.postId=="999999999999"})
+        }finally{server.close()}
+    }
     @Test fun lazyModernVanityProfileWarmsFeedAndKeepsActualOwnPhotos()=runBlocking {
         val source=WatcherGroup("61563667387467","Dawid Trojanowski","PROFILE")
         val server=LoopbackFixtureServer(pages=mapOf("/dawid.test/" to "desktop-profile-modern-lazy")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}.replace("<link rel=\"canonical\" href=\"https://www.facebook.com/profile.php?id=61563667387467\">", "").replace("<meta property=\"al:android:url\" content=\"fb://profile/61563667387467\">", "").replace("facebook.com/61563667387467/posts/", "facebook.com/dawid.test/posts/")}.getOrNull()}
