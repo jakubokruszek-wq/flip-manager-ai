@@ -399,6 +399,13 @@ async function run(w,m,fields,preview,send,network=async()=>null){
   Object.assign(stats,preview.viewportMetrics(w));
   bindProfileAliases(proof,structured.values());
   const selected=cards(w,proof);stats.articles=Math.max(stats.articles,selected.length);
+  // Integer-only diagnostics distinguish missing card wrappers, missing post
+  // links and SVG photos on the phone without exporting page content or URLs.
+  const anchors=Array.from(w.document.querySelectorAll('a[href]')).slice(0,500).filter(n=>!n.closest?.(forbidden));
+  stats.photoNetworkAnchors=Math.max(stats.photoNetworkAnchors,anchors.filter(n=>{const id=link(n.href,proof);return id&&structured.has(id);}).length);
+  stats.photoAnchorRejected=Math.max(stats.photoAnchorRejected,anchors.filter(n=>{const id=postLink(n.href)?.post;return id&&structured.has(id)&&!link(n.href,proof);}).length);
+  stats.photoRawImg=Math.max(stats.photoRawImg,Array.from(w.document.images||[]).slice(0,500).filter(n=>{const r=n.getBoundingClientRect?.();return !n.closest?.(forbidden)&&n.complete===true&&n.naturalWidth>=60&&n.naturalHeight>=60&&r?.width>=200&&r?.height>=100;}).length);
+  stats.photoRawSvg=Math.max(stats.photoRawSvg,Array.from(w.document.querySelectorAll('svg image')).slice(0,500).filter(n=>!n.closest?.(forbidden)).length);
   for(const {card,id}of selected){
    if(!live())return stop('PROFILE_CONTEXT_REJECTED');
    const text=ownText(card,preview);stats.textCardsBound++;stats.textMessageNodes+=messages(card,preview).length;
