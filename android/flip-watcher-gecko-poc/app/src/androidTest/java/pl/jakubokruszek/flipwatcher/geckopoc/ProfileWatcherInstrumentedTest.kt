@@ -33,6 +33,17 @@ class ProfileWatcherInstrumentedTest {
             }
         }finally{server.close();context.deleteDatabase("watcher-outbox-v1.db")}
     }
+    @Test fun exactAuthorAttachmentWithoutAnyPostAnchorCapturesActualPixels()=runBlocking {
+        val source=WatcherGroup("61563667387467","Synthetic profile","PROFILE")
+        val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-attachments")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}}.getOrNull()}
+        try{
+            val saved=ProfileWatcherScan(context).runFixture(source,"http://127.0.0.1:${server.port}/profile.php?id=${source.id}"){true}
+            assertEquals("No timestamp links in fixture",0,saved.captureStats["photoNetworkAnchors"]?:0)
+            assertTrue("Exact root attachment must bind without a card",(saved.captureStats["mediaBindingPosts"]?:0)>0)
+            assertTrue("Actual own attachment JPEG pixels",saved.photos.any{it.postId=="pfbidAbCdEf0123456789"&&it.jpeg.isNotEmpty()})
+            assertEquals(1,saved.rows.size)
+        }finally{server.close()}
+    }
     @Test fun numericHeadAndVanityTimelineUnitsCaptureActualOwnPhotos()=runBlocking {
         val source=WatcherGroup("61563667387467","Synthetic profile","PROFILE")
         val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-modern")){name->runCatching{

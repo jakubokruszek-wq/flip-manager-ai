@@ -327,3 +327,43 @@ test('profile timeline units work without article roles and still reject mixed p
   assert.deepEqual(reader.cards(w,proof),[]);card.querySelectorAll=()=>[{href,closest:()=>null}];
  }
 });
+
+function attachmentStory(mediaId='880000000000091',uri='https://scontent.xx.fbcdn.net/example.jpg'){
+ return {__typename:'Story',post_id:'550000000000001',url:`https://www.facebook.com/${owner}/posts/${post}/`,actors:[{id:owner,name:'Own author'}],message:{text:'Sprzedam mieszkanie Łódź 42m2 cena 319000 zł'},attachments:[{media:{__typename:'Photo',id:mediaId,image:{uri}}}]};
+}
+test('exact own-root attachment survives profile normalization and binds images without timestamp links',()=>{
+ const records=reader.structuredRecords(JSON.stringify(attachmentStory()),owner,globalThis.FlipFacebookCollectorCore);
+ assert.equal(records.length,1);assert.equal(records[0].__profileMedia.length,1);
+ const node={tagName:'IMG',isConnected:true,complete:true,naturalWidth:700,naturalHeight:360,currentSrc:'https://scontent.xx.fbcdn.net/example.jpg?fresh=1',closest:()=>null,getBoundingClientRect:()=>({width:700,height:360})};
+ const w={document:{querySelectorAll:()=>[node]}};
+ const bound=reader.mediaCards(w,records,owner,p);assert.equal(bound.length,1);assert.equal(bound[0].id,post);assert.equal(bound[0].card,node);assert.equal(bound[0].mediaBound.owned(),true);
+ node.currentSrc='https://scontent.xx.fbcdn.net/another.jpg';assert.equal(bound[0].mediaBound.owned(),false);
+});
+test('attachment binding rejects foreign authors, nested stories, comments, ambiguous photos and forged records',()=>{
+ const story=attachmentStory();story.actors[0].id='100008036582269';assert.deepEqual(reader.structuredRecords(JSON.stringify(story),owner,globalThis.FlipFacebookCollectorCore),[]);
+ const root=attachmentStory();root.attachments=[{media:{__typename:'Story',post_id:'550000000000002',attachments:attachmentStory().attachments}}];
+ const extracted=reader.structuredRecords(JSON.stringify(root),owner,globalThis.FlipFacebookCollectorCore);assert.deepEqual(extracted[0].__profileMedia,[]);
+ const good=reader.structuredRecords(JSON.stringify(attachmentStory()),owner,globalThis.FlipFacebookCollectorCore)[0];
+ const node={tagName:'IMG',isConnected:true,complete:true,naturalWidth:700,naturalHeight:360,currentSrc:'https://scontent.xx.fbcdn.net/example.jpg',closest:()=>null,getBoundingClientRect:()=>({width:700,height:360})},w={document:{querySelectorAll:()=>[node]}};
+ for(const patch of [{__profileAuthorBound:false},{identityConfidence:'UNVERIFIED'},{sourceId:'100008036582269'}])assert.deepEqual(reader.mediaCards(w,[{...good,...patch}],owner,p),[]);
+ const other=reader.structuredRecords(JSON.stringify({...attachmentStory(),url:`https://www.facebook.com/${owner}/posts/550000000000003/`,post_id:'550000000000003'}),owner,globalThis.FlipFacebookCollectorCore)[0];
+ assert.deepEqual(reader.mediaCards(w,[good,other],owner,p),[]);
+ node.closest=()=>({});assert.deepEqual(reader.mediaCards(w,[good],owner,p),[]);
+});
+test('exact attachment photo ID binds a different loaded CDN rendition, but conflicts never do',()=>{
+ const good=reader.structuredRecords(JSON.stringify(attachmentStory()),owner,globalThis.FlipFacebookCollectorCore)[0];
+ const anchor={href:'https://www.facebook.com/photo/?fbid=880000000000091'};
+ const node={tagName:'IMG',isConnected:true,complete:true,naturalWidth:700,naturalHeight:360,currentSrc:'https://scontent.xx.fbcdn.net/thumbnail.jpg',closest:s=>s==='a[href]'?anchor:null,getBoundingClientRect:()=>({width:700,height:360})};
+ const w={document:{querySelectorAll:()=>[node]}};const found=reader.mediaCards(w,[good],owner,p);assert.equal(found.length,1);assert.equal(found[0].mediaBound.owned(),true);
+ anchor.href='https://www.facebook.com/photo/?fbid=880000000000092';assert.equal(found[0].mediaBound.owned(),false);assert.deepEqual(reader.mediaCards(w,[good],owner,p),[]);
+ anchor.href='https://www.facebook.com/photo/?fbid=880000000000091';node.currentSrc='data:image/png;base64,abc';assert.deepEqual(reader.mediaCards(w,[good],owner,p),[]);assert.equal(reader.mediaCards(w,[good],owner,p,true).length,1);
+ const other=reader.structuredRecords(JSON.stringify({...attachmentStory('880000000000092','https://scontent.xx.fbcdn.net/thumbnail.jpg'),post_id:'550000000000003',url:`https://www.facebook.com/${owner}/posts/550000000000003/`}),owner,globalThis.FlipFacebookCollectorCore)[0];
+ node.currentSrc='https://scontent.xx.fbcdn.net/thumbnail.jpg';assert.deepEqual(reader.mediaCards(w,[good,other],owner,p),[]);
+});
+test('SVG attachment pixels require the unchanged single-image SVG root',()=>{
+ const record=reader.structuredRecords(JSON.stringify(attachmentStory()),owner,globalThis.FlipFacebookCollectorCore)[0],doc={};let count=1;
+ const svg={ownerDocument:doc,contains:()=>true,querySelectorAll:()=>Array(count),querySelector:()=>null,getBoundingClientRect:()=>({width:700,height:360})};
+ const node={tagName:'image',ownerDocument:doc,isConnected:true,href:{baseVal:'https://scontent.xx.fbcdn.net/example.jpg'},closest:s=>s==='svg'?svg:null};
+ const w={document:{querySelectorAll:()=>[node]}};const found=reader.mediaCards(w,[record],owner,p);assert.equal(found.length,1);assert.equal(found[0].card,svg);assert.equal(found[0].mediaBound.owned(),true);
+ count=2;assert.equal(found[0].mediaBound.owned(),false);assert.deepEqual(reader.mediaCards(w,[record],owner,p),[]);
+});
