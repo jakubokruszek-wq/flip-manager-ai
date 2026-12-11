@@ -45,3 +45,13 @@ test('profile stream retains fifty own records at most and skips oversized bodie
  assert.equal(h.stream.snapshot(message,sender).records.length,50);
  const huge=JSON.stringify({...story(),padding:'x'.repeat(2200000)});const f=h.body(huge);assert(Buffer.concat(f.writes).equals(Buffer.from(huge)));assert(h.stream.snapshot(message,sender).counts.responseOversize>0);
 });
+
+test('later exact owner responses preserve bounded vanity proof for numeric-head DOM binding',()=>{
+ const h=harness();h.stream.arm(message,sender);
+ const payload={...story(),url:'https://www.facebook.com/dawid.test/posts/pfbidAbCdEf0123456789/',author:{id:owner,name:'Exact author',url:'https://www.facebook.com/dawid.test/'}};
+ h.body(JSON.stringify(payload));
+ const record=h.stream.snapshot(message,sender).records[0];assert.ok(record);
+ assert.deepEqual(record.__profileAliases,[owner,'dawid.test']);
+ const proof={id:owner,aliases:new Set([owner])};reader.bindProfileAliases(proof,[record]);assert(proof.aliases.has('dawid.test'));
+ assert(!JSON.stringify(record).includes('AUTH_SECRET'));
+});

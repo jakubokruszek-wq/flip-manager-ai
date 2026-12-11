@@ -186,7 +186,7 @@ test('reshare capabilities and counters are not an actual shared-story boundary'
 });
 test('numeric profile mentions inside an h2 message or nested foreign article cannot prove root author',()=>{
  for(const kind of ['message','nested']){
-  const value=postPage({ft:null}),heading={href:`https://www.facebook.com/profile.php?id=${owner}`,closest:selector=>selector==='h2,h3,[data-ad-rendering-role="profile_name"]'?{}:kind==='message'&&selector===p.messageSelector?{}:kind==='nested'&&selector==='[role="article"],article,[data-pagelet^="FeedUnit_"],[data-testid="post_container"]'?{parentElement:{closest:()=>({})}}:null};
+  const value=postPage({ft:null}),heading={href:`https://www.facebook.com/profile.php?id=${owner}`,closest:selector=>selector==='h2,h3,[data-ad-rendering-role="profile_name"]'?{}:kind==='message'&&selector===p.messageSelector?{}:kind==='nested'&&selector.startsWith('[role="article"],article,')?{parentElement:{closest:()=>({})}}:null};
   value.card.querySelectorAll=selector=>selector==='a[href]'?[heading,value.anchor]:[];
   assert.equal(reader.identity(value.w,owner),null);
  }
@@ -301,4 +301,29 @@ test('later self-removed profile payload is read after scrolling, while foreign 
  w.performance={timeOrigin:1,now:()=>clock};w.innerWidth=980;w.innerHeight=1742;w.scrollY=0;w.scrollBy=()=>{w.scrollY+=500;};w.setTimeout=fn=>{clock+=750;if(!published&&callback){published=true;const transient={nodeName:'SCRIPT',hasAttribute:()=>false,textContent:`require("ScheduledServerJS").handle(${JSON.stringify({data:[later,foreign]})});`};callback([{removedNodes:[transient]}]);}fn();};
  const result=await reader.run(w,{consent:true,sourceId:owner,nonce:'12345678-1234-1234-1234-123456789012'},f,p,async m=>{assert.equal(m.action,'probe');return {accepted:true};});
  assert.equal(result.status,'OK');assert.equal(result.rows.length,2);assert.equal(result.rows.find(r=>r.postId==='550000000000003').price,399000);assert.equal(result.rows.find(r=>r.postId==='550000000000003').area,51);assert(result.rows.every(r=>r.photos===0));assert(closed>0);
+});
+
+test('numeric profile metadata binds vanity card links only through an exact own-root author',()=>{
+ const w=page(owner,`https://www.facebook.com/profile.php?id=${owner}`),href=`https://www.facebook.com/dawid.test/posts/${post}/`;
+ const card={isConnected:true,parentElement:null,closest:()=>null,querySelectorAll:()=>[{href,closest:()=>null}]};
+ w.document.querySelectorAll=selector=>selector==='[role="article"],article'?[card]:[];
+ const proof=reader.identity(w,owner);assert.ok(proof);assert.deepEqual(reader.cards(w,proof),[]);
+ const story={__typename:'Story',post_id:'550000000000001',url:href,actors:[{id:owner,name:'Synthetic owner',url:'https://www.facebook.com/dawid.test/'}],message:{text:'Sprzedam mieszkanie Łódź 42m2 cena 319000 zł'}};
+ const records=reader.structuredRecords(JSON.stringify(story),owner,globalThis.FlipFacebookCollectorCore);
+ assert.equal(records.length,1);reader.bindProfileAliases(proof,records);
+ assert.equal(reader.cards(w,proof)[0].id,post);
+ for(const patch of [{__profileAuthorBound:false},{identityConfidence:'UNVERIFIED'},{sourceId:'100008036582269'},{permalink:`https://www.facebook.com/100008036582269/posts/${post}/`}]){
+  const denied=reader.identity(w,owner);reader.bindProfileAliases(denied,[{...records[0],...patch}]);assert.deepEqual(reader.cards(w,denied),[]);
+ }
+ const invalid=reader.identity(w,owner);reader.bindProfileAliases(invalid,[{...records[0],__profileAliases:['100008036582269','groups','https://evil.test/']}]);assert.deepEqual([...invalid.aliases],[owner]);
+});
+test('profile timeline units work without article roles and still reject mixed post ownership',()=>{
+ const proof=reader.identity(page(),owner),href=`https://www.facebook.com/dawid.test/posts/${post}/`;
+ const card={isConnected:true,parentElement:null,closest:()=>null,querySelectorAll:()=>[{href,closest:()=>null}]};
+ for(const prefix of ['TimelineFeedUnit_','ProfileTimelineFeedUnit_']){
+  const w={document:{querySelectorAll:selector=>selector.includes(`[data-pagelet^="${prefix}"]`)?[card]:[]}};
+  assert.equal(reader.cards(w,proof).length,1);
+  card.querySelectorAll=()=>[{href,closest:()=>null},{href:'https://www.facebook.com/foreign/posts/550000000000002/',closest:()=>null}];
+  assert.deepEqual(reader.cards(w,proof),[]);card.querySelectorAll=()=>[{href,closest:()=>null}];
+ }
 });
