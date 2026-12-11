@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "importedAt": "2026-12-10T22:51:43.487Z",
+  "importedAt": "2026-12-11T23:36:01.603Z",
   "latestRegistryVersion": "2026-11-12T16:04:23",
   "sourceUrl": "https://nowa.mapa.lodz.pl/dla-profesjonalistow/",
   "boundarySourceUrl": "https://www.mapa.lodz.pl/3/rest/services/SMM/MapServer/14",
   "archiveCount": 14,
   "observationCount": 43421,
-  "locatedCandidateCount": 509,
+  "locatedCandidateCount": 508,
   "unlocatedCandidateCount": 1,
   "candidates": [
     {
@@ -6676,7 +6676,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-506",
+      "id": "rcn-city-505",
       "street": "Sasanek",
       "building": "47R",
       "area": 136.86,
@@ -8326,7 +8326,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-508",
+      "id": "rcn-city-507",
       "street": "Antoniewska",
       "building": "47",
       "area": 39.82,
@@ -9932,7 +9932,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-507",
+      "id": "rcn-city-506",
       "street": "Prof. Władysława Szafera",
       "building": "4",
       "area": 61.89,
@@ -10592,7 +10592,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-509",
+      "id": "rcn-city-508",
       "street": "Kowalska",
       "building": "3",
       "area": 43.45,
@@ -11183,28 +11183,6 @@
       "sellMarket": "secondary",
       "latitude": 51.79006794148343,
       "longitude": 19.461259362192198,
-      "district": "Bałuty"
-    },
-    {
-      "id": "rcn-city-505",
-      "street": "Czeremoska",
-      "building": "4",
-      "area": 54.87,
-      "buyDate": "2024-02-14",
-      "sellDate": "2024-12-10",
-      "buyPrice": 419577,
-      "sellPrice": 630000,
-      "buyPricePerM2": 7646.75,
-      "sellPricePerM2": 11481.68,
-      "holdingDays": 300,
-      "approxMonths": 9.9,
-      "priceIncrease": 210423,
-      "priceIncreasePct": 50.15,
-      "strongSignal": true,
-      "buyMarket": "primary",
-      "sellMarket": "secondary",
-      "latitude": 51.78822869331963,
-      "longitude": 19.47783157257312,
       "district": "Bałuty"
     }
   ]
