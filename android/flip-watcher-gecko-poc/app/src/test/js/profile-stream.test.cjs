@@ -55,3 +55,15 @@ test('later exact owner responses preserve bounded vanity proof for numeric-head
  const proof={id:owner,aliases:new Set([owner])};reader.bindProfileAliases(proof,[record]);assert(proof.aliases.has('dawid.test'));
  assert(!JSON.stringify(record).includes('AUTH_SECRET'));
 });
+
+test('partial later GraphQL records retain exact own attachment associations with unchanged text',()=>{
+ require('../../main/extension/desktop-preview.js');
+ const h=harness();h.stream.arm(message,sender);
+ h.body(JSON.stringify(story()));
+ const photo={__typename:'Photo',id:'880000000000091',image:{uri:'https://scontent.xx.fbcdn.net/example.jpg'}};
+ h.body(JSON.stringify({...story(),attachments:[{media:photo}]}));
+ let record=h.stream.snapshot(message,sender).records[0];assert.equal(record.__profileMedia.length,1);
+ h.body(JSON.stringify(story()));record=h.stream.snapshot(message,sender).records[0];assert.equal(record.__profileMedia.length,1);assert.equal(record.__profileMedia[0].mediaId,'880000000000091');
+ const partial={...record,__profileMedia:[]};assert.equal(reader.mergeProfileMedia(record,partial,owner).length,1);assert.deepEqual(reader.mergeProfileMedia({...record,__profileAuthorBound:false},partial,owner),[]);
+ assert(!JSON.stringify(record).includes('AUTH_SECRET'));
+});
