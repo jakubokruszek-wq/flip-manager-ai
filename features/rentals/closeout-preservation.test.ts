@@ -1,0 +1,7 @@
+import test,{mock} from 'node:test';import assert from 'node:assert/strict';import {emptyRental,type Rental} from './model.ts';
+const id='10000000-0000-4000-8000-000000000001',lease='10000000-0000-4000-8000-000000000002',owner='owner';
+const stored:Rental={...emptyRental(),name:'Mieszkanie',leases:[{id:lease,tenant:'Test',contact:'',start:'2026-01-01',end:'2026-01-31',rent:0,fees:0,deposit:0,dueDay:10,notes:''}],closeouts:[{id:'10000000-0000-4000-8000-000000000003',leaseId:lease,date:'2026-02-01',endDate:'2026-01-31',status:'final',notes:'Zachowana historia',lines:[],meters:[],fileIds:[]}]};
+let written:Rental|undefined;
+mock.module('@/lib/supabase/admin',{namedExports:{createAdminClient:()=>({from:(table:string)=>{assert.equal(table,'rental_properties');const filters:Record<string,unknown>={};let write=false;const q={select:()=>q,eq:(k:string,v:unknown)=>{filters[k]=v;return q;},update:(body:{data:Rental})=>{write=true;written=body.data;return q;},maybeSingle:async()=>{assert.equal(filters.id,id);assert.equal(filters.owner_id,owner);assert.equal(filters.version,2);return{data:write?{id,version:3,data:written}:{data:stored},error:null};}};return q;}})}});
+const {saveRental}=await import('./server.ts');
+test('an older client omitting new fields cannot delete stored tenant closeouts',async()=>{const old=JSON.parse(JSON.stringify(stored));delete old.closeouts;old.notes='Nowa notatka';await saveRental(owner,id,old,2);assert.deepEqual(written!.closeouts,stored.closeouts);assert.equal(written!.notes,'Nowa notatka');});

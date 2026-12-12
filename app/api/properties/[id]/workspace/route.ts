@@ -1,4 +1,6 @@
 import { operatorAuthorizationResponse, OperatorAuthorizationError, requireOperator } from "@/features/auth/operator";
+import {captureResultPlan} from "@/features/property-workspace/result-model";
+import {isInvestment} from "@/features/property-workspace/model";
 import { parseWorkspace } from "@/features/property-workspace/model";
 import { readWorkspace, workspaceAccess } from "@/features/property-workspace/server";
 type Context = { params: Promise<{ id: string }> };
@@ -9,12 +11,16 @@ export async function GET(_request: Request, { params }: Context) {
 export async function PUT(request: Request, { params }: Context) {
   try {
     const { id } = await params;
-    const { db, operator } = await workspaceAccess(id, await requireOperator());
+    const { db, operator, workspace } = await workspaceAccess(id, await requireOperator());
     const raw = await request.text();
     if (raw.length > 512_000) throw new Error("Za dużo danych. Zapisuj zdjęcia w dokumentach.");
     const body = JSON.parse(raw);
     if (!Number.isSafeInteger(body.version) || body.version < 0) throw new Error("Nieprawidłowa wersja zapisu.");
     const data = parseWorkspace(body.data);
+    const previous=workspace?parseWorkspace(workspace.data):null;
+    if(previous?.resultPlan)data.resultPlan=previous.resultPlan;
+    else if(isInvestment(data.stage)&&(!previous||!isInvestment(previous.stage)))data.resultPlan=captureResultPlan(data);
+    else if(data.resultPlan)data.resultPlan=captureResultPlan(data);
     const attachmentIds = data.expenses.flatMap(e => e.fileId ? [e.fileId] : []);
     if (attachmentIds.length) {
       const { data: files, error } = await db.from("property_workspace_files").select("id").eq("property_id", id).eq("owner_id", operator.id).in("id", attachmentIds);

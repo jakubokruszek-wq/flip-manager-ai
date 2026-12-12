@@ -22,6 +22,8 @@ jobs:
         env:
           ANDROID_APK_LIVE_CHECK: ${{ (github.head_ref == 'codex/in-app-camera-download' || github.ref_name == 'codex/in-app-camera-download' || github.head_ref == 'codex/android-088-resumable-download' || github.ref_name == 'codex/android-088-resumable-download' || github.head_ref == 'codex/android-089-download' || github.ref_name == 'codex/android-089-download' || github.head_ref == 'codex/android-download-completion' || github.ref_name == 'codex/android-download-completion' || github.head_ref == 'codex/android-090-download' || github.ref_name == 'codex/android-090-download' || github.head_ref == 'codex/android-091-download' || github.ref_name == 'codex/android-091-download' || github.head_ref == 'codex/android-092-download' || github.ref_name == 'codex/android-092-download' || github.head_ref == 'codex/android-093-download' || github.ref_name == 'codex/android-093-download' || github.head_ref == 'codex/android-094-download' || github.ref_name == 'codex/android-094-download') && '1' || '0' }}
         run: node --import ./scripts/test-alias-loader.mjs --test features/android-download/live-download.test.ts
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks features/property-workspace/result-model.test.ts
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks features/property-workspace/result-route.test.ts
       - run: npx tsc --noEmit --incremental false
       - run: npx eslint features/android-download app/android app/api/android lib/supabase/auth-proxy.ts features/settings/components/settings-page.tsx features/property-workspace app/api/properties config/navigation.ts components/layout/mobile-bottom-nav.tsx
   browser:

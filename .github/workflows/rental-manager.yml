@@ -15,6 +15,10 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/rentals/model.test.ts features/rentals/income.test.ts features/rentals/automation.test.ts features/rentals/proration.test.ts features/rentals/cover-server.test.ts features/rentals/billing-server.test.ts features/rentals/billing-route.test.ts features/rentals/database.test.ts features/rentals/routes.test.ts features/auth/route-authorization.test.ts config/navigation.test.ts
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks features/rentals/closeout-model.test.ts
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks features/rentals/closeout-route.test.ts
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks features/rentals/closeout-preservation.test.ts
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks features/rentals/closeout-files.test.ts
       - run: npx tsc --noEmit --incremental false
       - run: npx eslint features/rentals app/api/rentals app/api/jobs/rental-monthly-billing 'app/(app)/rentals' config/modules.ts config/navigation.ts components/layout/mobile-bottom-nav.tsx
   browser:
@@ -28,7 +32,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
-      - run: NODE_OPTIONS=--require=./features/test-support/offline-next.cjs node --import ./scripts/test-alias-loader.mjs --test features/rentals/rentals.browser.test.cjs
+      - run: NODE_OPTIONS=--require=./features/test-support/offline-next.cjs node --import ./scripts/test-alias-loader.mjs features/rentals/rentals.browser.test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
