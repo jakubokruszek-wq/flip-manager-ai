@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "importedAt": "2026-12-11T23:36:01.603Z",
+  "importedAt": "2026-12-12T22:16:32.039Z",
   "latestRegistryVersion": "2026-11-12T16:04:23",
   "sourceUrl": "https://nowa.mapa.lodz.pl/dla-profesjonalistow/",
   "boundarySourceUrl": "https://www.mapa.lodz.pl/3/rest/services/SMM/MapServer/14",
   "archiveCount": 14,
   "observationCount": 43421,
-  "locatedCandidateCount": 508,
+  "locatedCandidateCount": 507,
   "unlocatedCandidateCount": 1,
   "candidates": [
     {
@@ -3112,7 +3112,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-502",
+      "id": "rcn-city-501",
       "street": "Stefana",
       "building": "6",
       "area": 54.66,
@@ -4014,7 +4014,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-503",
+      "id": "rcn-city-502",
       "street": "Gen. Kazimierza Pułaskiego",
       "building": "10",
       "area": 45.13,
@@ -4674,7 +4674,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-501",
+      "id": "rcn-city-500",
       "street": "Ziołowa",
       "building": "3",
       "area": 42.42,
@@ -6676,7 +6676,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-505",
+      "id": "rcn-city-504",
       "street": "Sasanek",
       "building": "47R",
       "area": 136.86,
@@ -7556,7 +7556,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-504",
+      "id": "rcn-city-503",
       "street": "Andrzeja Radka",
       "building": "8",
       "area": 45.1,
@@ -8326,7 +8326,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-507",
+      "id": "rcn-city-506",
       "street": "Antoniewska",
       "building": "47",
       "area": 39.82,
@@ -8370,7 +8370,7 @@
       "district": "Górna"
     },
     {
-      "id": "rcn-city-499",
+      "id": "rcn-city-498",
       "street": "Finansowa",
       "building": "47",
       "area": 44.94,
@@ -9338,7 +9338,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-500",
+      "id": "rcn-city-499",
       "street": "Trzcinowa",
       "building": "7",
       "area": 52.85,
@@ -9932,7 +9932,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-506",
+      "id": "rcn-city-505",
       "street": "Prof. Władysława Szafera",
       "building": "4",
       "area": 61.89,
@@ -10592,7 +10592,7 @@
       "district": "Bałuty"
     },
     {
-      "id": "rcn-city-508",
+      "id": "rcn-city-507",
       "street": "Kowalska",
       "building": "3",
       "area": 43.45,
@@ -10790,7 +10790,7 @@
       "district": "Polesie"
     },
     {
-      "id": "rcn-city-498",
+      "id": "rcn-city-497",
       "street": "Dzwonowa",
       "building": "10A",
       "area": 46.18,
@@ -11162,28 +11162,6 @@
       "latitude": 51.73948816209445,
       "longitude": 19.406964531471193,
       "district": "Polesie"
-    },
-    {
-      "id": "rcn-city-497",
-      "street": "Romskich Ofiar Getta Łódzkiego",
-      "building": "3",
-      "area": 48.75,
-      "buyDate": "2024-03-21",
-      "sellDate": "2024-12-11",
-      "buyPrice": 285000,
-      "sellPrice": 422000,
-      "buyPricePerM2": 5846.15,
-      "sellPricePerM2": 8656.41,
-      "holdingDays": 265,
-      "approxMonths": 8.7,
-      "priceIncrease": 137000,
-      "priceIncreasePct": 48.07,
-      "strongSignal": true,
-      "buyMarket": "secondary",
-      "sellMarket": "secondary",
-      "latitude": 51.79006794148343,
-      "longitude": 19.461259362192198,
-      "district": "Bałuty"
     }
   ]
 }
