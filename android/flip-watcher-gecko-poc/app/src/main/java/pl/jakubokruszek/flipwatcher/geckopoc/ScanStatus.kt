@@ -193,6 +193,7 @@ object WatcherScanStatus {
         val state=read(context);val continuation=prefs.getLong("continuation_at",0)
         val plan=if(enabled&&!state.active&&continuation>0)"\nPlan wznowienia tej samej próby: "+ScanStatusText.time(continuation,ZoneId.systemDefault())+". Android może opóźnić start; możesz użyć przycisku wznowienia."else ""
         val alarm=if(enabled)"\nDokładny harmonogram: "+(if(WatcherScanSchedule.exactAllowed(context))"zezwolenie Androida włączone"else"brak zezwolenia — termin może być opóźniony")+"\nOstatni sygnał harmonogramu: "+ScanStatusText.time(prefs.getLong("alarm_triggered_at",0),ZoneId.systemDefault())else ""
-        return ScanStatusText.details(state,enabled,now,next,network,notifications,if(foreground)"aktywna usługa skanowania"else work,running,pendingWindow=if(due)window.at.toEpochMilli()else 0)+alarm+plan+"\n\n"+WatcherScanSummary.text(context,includeSources=false)
+        val startError=prefs.getString("foreground_start_error",null)?.let{"\nAndroid odmówił startu usługi skanowania ($it). Pozostaje oczekiwanie na zadanie zapasowe."}?:""
+        return ScanStatusText.details(state,enabled,now,next,network,notifications,if(foreground)"aktywna usługa skanowania"else work,running,pendingWindow=if(due)window.at.toEpochMilli()else 0 )+alarm+startError+plan+"\n\n"+WatcherScanSummary.text(context,includeSources=false)
     }
 }

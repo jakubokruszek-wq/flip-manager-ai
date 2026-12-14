@@ -52,16 +52,20 @@ class ScheduledScanInstrumentedTest {
             assertFalse(WatcherScanSchedule.accepts(context,WatcherScanSchedule.WINDOW,past))
         }finally{prefs.edit().putBoolean("enabled",enabled).putLong("alarm_window_at",old).commit()}
     }
-    @Test fun briefOfflineStateKeepsCompletedReceiptsAndContinuesFirstUnfinishedSource()=runBlocking {
+    @Test fun briefOfflineStateKeepsCompletedReceiptsAndContinuesFirstUnfinishedSource()=verifyNetworkResume(false)
+    @Test fun recoveredRadioHandoverRetriesLoadFailureWithoutClosingSource()=verifyNetworkResume(true)
+    private fun verifyNetworkResume(handover:Boolean)=runBlocking {
         val prefs=WatcherAutomation.preferences(context);val backup=prefs.all.toMap();val visible=WatcherAutomation.uiVisible
+        val oldGroups=WatcherGroups.active.toList();val catalog=context.getSharedPreferences("gecko_poc",Context.MODE_PRIVATE);val oldCatalog=catalog.getString("watcher_active_groups",null)
         val device=java.util.UUID.randomUUID().toString();val token=WatcherLink.Credentials(device,"fixture-unused")
-        val groups=WatcherGroups.configured.take(2);var network=true;val calls=mutableListOf<String>()
+        val groups=WatcherGroups.configured.take(2);var network=true;var revision=0L;var fail=handover;val calls=mutableListOf<String>()
         try{
             context.deleteDatabase("watcher-outbox-v1.db")
             prefs.edit().putBoolean("enabled",true).putLong("schedule_since",0).putString("requested_scan",java.util.UUID.randomUUID().toString()).commit()
             WatcherAutomation.uiVisible=false
             fun runner()=object:WatcherScanRun(context){
                 override fun networkReady()=network
+                override fun networkRevision()=revision
                 override fun appWindowsVisible()=false
                 override fun manualBackgroundReady()=true
                 override fun credentials(context:Context)=token
@@ -72,18 +76,19 @@ class ScheduledScanInstrumentedTest {
                 override fun continueScan(context:Context){}
                 override suspend fun scan(group:WatcherGroup,progress:(String)->Unit):SavedResult {
                     calls.add(group.key)
-                    if(group==groups.first())network=false
+                    if(group==groups.first()&&!handover)network=false
+                    if(group==groups.last()&&fail){fail=false;revision++;throw IllegalStateException("GROUP_LOAD_ERROR_C7_E55")}
                     return SavedResult(System.currentTimeMillis(),listOf(DesktopRow("550000000000123",group.url+"posts/550000000000123/","DOM",319000.0,"EXPLICIT_TOTAL",42.0,2,null,null,null,"SELL_PROPERTY",true,0)),emptyList(),emptyList(),postTexts=mapOf("550000000000123" to "Sprzedam mieszkanie Łódź 42m2 cena 319000 zł"),captureStats=DesktopProtocol.emptyStats()+mapOf("pageVisible" to 1,"scrollMoves" to 1))
                 }
             }
             assertTrue(runner().doWork() is ListenableWorker.Result.Retry)
-            assertEquals(listOf(groups.first().key),calls)
+            assertEquals(if(handover)listOf(groups.first().key,groups.last().key)else listOf(groups.first().key),calls)
             val slot=checkNotNull(prefs.getString("capture_cycle",null))
             WatcherOutbox(context).use{assertTrue(it.scanned(slot,groups.first().key));assertFalse(it.scanned(slot,groups.last().key))}
             network=true
             runner().doWork()
-            assertEquals(listOf(groups.first().key,groups.last().key),calls)
+            assertEquals(if(handover)listOf(groups.first().key,groups.last().key,groups.last().key)else listOf(groups.first().key,groups.last().key),calls)
             WatcherOutbox(context).use{assertTrue(it.scanned(slot,groups.last().key))}
-        }finally{WatcherAutomation.uiVisible=visible;prefs.edit().clear().apply{for((k,v)in backup)when(v){is String->putString(k,v);is Boolean->putBoolean(k,v);is Int->putInt(k,v);is Long->putLong(k,v)}}.commit()}
+        }finally{WatcherAutomation.uiVisible=visible;WatcherSources.setActive(oldGroups);catalog.edit().apply{if(oldCatalog==null)remove("watcher_active_groups")else putString("watcher_active_groups",oldCatalog)}.commit();prefs.edit().clear().apply{for((k,v)in backup)when(v){is String->putString(k,v);is Boolean->putBoolean(k,v);is Int->putInt(k,v);is Long->putLong(k,v)}}.commit()}
     }
 }
