@@ -122,7 +122,7 @@ object WatcherScanStatus {
     internal val guard=Any()
     private const val PREFS="watcher-scan-status-v1"
     private const val CHANNEL="watcher-scan-progress-v1"
-    private const val NOTICE=73573
+    internal const val NOTICE=73573
     internal fun read(context:Context):ScanState=synchronized(guard){
         val j=runCatching{JSONObject(WatcherPreferences.get(context,PREFS).getString("state",null)?:"{}")} .getOrElse{JSONObject()}
         ScanState(j.optString("run"),j.optString("phase","IDLE"),j.optLong("started"),j.optLong("changed"),j.optLong("heartbeat"),j.optLong("ended"),j.optLong("lastSuccess"),j.optString("group"),j.optInt("position"),j.optInt("total"),j.optInt("done"),j.optInt("posts"),j.optInt("photos"),j.optInt("uploads"),j.optString("reason"),j.optLong("checked"),j.optString("skipped"),j.optLong("groupStarted"),j.optInt("attempted",j.optInt("done")),j.optInt("retrying"))
@@ -160,13 +160,18 @@ object WatcherScanStatus {
         if(!WatcherAutomation.enabled(context)){manager.cancel(NOTICE);return}
         manager.createNotificationChannel(NotificationChannel(CHANNEL,"Postęp automatycznego skanu",NotificationManager.IMPORTANCE_LOW))
         if(!manager.areNotificationsEnabled())return
+        manager.notify(NOTICE,foregroundNotification(context,s,s.active))
+    }}
+    internal fun foregroundNotification(context:Context,s:ScanState=read(context),ongoing:Boolean=true):Notification {
+        val manager=context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL,"Postęp automatycznego skanu",NotificationManager.IMPORTANCE_LOW))
         val intent=PendingIntent.getActivity(context,NOTICE,Intent(context,ScanStatusActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val title=ScanStatusText.title(s,true,System.currentTimeMillis(),true)
         val text=if(s.reason.isNotEmpty())ScanStatusText.reason(s.reason)else if(s.total>0)"Źródła z próbą ${maxOf(s.attempted,s.done)}/${s.total} • do ponowienia: ${s.retrying} • posty ${s.posts} • zdjęcia ${s.photos}"else "Otwórz aplikację, aby zobaczyć szczegóły."
-        val notification=Notification.Builder(context,CHANNEL).setSmallIcon(android.R.drawable.ic_menu_search).setLargeIcon(android.graphics.drawable.Icon.createWithResource(context,R.mipmap.ic_watcher_launcher)).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(intent).setOnlyAlertOnce(true).setOngoing(s.active).setVisibility(Notification.VISIBILITY_PRIVATE).setWhen(s.started).setShowWhen(s.started>0)
+        val notification=Notification.Builder(context,CHANNEL).setSmallIcon(android.R.drawable.ic_menu_search).setLargeIcon(android.graphics.drawable.Icon.createWithResource(context,R.mipmap.ic_watcher_launcher)).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(intent).setOnlyAlertOnce(true).setOngoing(ongoing).setVisibility(Notification.VISIBILITY_PRIVATE).setWhen(s.started).setShowWhen(s.started>0)
         if(s.active)notification.setProgress(s.total,maxOf(s.attempted,s.done),s.total==0)
-        manager.notify(NOTICE,notification.build())
-    }}
+        return notification.build()
+    }
     /** Loaded only when expanded; use the summary's cycle to avoid mixing attempts. */
     fun sourceReport(context:Context):String=WatcherScanSummary.sourceDetails(context)
     /** IO only: constraints can prevent doWork from being entered at all. */
@@ -178,7 +183,8 @@ object WatcherScanStatus {
             val m=WorkManager.getInstance(context)
             (listOf("watcher-calendar-v1","watcher-retry-v1","watcher-background-kick-v2").flatMap{m.getWorkInfosForUniqueWork(it).get(2,TimeUnit.SECONDS)}+m.getWorkInfosByTag("watcher-window-v2").get(2,TimeUnit.SECONDS)+m.getWorkInfosByTag(WatcherAutomation.CONTINUATION_TAG).get(2,TimeUnit.SECONDS)).distinctBy{it.id}.filter{!it.state.isFinished}
         }.getOrNull()
-        val running=infos?.any{it.state==WorkInfo.State.RUNNING}
+        val foreground=now-WatcherAutomation.preferences(context).getLong("foreground_heartbeat",0) in 0..30_000
+        val running=foreground||infos?.any{it.state==WorkInfo.State.RUNNING}==true
         val work=when {infos==null->"nie udało się odczytać stanu";running==true->"zadanie uruchomione";infos.any{it.state==WorkInfo.State.ENQUEUED}->"zadanie oczekuje; dokładny powód opóźnienia nie jest udostępniany";infos.any{it.state==WorkInfo.State.BLOCKED}->"zadanie zablokowane zależnością";else->"brak oczekującego zadania"}
         val next=AutomationPolicy.next(Instant.ofEpochMilli(now),ZoneId.systemDefault(),WatcherAutomation.schedule(context)).toEpochMilli()
         val window=AutomationPolicy.current(Instant.ofEpochMilli(now),ZoneId.systemDefault(),WatcherAutomation.schedule(context))
@@ -186,6 +192,7 @@ object WatcherScanStatus {
         val due=enabled&&window.at.toEpochMilli()>=prefs.getLong("schedule_since",0)&&prefs.getString("completed_slot",null)!=WatcherCaptureReport.cycle(window.key)
         val state=read(context);val continuation=prefs.getLong("continuation_at",0)
         val plan=if(enabled&&!state.active&&continuation>0)"\nPlan wznowienia tej samej próby: "+ScanStatusText.time(continuation,ZoneId.systemDefault())+". Android może opóźnić start; możesz użyć przycisku wznowienia."else ""
-        return ScanStatusText.details(state,enabled,now,next,network,notifications,work,running,pendingWindow=if(due)window.at.toEpochMilli()else 0)+plan+"\n\n"+WatcherScanSummary.text(context,includeSources=false)
+        val alarm=if(enabled)"\nDokładny harmonogram: "+(if(WatcherScanSchedule.exactAllowed(context))"zezwolenie Androida włączone"else"brak zezwolenia — termin może być opóźniony")+"\nOstatni sygnał harmonogramu: "+ScanStatusText.time(prefs.getLong("alarm_triggered_at",0),ZoneId.systemDefault())else ""
+        return ScanStatusText.details(state,enabled,now,next,network,notifications,if(foreground)"aktywna usługa skanowania"else work,running,pendingWindow=if(due)window.at.toEpochMilli()else 0)+alarm+plan+"\n\n"+WatcherScanSummary.text(context,includeSources=false)
     }
 }

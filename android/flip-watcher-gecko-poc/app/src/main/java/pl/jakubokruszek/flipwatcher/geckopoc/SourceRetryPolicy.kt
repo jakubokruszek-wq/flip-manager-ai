@@ -3,7 +3,7 @@ package pl.jakubokruszek.flipwatcher.geckopoc
 /** Closing a source ends its queue entry, not the recorded quality warning. */
 internal object SourceRetryPolicy {
     // Gecko ERROR_UNKNOWN_HOST = 0x25, category URI = 0x5.
-    fun pauseForNetwork(issue:String):Boolean = issue in setOf("GROUP_LOAD_ERROR_C5_E37","PROFILE_LOAD_ERROR_C5_E37")
+    fun pauseForNetwork(issue:String):Boolean = issue in setOf("GROUP_LOAD_ERROR_C5_E37","PROFILE_LOAD_ERROR_C5_E37","NETWORK_UNAVAILABLE","NETWORK_TIMEOUT")
     fun closeCapture(issue:String,alreadyAttempted:Boolean):Boolean =
         issue.isEmpty() || issue in setOf("SALE_PHOTO_MISSING","RENDER_TEXT_ONLY") || alreadyAttempted
 
