@@ -27,8 +27,10 @@ class ScanProcessRecoveryInstrumentedTest {
             val nonce=java.util.UUID.randomUUID().toString()
             prefs.edit().putBoolean("enabled",true).putBoolean(WatcherScanSchedule.ACCEPTANCE,true).putBoolean("scheduled_fixture_recover",true)
                 .putString(RemoteEngineFixture.NONCE,nonce).putString("scheduled_fixture_url","http://127.0.0.1:${server.port}$path")
+                .remove("requested_scan").remove(ManualScanHandoff.KEY)
+                .putString("scan_minutes",AutomationPolicy.encode(listOf(java.time.LocalTime.now().plusHours(1).let{it.hour*60+it.minute})))
                 .putInt("engine_fixture_go",1).putInt("recovery_fixture_stage",0).putBoolean("recovery_fixture_first_done",false)
-                .putInt("recovery_fixture_first_reads",0).putBoolean("scheduled_fixture_done",false).commit()
+                .putInt("recovery_fixture_first_reads",0).remove("recovery_fixture_resumed_at").putBoolean("scheduled_fixture_done",false).commit()
             GeckoHost.fixtureRuntimeAllowed=false
             scenario=ActivityScenario.launch(PocActivity::class.java)
             assertTrue(WatcherScanSchedule.start(context))
@@ -36,7 +38,12 @@ class ScanProcessRecoveryInstrumentedTest {
             val firstPid=prefs.getInt("recovery_fixture_first_pid",0);assertTrue(firstPid>0)
             assertTrue(prefs.getInt("recovery_fixture_first_photos",0)>0)
             val owner=checkNotNull(prefs.getString("alarm_recovery_owner",null))
-            shell("input keyevent 3");shell("input keyevent 223")
+            checkNotNull(scenario).moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            // onPause legitimately kicks automation; let that already-running
+            // service consume the intent before simulating an abrupt death.
+            delay(1500)
+            shell("input keyevent 223")
             // Same production alarm/receiver/service path; shorten only its test deadline.
             WatcherScanSchedule.watchdog(context,owner,10_000)
             val armed=prefs.getLong("alarm_recovery_at",0);assertTrue(armed>System.currentTimeMillis())
@@ -45,6 +52,7 @@ class ScanProcessRecoveryInstrumentedTest {
             try{withTimeout(180000){while(!prefs.getBoolean("scheduled_fixture_done",false))delay(100)}}catch(e:TimeoutCancellationException){throw AssertionError("Recovery alarm=$armed, fired=${prefs.getLong("alarm_recovery_triggered_at",0)}, start=${prefs.getString("foreground_start_error",null)}, run=${prefs.getString("foreground_run_error",null)}",e)}
             assertTrue(prefs.getLong("alarm_recovery_triggered_at",0)>=armed)
             assertNotEquals(firstPid,prefs.getInt("recovery_fixture_second_pid",0))
+            assertTrue("Only the due recovery alarm starts the replacement foreground service",prefs.getLong("recovery_fixture_resumed_at",0)>=armed)
             assertEquals("First completed capture was not replayed",1,prefs.getInt("recovery_fixture_first_reads",0))
             assertTrue(prefs.getInt("scheduled_fixture_photos",0)>0);assertTrue(prefs.getInt("scheduled_fixture_frames",0)>0)
             withTimeout(5000){while(prefs.getLong("foreground_heartbeat",0)>0)delay(50)}
