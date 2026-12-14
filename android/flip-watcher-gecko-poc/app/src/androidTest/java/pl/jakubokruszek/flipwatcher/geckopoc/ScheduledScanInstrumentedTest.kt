@@ -28,7 +28,7 @@ class ScheduledScanInstrumentedTest {
             val at=System.currentTimeMillis()+3000
             WatcherScanSchedule.acceptanceAlarm(context,at)
             shell("input keyevent 223")
-            withTimeout(150000){while(!prefs.getBoolean("scheduled_fixture_done",false))delay(100)}
+            try{withTimeout(150000){while(!prefs.getBoolean("scheduled_fixture_done",false))delay(100)}}catch(e:TimeoutCancellationException){throw AssertionError("alarm=${prefs.getLong("alarm_triggered_at",0)}, planned=${prefs.getLong("alarm_window_at",0)}, entered=${prefs.getLong("foreground_entered_at",0)}, heartbeat=${prefs.getLong("foreground_heartbeat",0)}, stage=${prefs.getInt("engine_fixture_stage",0)}, startError=${prefs.getString("foreground_start_error",null)}, runError=${prefs.getString("foreground_run_error",null)}",e)}
             assertTrue("Alarm actually fired without opening the dashboard",prefs.getLong("alarm_triggered_at",0)>=at)
             assertTrue("Actual own image bytes saved",prefs.getInt("scheduled_fixture_photos",0)>0)
             assertTrue("Actual Gecko frames rendered",prefs.getInt("scheduled_fixture_frames",0)>0)
