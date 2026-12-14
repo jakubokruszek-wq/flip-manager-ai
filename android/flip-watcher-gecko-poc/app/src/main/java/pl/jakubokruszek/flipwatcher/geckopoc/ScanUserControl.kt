@@ -30,6 +30,7 @@ internal object ScanUserControl {
         val keep=(cycles(context).filter{it !in target}+target).takeLast(32)
         check(prefs.edit().putString(KEY,JSONArray(keep).toString()).remove("requested_scan")
             .remove(ManualScanHandoff.KEY).remove("continuation_at").commit())
+        runCatching{WatcherScanSchedule.cancelWatchdog(context)}
         WatcherScanStatus.userStopped(context)
         // Do not cancel the calendar or window tags: the current run may itself
         // be periodic, and cancelling its ID would remove future watchdog runs.
