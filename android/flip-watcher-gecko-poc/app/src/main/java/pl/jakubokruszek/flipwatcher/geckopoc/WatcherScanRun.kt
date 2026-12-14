@@ -37,6 +37,7 @@ internal open class WatcherScanRun(val applicationContext:Context,val id:java.ut
         return WatcherAutomation.uiVisible||manualBlocked||(WatcherProcess.scanner&&!WatcherEngineLifecycle.scanReady)
     }
     internal open fun networkReady()=true
+    internal open fun networkRevision()=0L
     internal open fun interruptionReason()=-256
     internal open fun scheduleFuture(context:Context)=WatcherAutomation.scheduleNext(context)
     internal open fun recoverInterrupted(context:Context)=WatcherAutomation.recoverInterrupted(context)
@@ -163,6 +164,7 @@ internal open class WatcherScanRun(val applicationContext:Context,val id:java.ut
                             check(prefs.edit().putString("last_attempted_source",group.key).commit())
                             queue.log("SCAN_STARTED")
                             WatcherScanStatus.update(context,run){it.copy(phase="LOADING",group=(if(group.type=="PROFILE")"Profil: "else "")+group.name,position=groups.indexOf(group)+1,reason="",groupStarted=System.currentTimeMillis())}
+                            val networkBefore=networkRevision()
                             val groupClock=android.os.SystemClock.elapsedRealtime()
                             try {
                             val scanned=withTimeoutOrNull(sourceTimeoutMs(remaining())){
@@ -200,7 +202,7 @@ internal open class WatcherScanRun(val applicationContext:Context,val id:java.ut
                                 }
                                 if(e is WatcherUpload.HttpFailure&&e.status in setOf(401,403))throw e
                                 lastIssue=if(blockedByWindow()||manualWindowInterrupted)"WAITING_FOR_BACKGROUND"else WatcherAutomation.errorCode(e)
-                                if(!networkReady()&&lastIssue !in setOf("LOGIN_REQUIRED","CAPTCHA","CHECKPOINT"))lastIssue="NETWORK_UNAVAILABLE"
+                                if((!networkReady()||networkRevision()!=networkBefore)&&lastIssue !in setOf("LOGIN_REQUIRED","CAPTCHA","CHECKPOINT"))lastIssue="NETWORK_UNAVAILABLE"
                                 queue.log(lastIssue)
                                 WatcherScanSummary.source(context,slot,group,null,lastIssue)
                                 val hadAttempt=queue.attemptedSources(slot).contains(group.key)

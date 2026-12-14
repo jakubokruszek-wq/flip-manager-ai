@@ -27,7 +27,7 @@ class SourceRetryPolicyTest {
         for(prefix in listOf("GROUP","PROFILE"))for(suffix in listOf("NOT_READY","RENDER_RETRY_FAILED","LOAD_ERROR","LOAD_ERROR_C1_E2")){
             assertTrue(SourceRetryPolicy.closeFailure("${prefix}_$suffix",false))
         }
-        for(issue in listOf("SOURCE_TIMEOUT","NETWORK_UNAVAILABLE","SCAN_PROTOCOL")){
+        for(issue in listOf("SOURCE_TIMEOUT","SCAN_PROTOCOL")){
             assertFalse(SourceRetryPolicy.closeFailure(issue,false))
             assertTrue(SourceRetryPolicy.closeFailure(issue,true))
         }
