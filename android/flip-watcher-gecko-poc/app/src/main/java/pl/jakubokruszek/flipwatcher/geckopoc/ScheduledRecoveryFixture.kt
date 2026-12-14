@@ -13,6 +13,7 @@ internal object ScheduledRecoveryFixture {
         require(java.util.UUID.fromString(nonce).toString()==nonce)
         val target=checkNotNull(prefs.getString("scheduled_fixture_url",null));val uri=java.net.URI(target)
         require(uri.scheme=="http"&&uri.host=="127.0.0.1"&&uri.path=="/groups/$FIXTURE_GROUP_ID/"&&uri.rawQuery==null&&uri.rawFragment==null)
+        if(prefs.getBoolean("recovery_fixture_first_done",false))prefs.edit().putLong("recovery_fixture_resumed_at",System.currentTimeMillis()).commit()
         WatcherScanStatus.begin(context,nonce)
         if(!prefs.getBoolean("recovery_fixture_first_done",false)){
             val first=BackgroundWatcherScan(context).runFixture(target){prefs.getString(RemoteEngineFixture.NONCE,null)==nonce}
