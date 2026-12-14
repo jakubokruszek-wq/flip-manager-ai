@@ -30,6 +30,7 @@ class WatcherScanService:Service(){
     }
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
+        WatcherAutomation.preferences(this).edit().putLong("foreground_entered_at",System.currentTimeMillis()).commit()
         if(job?.isActive==true)return START_NOT_STICKY
         if(!WatcherAutomation.enabled(this)){stopSelf(startId);return START_NOT_STICKY}
         try{
@@ -78,10 +79,10 @@ class WatcherScanService:Service(){
                         }
                     }
                 }catch(e:CancellationException){throw e}
-                catch(_:Exception){WatcherScanSchedule.retry(this@WatcherScanService)}
+                catch(e:Exception){WatcherAutomation.preferences(this@WatcherScanService).edit().putString("foreground_run_error",WatcherAutomation.errorCode(e)).commit();WatcherScanSchedule.retry(this@WatcherScanService)}
                 finally{withContext(NonCancellable){beat.cancelAndJoin();withContext(Dispatchers.Main){finish(startId)}}}
             }
-        }catch(_:Exception){WatcherScanSchedule.retry(this);finish(startId)}
+        }catch(e:Exception){WatcherAutomation.preferences(this).edit().putString("foreground_run_error",WatcherAutomation.errorCode(e)).commit();WatcherScanSchedule.retry(this);finish(startId)}
         return START_NOT_STICKY
     }
     private fun renewWakeLock(){wake?.let{if(it.isHeld)it.release()};wake=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"flipwatcher:scheduled-scan").apply{acquire(10*60_000L)}}
