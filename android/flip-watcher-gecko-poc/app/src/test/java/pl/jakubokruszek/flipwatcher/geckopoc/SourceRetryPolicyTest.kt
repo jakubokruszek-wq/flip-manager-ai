@@ -4,6 +4,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SourceRetryPolicyTest {
+    @org.junit.Test fun transientConnectivityNeverClosesAnUnfinishedSource(){for(issue in listOf("NETWORK_UNAVAILABLE","NETWORK_TIMEOUT")){assertTrue(SourceRetryPolicy.pauseForNetwork(issue));assertFalse(SourceRetryPolicy.closeFailure(issue,false));assertFalse(SourceRetryPolicy.closeFailure(issue,true))}}
+
     @Test fun dnsFailureNeverConsumesCompletionAndOnlyKnownHostErrorsPauseTheCycle(){
         for(issue in listOf("GROUP_LOAD_ERROR_C5_E37","PROFILE_LOAD_ERROR_C5_E37")){
             assertTrue(SourceRetryPolicy.pauseForNetwork(issue))

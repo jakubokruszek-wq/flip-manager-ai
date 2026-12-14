@@ -58,6 +58,7 @@ class WatcherControlProvider:ContentProvider() {
                 "cancelTag"->androidx.work.WorkManager.getInstance(c).cancelAllWorkByTag(checkNotNull(args.getString("name")))
                 "reschedule"->{androidx.work.WorkManager.getInstance(c).cancelAllWorkByTag("watcher-window-v2");if(WatcherAutomation.enabled(c))WatcherAutomation.scheduleNext(c)}
                 "schedule"->WatcherAutomation.scheduleNext(c)
+                "alarmRetry"->WatcherScanSchedule.retry(c,args.getLong("delay",60_000L))
                 "continue"->WatcherAutomation.continuation(c)
                 "recover"->WatcherAutomation.recoverInterrupted(c)
                 "kick"->WatcherAutomation.onBackground(c)

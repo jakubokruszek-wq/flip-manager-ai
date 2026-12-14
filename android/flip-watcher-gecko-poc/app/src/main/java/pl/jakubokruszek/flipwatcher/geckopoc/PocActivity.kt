@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import android.widget.FrameLayout
 import android.widget.EditText
 import kotlinx.coroutines.Job
@@ -267,7 +268,7 @@ open class PocActivity : ComponentActivity() {
             }
         }
     }
-    override fun onResume(){super.onResume();monitorAutomation();WatcherAutomation.uiVisible=true;if(!reviewWorking())runCatching{session?.setActive(true)};window.decorView.post{showSavedResult();showPendingPhotosReport();showPendingReviewReport();showPendingOcrReport();showPendingWatcherResult()}}
+    override fun onResume(){super.onResume();if(!WatcherProcess.scanner&&WatcherAutomation.enabled(this))runCatching{WatcherAutomation.scheduleNext(this)};monitorAutomation();WatcherAutomation.uiVisible=true;if(!reviewWorking())runCatching{session?.setActive(true)};window.decorView.post{showSavedResult();showPendingPhotosReport();showPendingReviewReport();showPendingOcrReport();showPendingWatcherResult()}}
 
     override fun onPause() {
         automationLiveJob?.cancel();automationLiveJob=null
@@ -1084,6 +1085,7 @@ open class PocActivity : ComponentActivity() {
             actions.addView(android.widget.Button(this@PocActivity).apply{text="Podgląd postępu na żywo";tag="automation.live.open";setOnClickListener{dialog.dismiss();startActivity(Intent(this@PocActivity,ScanStatusActivity::class.java))}})
             advanced.addView(android.widget.Button(this@PocActivity).apply{text="Porównaj obraz: okno i tło";tag="automation.render.compare";setOnClickListener{closeSession();dialog.dismiss();startActivity(Intent(this@PocActivity,RenderComparisonActivity::class.java))}})
             advanced.addView(android.widget.Button(this@PocActivity).apply{text="Usuń zapisane przed datą…";tag="automation.cleanup";setOnClickListener{dialog.dismiss();askSavedCleanup()}})
+            actions.addView(android.widget.Button(this@PocActivity).apply{text=if(WatcherScanSchedule.exactAllowed(this@PocActivity))"Dokładny harmonogram — włączony"else"Zezwól na dokładny harmonogram";setOnClickListener{if(Build.VERSION.SDK_INT>=31&&!WatcherScanSchedule.exactAllowed(this@PocActivity))startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:$packageName")))else Toast.makeText(this@PocActivity,"Zezwolenie na dokładne alarmy jest włączone.",Toast.LENGTH_LONG).show()}})
             actions.addView(android.widget.Button(this@PocActivity).apply{text="Liczba i godziny skanów";tag="automation.edit";setOnClickListener{dialog.dismiss();editAutomationSchedule()}})
             actions.addView(android.widget.Button(this@PocActivity).apply{
                 text="Skan teraz w tle";tag="automation.scan.now";isEnabled=enabled

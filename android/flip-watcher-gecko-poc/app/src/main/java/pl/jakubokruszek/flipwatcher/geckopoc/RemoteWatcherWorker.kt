@@ -8,6 +8,8 @@ import androidx.work.multiprocess.RemoteCoroutineWorker
 class RemoteWatcherWorker(context:Context,private val parameters:WorkerParameters):RemoteCoroutineWorker(context,parameters) {
     override suspend fun doRemoteWork():Result {
         check(WatcherProcess.scanner){"ENGINE_PROCESS_REQUIRED"}
+        if(WatcherAutomation.preferences(applicationContext).getBoolean(WatcherScanSchedule.ACCEPTANCE,false)&&inputData.getString(RemoteEngineFixture.NONCE)==null)return Result.success()
+        if(WatcherScanService.running)return Result.success()
         if(!WatcherEngineLifecycle.beginWork())return Result.retry()
         return try {
             RemoteEngineFixture.run(applicationContext,inputData)?.let{return it}
