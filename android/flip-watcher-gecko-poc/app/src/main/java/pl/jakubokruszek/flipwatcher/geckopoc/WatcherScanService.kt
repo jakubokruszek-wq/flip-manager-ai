@@ -57,6 +57,7 @@ class WatcherScanService:Service(){
                         var retries=0
                         while(isActive&&WatcherAutomation.enabled(this@WatcherScanService)){
                             var again=false
+                            val requestBefore=prefs.getString("requested_scan",null)
                             renewWakeLock()
                             val runner=object:WatcherScanRun(this@WatcherScanService){
                                 override fun continueScan(context:android.content.Context){again=true}
@@ -67,12 +68,11 @@ class WatcherScanService:Service(){
                             }
                             val result=runner.doWork()
                             if(!WatcherAutomation.enabled(this@WatcherScanService))break
-                            if(WatcherScanStatus.read(this@WatcherScanService).phase=="STOPPED"){
-                                // The old core's final kick meets this still-owned service.
-                                // Consume a replacement UUID here, before releasing ownership.
-                                if(prefs.getString("requested_scan",null)!=null){retries=0;continue}
-                                break
-                            }
+                            // A new UUID can already have replaced STOPPED with QUEUED.
+                            // Consume that request before releasing this still-owned service.
+                            val pending=prefs.getString("requested_scan",null)
+                            if(pending!=null&&pending!=requestBefore){retries=0;continue}
+                            if(WatcherScanStatus.read(this@WatcherScanService).phase=="STOPPED")break
                             if(again){retries=0;continue}
                             if(result !is ListenableWorker.Result.Retry)break
                             val state=WatcherScanStatus.read(this@WatcherScanService)
