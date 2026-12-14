@@ -66,7 +66,13 @@ class WatcherScanService:Service(){
                                 override fun networkRevision()=networkEvents.get()
                             }
                             val result=runner.doWork()
-                            if(!WatcherAutomation.enabled(this@WatcherScanService)||WatcherScanStatus.read(this@WatcherScanService).phase=="STOPPED")break
+                            if(!WatcherAutomation.enabled(this@WatcherScanService))break
+                            if(WatcherScanStatus.read(this@WatcherScanService).phase=="STOPPED"){
+                                // The old core's final kick meets this still-owned service.
+                                // Consume a replacement UUID here, before releasing ownership.
+                                if(prefs.getString("requested_scan",null)!=null){retries=0;continue}
+                                break
+                            }
                             if(again){retries=0;continue}
                             if(result !is ListenableWorker.Result.Retry)break
                             val state=WatcherScanStatus.read(this@WatcherScanService)
