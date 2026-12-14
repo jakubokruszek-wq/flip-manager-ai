@@ -34,7 +34,6 @@ internal object WatcherScanSchedule {
         catch(_:SecurityException){alarms(c).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,operation)}
         WatcherAutomation.preferences(c).edit().putLong(if(action==WINDOW)"alarm_window_at"else"alarm_retry_at",at).putBoolean("alarm_exact",exactAllowed(c)).commit()
     }
-    internal fun acceptanceAlarm(c:Context,at:Long){check(GeckoHost.fixtureRuntimeAllowed&&WatcherAutomation.preferences(c).getBoolean(ACCEPTANCE,false));install(c,WINDOW,at)}
     fun accepts(c:Context,action:String?,at:Long):Boolean=WatcherAutomation.enabled(c)&&action in setOf(WINDOW,RETRY)&&at>0&&
         WatcherAutomation.preferences(c).getLong(if(action==WINDOW)"alarm_window_at"else"alarm_retry_at",0)==at&&System.currentTimeMillis()>=at
     fun start(c:Context):Boolean{
