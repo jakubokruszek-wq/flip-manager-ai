@@ -18,6 +18,7 @@ import kotlinx.coroutines.*
 class WatcherScanService:Service(){
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
     private var job:Job?=null
+    private val recoveryOwner=java.util.UUID.randomUUID().toString()
     private var owned=false
     private var reason=-256
     private var wake:PowerManager.WakeLock?=null
@@ -31,7 +32,7 @@ class WatcherScanService:Service(){
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
         WatcherAutomation.preferences(this).edit().putLong("foreground_entered_at",System.currentTimeMillis()).commit()
-        if(job?.isActive==true)return START_NOT_STICKY
+        if(job!=null&&job?.isCompleted!=true)return START_NOT_STICKY
         if(!WatcherAutomation.enabled(this)){stopSelf(startId);return START_NOT_STICKY}
         try{
             val notification=WatcherScanStatus.foregroundNotification(this)
@@ -39,17 +40,25 @@ class WatcherScanService:Service(){
             check(WatcherProcess.scanner)
             owned=WatcherEngineLifecycle.beginWork()
             if(!owned){WatcherScanSchedule.retry(this,15_000);stopForeground(STOP_FOREGROUND_DETACH);stopSelf(startId);return START_NOT_STICKY}
+            WatcherScanSchedule.watchdog(this,recoveryOwner)
             running=true
             connectivity.registerDefaultNetworkCallback(callback);observing=true
             renewWakeLock()
             job=scope.launch {
                 val beat=launch{while(isActive){WatcherAutomation.preferences(this@WatcherScanService).edit().putLong("foreground_heartbeat",System.currentTimeMillis()).apply();delay(5000)}}
+                var finishedNormally=false
                 try{
                     val prefs=WatcherAutomation.preferences(this@WatcherScanService)
                     if(prefs.getBoolean(WatcherScanSchedule.ACCEPTANCE,false)){
+                        if(prefs.getBoolean("scheduled_fixture_recover",false)){
+                            ScheduledRecoveryFixture.run(this@WatcherScanService)
+                            finishedNormally=true
+                            return@launch
+                        }
                         val input=androidx.work.Data.Builder().putString(RemoteEngineFixture.NONCE,prefs.getString(RemoteEngineFixture.NONCE,null)).putString("fixture_url",prefs.getString("scheduled_fixture_url",null)).build()
                         val result=RemoteEngineFixture.run(this@WatcherScanService,input) as? ListenableWorker.Result.Success?:error("SCHEDULE_FIXTURE_FAILED")
                         prefs.edit().putInt("scheduled_fixture_photos",result.outputData.getInt("secondPhotos",0)).putInt("scheduled_fixture_frames",result.outputData.getInt("secondFrames",0)).putBoolean("scheduled_fixture_done",true).commit()
+                        finishedNormally=true
                         return@launch
                     }
                     // A finite safety cap stays below Android's dataSync daily allowance; onTimeout still wins.
@@ -58,6 +67,7 @@ class WatcherScanService:Service(){
                         while(isActive&&WatcherAutomation.enabled(this@WatcherScanService)){
                             var again=false
                             val requestBefore=prefs.getString("requested_scan",null)
+                            WatcherScanSchedule.watchdog(this@WatcherScanService,recoveryOwner)
                             renewWakeLock()
                             val runner=object:WatcherScanRun(this@WatcherScanService){
                                 override fun continueScan(context:android.content.Context){again=true}
@@ -74,7 +84,7 @@ class WatcherScanService:Service(){
                             if(pending!=null&&pending!=requestBefore){retries=0;continue}
                             if(WatcherScanStatus.read(this@WatcherScanService).phase=="STOPPED")break
                             if(again){retries=0;continue}
-                            if(result !is ListenableWorker.Result.Retry)break
+                            if(result !is ListenableWorker.Result.Retry){finishedNormally=true;break}
                             val state=WatcherScanStatus.read(this@WatcherScanService)
                             if(state.reason in setOf("PAIRING_REQUIRED","WATCHER_PAIRING_REQUIRED","UPLOAD_HTTP_401","UPLOAD_HTTP_403","LOGIN_REQUIRED","CAPTCHA","CHECKPOINT","AUTOMATION_DISABLED","WAITING_FOR_BACKGROUND"))break
                             if(state.reason !in setOf("NETWORK_UNAVAILABLE","NETWORK_TIMEOUT","NETWORK_DNS_UNAVAILABLE","INTERRUPTED_NETWORK","UPLOAD_RETRY")||++retries>1){WatcherScanSchedule.retry(this@WatcherScanService,5*60_000L);break}
@@ -86,7 +96,11 @@ class WatcherScanService:Service(){
                     }
                 }catch(e:CancellationException){throw e}
                 catch(e:Exception){WatcherAutomation.preferences(this@WatcherScanService).edit().putString("foreground_run_error",WatcherAutomation.errorCode(e)).commit();WatcherScanSchedule.retry(this@WatcherScanService)}
-                finally{withContext(NonCancellable){beat.cancelAndJoin();withContext(Dispatchers.Main){finish(startId)}}}
+                finally{withContext(NonCancellable){
+                    beat.cancelAndJoin()
+                    runCatching{if(finishedNormally||!ScanRecoveryPolicy.needed(WatcherScanStatus.read(this@WatcherScanService),WatcherAutomation.enabled(this@WatcherScanService),WatcherAutomation.preferences(this@WatcherScanService).getLong("alarm_recovery_since",0)))WatcherScanSchedule.cancelWatchdog(this@WatcherScanService,recoveryOwner)}
+                    withContext(Dispatchers.Main){finish(startId)}
+                }}
             }
         }catch(e:Exception){WatcherAutomation.preferences(this).edit().putString("foreground_run_error",WatcherAutomation.errorCode(e)).commit();WatcherScanSchedule.retry(this);finish(startId)}
         return START_NOT_STICKY
