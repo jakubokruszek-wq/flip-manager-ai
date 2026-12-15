@@ -3,7 +3,7 @@ on:
   push:
     branches: [codex/investment-workspace, codex/property-assessment, codex/mobile-attachments-and-reposts, codex/automatic-flip-costs, codex/simple-price-entry, codex/in-app-camera-download, codex/all-assumptions-thousands, codex/saved-invoice-and-sparse-reposts, codex/invoice-fields-estimate-fix, codex/android-088-resumable-download, codex/android-089-download, codex/android-download-completion, codex/android-090-download, codex/android-091-download, codex/android-092-download, codex/android-093-download, codex/android-094-download]
   pull_request:
-    paths: ['features/android-download/**', 'app/android/**', 'app/api/android/**', 'lib/supabase/auth-proxy.ts', 'features/settings/components/settings-page.tsx', 'features/property-workspace/**', 'app/api/properties/**', 'app/(app)/investments/**', 'supabase/migrations/*property_workspaces.sql', '.github/workflows/investment-workspace.yml']
+    paths: ['features/android-download/**', 'app/android/**', 'app/api/android/**', 'lib/supabase/auth-proxy.ts', 'features/settings/components/settings-page.tsx', 'features/property-workspace/**', 'app/api/properties/**', 'app/(app)/investments/**', 'app/(reports)/investments/**', 'supabase/migrations/*property_workspaces.sql', '.github/workflows/investment-workspace.yml']
 permissions:
   contents: read
 jobs:
@@ -24,6 +24,7 @@ jobs:
         run: node --import ./scripts/test-alias-loader.mjs --test features/android-download/live-download.test.ts
       - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks features/property-workspace/result-model.test.ts
       - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks features/property-workspace/result-route.test.ts
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks features/property-workspace/report-model.test.ts
       - run: npx tsc --noEmit --incremental false
       - run: npx eslint features/android-download app/android app/api/android lib/supabase/auth-proxy.ts features/settings/components/settings-page.tsx features/property-workspace app/api/properties config/navigation.ts components/layout/mobile-bottom-nav.tsx
   browser:
@@ -45,6 +46,7 @@ jobs:
             npx playwright install --with-deps chromium
           fi
       - run: node --test features/property-workspace/workspace.browser.test.cjs
+      - run: node --import ./scripts/test-alias-loader.mjs --test features/property-workspace/report.browser.test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
