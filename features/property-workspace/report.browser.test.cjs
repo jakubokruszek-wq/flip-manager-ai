@@ -41,7 +41,7 @@ test('investment report persists selection, prints exact financial result with p
   rows=rows.filter(matches);if(req.method==='HEAD'){res.setHeader('content-range',`0-${rows.length-1}/${rows.length}`);res.writeHead(200);res.end();return;}
   return send(req.headers.accept?.includes('vnd.pgrst.object')?(rows[0]??null):rows);
  });
- await new Promise(r=>backend.listen(0,'127.0.0.1',r)); const authUrl=`http://127.0.0.1:${backend.address().port}`;
+ await new Promise(r=>backend.listen(Number(process.env.REPORT_BACKEND_PORT ?? 0),'127.0.0.1',r)); const authUrl=`http://127.0.0.1:${backend.address().port}`;
  const root=process.cwd(),nextBin=require.resolve('next/dist/bin/next');let app,browser;
  try{
   const {emptyWorkspace,categories}=await import('./model.ts');
@@ -67,9 +67,9 @@ test('investment report persists selection, prints exact financial result with p
   await page.getByText('Zdjęcie główne i zdjęcia do raportu',{exact:true}).click();
   await page.getByRole('button',{name:'Wybierz zdjęcia etapów (maks. 60)',exact:true}).click();
   await page.getByRole('button',{name:'Ustaw jako zdjęcie główne',exact:true}).last().click();
-  const originalPlan=JSON.stringify(workspace.data.resultPlan);
+  const originalPlan=structuredClone(workspace.data.resultPlan);
   await page.getByRole('button',{name:'Zapisz i otwórz raport do PDF',exact:true}).click();await page.waitForURL(`**/investments/${ID}/report`);
-  assert.equal(workspace.data.report.photoIds.length,3);assert.equal(workspace.data.report.coverId,files[2].id);assert.equal(JSON.stringify(workspace.data.resultPlan),originalPlan);
+  assert.equal(workspace.data.report.photoIds.length,3);assert.equal(workspace.data.report.coverId,files[2].id);assert.deepEqual(workspace.data.resultPlan,originalPlan);
   await page.reload();await page.getByRole('heading',{name:'Wszystkie zapisane koszty',exact:true}).waitFor();
   const report=page.getByRole('article',{name:'Raport inwestycji',exact:true});assert.match(await report.innerText(),/138[\s\u00a0]379,00/);assert.match(await report.innerText(),/18,7%/);assert.match(await report.innerText(),/Start remontu/);assert.equal(await page.evaluate(()=>window.reportInjected),undefined);
   assert.equal(await report.getByRole('img').count(),4);await page.waitForFunction(()=>[...document.querySelectorAll('.investment-report img')].every(i=>i.complete&&i.naturalWidth>0));assert.equal(await report.getByText('TAJNY AKT').count(),0);assert.equal(await report.getByText('PRYWATNY DOSTAWCA').count(),0);assert.equal(await report.getByText('TAJNA FAKTURA').count(),0);
