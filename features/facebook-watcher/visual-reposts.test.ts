@@ -57,3 +57,13 @@ test("compiled hash distances preserve six/eight bit boundaries across 32-bit ha
  const bits=(count:number,start:number)=>{const b=Array.from({length:64},(_,i)=>i>=start&&i<start+count?"1":"0").join("");return parseInt(b.slice(0,32),2).toString(16).padStart(8,"0")+parseInt(b.slice(32),2).toString(16).padStart(8,"0");};
  for(const start of [0,28,40])for(let d=0;d<=12;d++)for(let a=0;a<=12;a++)assert.equal(match(base,{...base,dhash:bits(d,start),ahash:bits(a,start)}),d<=6&&a<=8,`${start}/${d}/${a}`);
 });
+
+
+test("reported shower publications without price or area are visual candidates and render as one reversible group",()=>{
+ const prints=JSON.parse(fs.readFileSync(new URL('./__fixtures__/sparse-shower-fingerprints.json',import.meta.url),'utf8')) as PhotoFingerprint[];
+ const rows=[item('2438101776724870',prints[0].assetHash,{price:null,area:null,rooms:2,street:'Polesie',description:null,photoFingerprints:[prints[0]]}),item('4498927577036680',prints[1].assetHash,{price:null,area:null,rooms:2,street:'Polesie',description:null,photoFingerprints:[prints[1]]}),item('3055562748138148',prints[0].assetHash,{price:null,area:null,rooms:2,street:'Polesie',description:null,photoFingerprints:[prints[0]]})];
+ const before=structuredClone(rows);assert.equal(visualCandidates(rows).length,3);assert.equal(similarPhoto(prints[0],prints[1]),true);const grouped=groupFacebookReposts(rows);assert.equal(grouped.length,1);assert.equal(grouped[0].relatedPostMatch,'possible');assert.equal(grouped[0].relatedPosts?.length,3);assert.deepEqual(rows,before);
+ for(const patch of [{rooms:3},{street:'Bałuty'},{workflowStatus:'crm' as const},{lifecycleStatus:'ARCHIVED'},{area:38},{price:200000},{photoFingerprints:[]},{photoFingerprints:[{...prints[1],assetHash:'c'.repeat(64)}]},{description:'Inna oferta'}])assert.equal(groupFacebookReposts([rows[0],{...rows[1],...patch}]).length,2,JSON.stringify(patch));
+ const unlocated=rows.map(r=>({...r,street:null,district:null,neighborhood:null}));assert.equal(visualCandidates(unlocated).length,0);assert.equal(possibleVisualRepost(unlocated[0],unlocated[1]),false);
+ const noRooms=rows.map(r=>({...r,rooms:null}));assert.equal(visualCandidates(noRooms).length,0);
+});
