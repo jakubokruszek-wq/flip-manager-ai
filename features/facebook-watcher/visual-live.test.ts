@@ -29,3 +29,10 @@ test("reported unpriced-room 215k snapshots match actual photographs",{skip:proc
  for(const [post,hash]of sources){const response=await fetch(`https://zmuisdirvfcxrvtbvrle.supabase.co/storage/v1/object/public/facebook-watcher-images/android/17b58632-1d58-48f5-8d0e-04d74dc5e96e/${post}/${hash}.jpg`,{signal:AbortSignal.timeout(10000)});assert.equal(response.status,200);const bytes=new Uint8Array(await response.arrayBuffer());assert.equal(createHash("sha256").update(bytes).digest("hex"),hash);fs.writeFileSync(`test-artifacts/visual-photos/kitchen-${prints.length}.jpg`,bytes);prints.push(await fingerprintImage(bytes,hash));}
  const matches=[];for(let i=0;i<prints.length;i++)for(let j=i+1;j<prints.length;j++)matches.push({i,j,match:similarPhoto(prints[i],prints[j])});fs.writeFileSync("test-artifacts/visual-photos/kitchen-results.json",JSON.stringify({prints,matches}));assert.ok(matches.every(p=>p.match),JSON.stringify(matches));
 });
+
+
+test("reported Polesie shower assets reproduce the sparse visual match from real JPEGs",{skip:process.env.WATCHER_VISUAL_LIVE_FIXTURES!=="1",timeout:30000},async()=>{
+ const samples=[['2438101776724870','6912faa78f67780c1a89cc99e9c6edfdde21806ed276ef9b4052af46527f442e'],['4498927577036680','b395b1c6442a042095df7d98d344a2f7856977c75bb5395385bc9256ee2af654']];const prints=[];
+ for(const [post,hash]of samples){const response=await fetch(`https://zmuisdirvfcxrvtbvrle.supabase.co/storage/v1/object/public/facebook-watcher-images/android/17b58632-1d58-48f5-8d0e-04d74dc5e96e/${post}/${hash}.jpg`,{signal:AbortSignal.timeout(10000)});assert.equal(response.status,200);const bytes=new Uint8Array(await response.arrayBuffer());assert.equal(createHash('sha256').update(bytes).digest('hex'),hash);prints.push(await fingerprintImage(bytes,hash));}
+ assert.equal(similarPhoto(prints[0],prints[1]),true);
+});

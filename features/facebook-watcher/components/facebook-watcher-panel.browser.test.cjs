@@ -877,6 +877,16 @@ test("Facebook Watcher browser suite: real card UI, workflow mutations and lifec
     await page.getByRole("textbox",{name:"Szukaj ofert Facebook"}).fill("Powtórka 2");await page.locator(`#facebook-inbox-${FACEBOOK_LINK_ID}`).waitFor({state:"visible"});assert.equal(await page.locator('article[id^="facebook-inbox-"]').count(),1);assert.equal(handle.patchRequests.length,0);
   });
 
+  await t.test("reported Polesie shower without asking price or area reaches visual analysis and keeps all three source links",async(t)=>{
+    const prints=JSON.parse(fs.readFileSync(path.join(__dirname,"../__fixtures__/sparse-shower-fingerprints.json"),"utf8"));
+    const ids=[NORMAL_ID,FACEBOOK_LINK_ID,RESTORABLE_ID],posts=['2438101776724870','4498927577036680','3055562748138148'];
+    const records=ids.map((listingId,i)=>makeListing({listingId,price:null,area:null,rooms:2,description:null,city:null,district:null,neighborhood:null,street:'Polesie',workflowStatus:'review',lifecycleStatus:'ACTIVE',groupName:`Polesie shower ${i+1}`,images:[`https://project.supabase.co/storage/v1/object/public/facebook-watcher-images/android/11111111-1111-1111-1111-111111111111/${posts[i]}/${prints[i===1?1:0].assetHash}.jpg`],sourcePostUrl:`https://facebook.com/groups/123456/posts/${posts[i]}/`}));
+    const handle=await setupWatcherPage(browser,baseUrl,{listingsPayload:()=>({listings:records}),photoResults:ids=>ids.map(id=>({listingId:id,fingerprints:[prints[records.findIndex(r=>r.listingId===id)===1?1:0]]}))});const {page}=handle;t.after(()=>Promise.all([page.close(),handle.context.close()]));
+    await page.getByText('Możliwe duplikaty: 2 · Powiązane publikacje (3)',{exact:true}).waitFor();assert.equal(await page.locator('article[id^="facebook-inbox-"]').count(),1);
+    await page.getByText('Możliwe duplikaty: 2 · Powiązane publikacje (3)',{exact:true}).click();for(const post of posts)assert.ok(await page.locator(`a[href="https://facebook.com/groups/123456/posts/${post}/"]`).count()>=1);
+    assert.equal(handle.patchRequests.length,0);assertNoUnexpectedNoise(handle);
+  });
+
   await t.test("unavailable photos do not block later pairs and retry keeps successful comparisons",async(t)=>{
     const prints=JSON.parse(fs.readFileSync(path.join(__dirname,"../fixtures/reported-sofa-fingerprints.json"),"utf8"));
     const records=Array.from({length:8},(_,i)=>makeListing({listingId:`00000000-0000-4000-8000-${String(3000+i).padStart(12,"0")}`,price:215000,area:33.5+Math.floor(i/2)*10,rooms:null,description:null,city:null,district:null,neighborhood:null,street:null,floor:null,workflowStatus:"review",lifecycleStatus:"ACTIVE",images:[`https://project.supabase.co/storage/v1/object/public/facebook-watcher-images/android/11111111-1111-1111-1111-111111111111/${123456+i}/${prints[i%2].assetHash}.jpg`],sourcePostUrl:`https://facebook.com/groups/123456/posts/${123456+i}/`}));
