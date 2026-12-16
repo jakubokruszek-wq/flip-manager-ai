@@ -894,7 +894,8 @@ test("Facebook Watcher browser suite: real card UI, workflow mutations and lifec
     await page.setViewportSize({width:390,height:844});
     await page.evaluate(filters=>localStorage.setItem('facebook-watcher-view-filters-v1',JSON.stringify({version:1,filters})),fixture.filters);await page.reload();
     await page.getByText('Oferty: 48 · Publikacje: 74 · Powtórki: 26',{exact:true}).waitFor();await page.getByText('Filtry',{exact:true}).click();
-    assert.equal(await page.getByLabel('Powierzchnia min. (m²)',{exact:true}).inputValue(),'28');assert.equal(await page.getByLabel('Powierzchnia maks. (m²)',{exact:true}).inputValue(),'60');
+    const controls=page.locator('details[open]').filter({has:page.getByText('Filtry',{exact:true})});
+    assert.equal(await controls.getByLabel('Powierzchnia min. (m²)',{exact:true}).inputValue(),'28');assert.equal(await controls.getByLabel('Powierzchnia maks. (m²)',{exact:true}).inputValue(),'60');
     await page.getByRole('button',{name:'Pokaż kolejne mieszkania',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('article[id^="facebook-inbox-"]').length===48);
     const grouped=page.locator('article[id^="facebook-inbox-"] details').filter({has:page.getByText(/Powiązane publikacje/)});for(let i=0;i<await grouped.count();i++)await grouped.nth(i).locator('summary').click();
     for(const row of fixture.records){const links=page.locator(`a[href="${row.sourcePostUrl}"]`);assert.ok(await links.count()>0,`missing source ${row.listingId}`);}
