@@ -1,4 +1,4 @@
-import { createVisualRepostMatcher } from "./visual-reposts";
+import { createVisualRepostMatcher, mobileImageAsset, visualRepostKeys } from "./visual-reposts";
 import type { FacebookWatcherListing } from "./types";
 
 /** Group the view only. Different post IDs and every source record remain intact. */
@@ -9,21 +9,26 @@ export function groupFacebookReposts(records: FacebookWatcherListing[]): Faceboo
   const members = new Map<FacebookWatcherListing, FacebookWatcherListing[]>();
   // Candidate lookup by exact price and area avoids comparing every post with every other post.
   const buckets = new Map<string, FacebookWatcherListing[]>();
+  const visualBuckets = new Map<string, FacebookWatcherListing[]>();
+  const indexVisual = (item:FacebookWatcherListing,target:FacebookWatcherListing)=>{if(item.photoFingerprints?.length)for(const key of visualRepostKeys(item)){if(!visualBuckets.has(key))visualBuckets.set(key,[]);if(!visualBuckets.get(key)!.includes(target))visualBuckets.get(key)!.push(target);}};
   const imageBuckets = new Map<string, FacebookWatcherListing[]>();
   for (const item of records) {
     const bucketKey = `${item.source}:${item.price ?? "?"}:${item.area ?? "?"}`;
-    const candidates = [...new Set([...(buckets.get(bucketKey) ?? []), ...mobilePhotoHashes(item.images).flatMap(hash => imageBuckets.get(hash) ?? [])])];
+    const candidates = [...new Set([...(buckets.get(bucketKey) ?? []), ...mobilePhotoHashes(item.images).flatMap(hash => imageBuckets.get(hash) ?? []), ...(item.photoFingerprints?.length?visualRepostKeys(item).flatMap(key=>visualBuckets.get(key)??[]):[])])];
     const target = candidates.find(candidate => {
       const previous = members.get(candidate)!;
       return previous.every(member => possibleVisualRepost(member,item)) || previous.every(member => compatible(member,item) || compatibleUnpicturedMember(member,item) || possiblePhotoRepost(member,item)) && previous.some(member => ((compatible(member,item) && (sameEvidence(member,item) || possibleRepost(member,item))) || possiblePhotoRepost(member,item)));
     });
-    if (!target) { const copy={ ...item }; groups.push(copy); members.set(copy,[item]); if (!buckets.has(bucketKey)) buckets.set(bucketKey,[]); buckets.get(bucketKey)!.push(copy); for (const hash of mobilePhotoHashes(item.images)) { if (!imageBuckets.has(hash)) imageBuckets.set(hash,[]); imageBuckets.get(hash)!.push(copy); } continue; }
+    if (!target) { const copy={ ...item }; groups.push(copy); members.set(copy,[item]); indexVisual(item,copy); if (!buckets.has(bucketKey)) buckets.set(bucketKey,[]); buckets.get(bucketKey)!.push(copy); for (const hash of mobilePhotoHashes(item.images)) { if (!imageBuckets.has(hash)) imageBuckets.set(hash,[]); imageBuckets.get(hash)!.push(copy); } continue; }
     const publications = [...(target.relatedPosts ?? [publication(target)]), publication(item)];
-    // Keep the first result in the requested sort order; never combine photos
-    // bound to separate posts or propagate a workflow decision across them.
+    // Keep the requested order, preferring a current capture over a stale one.
+    // Never combine post-bound galleries or propagate workflow decisions.
     const confirmed = members.get(target)!.some(member=>compatible(member,item) && sameEvidence(member,item));
     target.relatedPostMatch = target.relatedPostMatch === "possible" || !confirmed ? "possible" : "confirmed";
     target.relatedPosts = publications;
+    // Prefer the current publication when an older capture is encountered first.
+    if(target.lifecycleStatus==='STALE'&&item.lifecycleStatus==='ACTIVE')Object.assign(target,item,{relatedPosts:publications,relatedPostMatch:target.relatedPostMatch});
+    indexVisual(item,target);
     members.get(target)!.push(item);
     // Index evidence from every publication, not only the first card. A later
     // repost can share a photograph with the second or third publication.
@@ -36,7 +41,7 @@ export function groupFacebookReposts(records: FacebookWatcherListing[]): Faceboo
 }
 
 function publication(item: FacebookWatcherListing) {
-  return { listingId: item.listingId, url: item.sourcePostUrl ?? item.originalUrl, groupName: item.groupName };
+  return { listingId: item.listingId, url: item.sourcePostUrl ?? item.originalUrl, groupName: item.groupName, lifecycleStatus:item.lifecycleStatus ?? null };
 }
 
 /** Per grouping call only: inputs remain mutable outside this pure operation. */
@@ -94,14 +99,8 @@ function possiblePhotoRepost(a: FacebookWatcherListing, b: FacebookWatcherListin
 function mobilePhotoHashes(images: string[]): string[] {
   const cached=photoCache.get(images);if(cached)return cached;
   const hashes=images.flatMap(value => {
-    try {
-      const url = new URL(value);
-      if (url.protocol !== "https:") return [];
-      // Only content-addressed bytes from the application's own uploader;
-      // arbitrary CDN filenames and generic image URLs are not evidence.
-      const match = /^\/storage\/v1\/object\/public\/facebook-watcher-images\/android\/[0-9a-f-]{36}\/\d{5,30}\/([a-f0-9]{64})\.jpg$/u.exec(url.pathname);
-      return match ? [`${url.origin}:${match[1]}`] : [];
-    } catch { return []; }
+    const asset=mobileImageAsset(value);
+    return asset?[`${new URL(asset.url).origin}:${asset.hash}`]:[];
   });
   photoCache.set(images,hashes);return hashes;
 }

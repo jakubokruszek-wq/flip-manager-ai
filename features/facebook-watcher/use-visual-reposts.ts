@@ -4,7 +4,7 @@ import type { FacebookWatcherListing } from "./types";
 import { mobileImageAsset, visualCandidates, type PhotoFingerprint } from "./visual-reposts";
 import { loadVisualReposts, type VisualCandidate } from "./load-visual-reposts";
 
-export function useVisualReposts(raw: FacebookWatcherListing[]) {
+export function useVisualReposts(raw: FacebookWatcherListing[], priorityIds: readonly string[] = []) {
   const known = useRef(new Set<string>());
   const retryPending = useRef(false);
   const [cache, setCache] = useState<Record<string, PhotoFingerprint[]>>({});
@@ -12,9 +12,9 @@ export function useVisualReposts(raw: FacebookWatcherListing[]) {
   const [canRetry, setCanRetry] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
-  const signature = useMemo(() => JSON.stringify(visualCandidates(raw).map(r => ({
+  const signature = useMemo(() => {const priority=new Set(priorityIds);return JSON.stringify(visualCandidates(raw).map(r => ({
     id: r.listingId, assets: r.images.map(u => mobileImageAsset(u)?.hash ?? ""),
-  })).sort((a, b) => a.id.localeCompare(b.id))), [raw]);
+  })).sort((a, b) => Number(priority.has(b.id))-Number(priority.has(a.id))||a.id.localeCompare(b.id)));}, [raw,priorityIds]);
   useEffect(() => {
     const candidates = (JSON.parse(signature) as VisualCandidate[]).filter(c => !known.current.has(JSON.stringify(c)));
     if (!candidates.length) { retryPending.current = false; return; }
