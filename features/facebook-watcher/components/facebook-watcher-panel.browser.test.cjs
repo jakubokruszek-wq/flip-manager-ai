@@ -892,6 +892,7 @@ test("Facebook Watcher browser suite: real card UI, workflow mutations and lifec
     const records=fixture.records.map(r=>makeListing({...r,photoFingerprints:undefined}));
     const handle=await setupWatcherPage(browser,baseUrl,{listingsPayload:()=>({listings:records}),photoResults:ids=>ids.map(id=>({listingId:id,fingerprints:fixture.records.find(r=>r.listingId===id).photoFingerprints}))});const {page}=handle;t.after(()=>Promise.all([page.close(),handle.context.close()]));
     await page.setViewportSize({width:390,height:844});
+    await page.getByText(/^Porównano zdjęcia \d+\/\d+ ofert\./).waitFor();
     await page.evaluate(filters=>localStorage.setItem('facebook-watcher-view-filters-v1',JSON.stringify({version:1,filters})),fixture.filters);await page.reload();
     await page.getByText('Oferty: 48 · Publikacje: 74 · Powtórki: 26',{exact:true}).waitFor();await page.getByText('Filtry',{exact:true}).click();
     const controls=page.locator('details[open]').filter({has:page.getByText('Filtry',{exact:true})});
