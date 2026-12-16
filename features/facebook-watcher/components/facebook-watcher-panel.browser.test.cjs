@@ -887,6 +887,22 @@ test("Facebook Watcher browser suite: real card UI, workflow mutations and lifec
     assert.equal(handle.patchRequests.length,0);assertNoUnexpectedNoise(handle);
   });
 
+  await t.test("captured 60-card filtered inbox replays as 48 cards with all 74 publications and stored mobile filters",async(t)=>{
+    const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'../fixtures/filtered-inbox-replay.json'),'utf8'));
+    const records=fixture.records.map(r=>makeListing({...r,photoFingerprints:undefined}));
+    const handle=await setupWatcherPage(browser,baseUrl,{listingsPayload:()=>({listings:records}),photoResults:ids=>ids.map(id=>({listingId:id,fingerprints:fixture.records.find(r=>r.listingId===id).photoFingerprints}))});const {page}=handle;t.after(()=>Promise.all([page.close(),handle.context.close()]));
+    await page.setViewportSize({width:390,height:844});
+    await page.getByText(/^Porównano zdjęcia \d+\/\d+ ofert\./).waitFor();
+    await page.evaluate(filters=>localStorage.setItem('facebook-watcher-view-filters-v1',JSON.stringify({version:1,filters})),fixture.filters);await page.reload();
+    await page.getByText('Oferty: 48 · Publikacje: 74 · Powtórki: 26',{exact:true}).waitFor();await page.getByText('Filtry',{exact:true}).click();
+    const controls=page.locator('details[open]').filter({has:page.getByText('Filtry',{exact:true})});
+    assert.equal(await controls.getByLabel('Powierzchnia min. (m²)',{exact:true}).inputValue(),'28');assert.equal(await controls.getByLabel('Powierzchnia maks. (m²)',{exact:true}).inputValue(),'60');
+    await page.getByRole('button',{name:'Pokaż kolejne mieszkania',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('article[id^="facebook-inbox-"]').length===48);
+    const grouped=page.locator('article[id^="facebook-inbox-"] details').filter({has:page.getByText(/Powiązane publikacje/)});for(let i=0;i<await grouped.count();i++)await grouped.nth(i).locator('summary').click();
+    for(const row of fixture.records){const links=page.locator(`a[href="${row.sourcePostUrl}"]`);assert.ok(await links.count()>0,`missing source ${row.listingId}`);}
+    assert.ok(await page.getByText('Starsza publikacja',{exact:true}).count()>0);assert.equal(handle.patchRequests.length,0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assertNoUnexpectedNoise(handle);
+  });
+
   await t.test("unavailable photos do not block later pairs and retry keeps successful comparisons",async(t)=>{
     const prints=JSON.parse(fs.readFileSync(path.join(__dirname,"../fixtures/reported-sofa-fingerprints.json"),"utf8"));
     const records=Array.from({length:8},(_,i)=>makeListing({listingId:`00000000-0000-4000-8000-${String(3000+i).padStart(12,"0")}`,price:215000,area:33.5+Math.floor(i/2)*10,rooms:null,description:null,city:null,district:null,neighborhood:null,street:null,floor:null,workflowStatus:"review",lifecycleStatus:"ACTIVE",images:[`https://project.supabase.co/storage/v1/object/public/facebook-watcher-images/android/11111111-1111-1111-1111-111111111111/${123456+i}/${prints[i%2].assetHash}.jpg`],sourcePostUrl:`https://facebook.com/groups/123456/posts/${123456+i}/`}));

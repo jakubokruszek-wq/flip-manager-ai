@@ -2,7 +2,7 @@ import type { FacebookWatcherListing } from "./types";
 export type VisualSignature = { dhash: string; ahash: string; mean: [number,number,number]; detail: number; aspect: number };
 export type PhotoFingerprint = VisualSignature & { assetHash: string; variants?: VisualSignature[] };
 export function mobileImageAsset(value: string): { hash: string; url: string } | null {
-  try { const u=new URL(value);const match=/^\/storage\/v1\/object\/public\/facebook-watcher-images\/android\/[0-9a-f-]{36}\/\d{5,30}\/([a-f0-9]{64})\.jpg$/u.exec(u.pathname);return u.protocol==="https:"&&match?{hash:match[1],url:u.href}:null; }catch{return null;}
+  try { const u=new URL(value);const match=/^\/storage\/v1\/object\/public\/facebook-watcher-images\/android\/[0-9a-f-]{36}\/(?:\d{5,30}|pfbid[A-Za-z0-9]{10,120})\/([a-f0-9]{64})\.jpg$/u.exec(u.pathname);return u.protocol==="https:"&&match?{hash:match[1],url:u.href}:null; }catch{return null;}
 }
 export function readFingerprints(value: unknown): PhotoFingerprint[] {
   if(!Array.isArray(value))return [];
@@ -33,22 +33,16 @@ export function similarPhoto(a:PhotoFingerprint,b:PhotoFingerprint) { return cre
 function normalized(v:string|number) { return typeof v==="string"?v.normalize("NFKC").toLocaleLowerCase("pl").replace(/\s+/gu," ").trim():v; }
 /** A visual fingerprint alone is never property identity: require corroborating property facts. */
 export function visualFactsAgree(a:FacebookWatcherListing,b:FacebookWatcherListing) {
-  if(a.source!=="facebook"||b.source!=="facebook"||a.status!==b.status||a.lifecycleStatus!==b.lifecycleStatus||a.workflowStatus!==b.workflowStatus)return false;
+  if(a.source!=="facebook"||b.source!=="facebook"||a.status!==b.status||!visualLifecycleAgree(a.lifecycleStatus,b.lifecycleStatus)||a.workflowStatus!==b.workflowStatus)return false;
   for(const key of ["price","area","rooms","floor","city","district","neighborhood","street"] as const)if(a[key]!=null&&b[key]!=null&&normalized(a[key])!==normalized(b[key]))return false;
   if(a.description?.trim()&&b.description?.trim()&&normalized(a.description)!==normalized(b.description))return false;
   const area=a.area!=null&&a.area>0&&a.area===b.area, rooms=a.rooms!=null&&a.rooms>0&&a.rooms===b.rooms;
   const location=(["street","district","neighborhood"] as const).some(k=>a[k]&&b[k]&&normalized(a[k])===normalized(b[k]));
-  // Reader-only snapshots can miss the whole location and asking price. A
-  // precise fractional area + known matching rooms can corroborate a visual
-  // match, but never merge records by those parameters alone.
-  const preciseUnpricedSnapshot=area&&!Number.isInteger(a.area)&&a.price==null&&b.price==null&&!a.description?.trim()&&!b.description?.trim();
   const samePrice=a.price!=null&&a.price>0&&a.price===b.price;
-  // Sparse Android captures can retain only room count and location. A
-  // matching real photograph is still required by the caller; these remain
-  // reversible POSSIBLE reposts, never confirmed property identity.
-  const locatedSparseSnapshot=a.area==null&&b.area==null&&a.price==null&&b.price==null&&
-    rooms&&location&&!a.description?.trim()&&!b.description?.trim();
-  return area&&(samePrice||(rooms&&(location||preciseUnpricedSnapshot)))||locatedSparseSnapshot;
+  // Missing fields do not contradict a detailed matching photograph. Require
+  // at least one independently matching property fact, and keep the result
+  // reversible. Known conflicting facts above still prohibit grouping.
+  return area||samePrice||rooms&&location;
 }
 /** A fresh matcher is shared within one grouping pass, never across changed records. */
 export function createVisualRepostMatcher() {
@@ -67,8 +61,21 @@ export function createVisualRepostMatcher() {
 }
 export function possibleVisualRepost(a:FacebookWatcherListing,b:FacebookWatcherListing) { return createVisualRepostMatcher()(a,b); }
 
+/** Operational freshness belongs to each publication, not property identity. */
+function visualLifecycleAgree(a:string|null|undefined,b:string|null|undefined) {
+  return a===b||[a,b].every(v=>v==='ACTIVE'||v==='STALE');
+}
+/** Shared lookup keys only nominate pairs; they never replace image evidence. */
+export function visualRepostKeys(r:FacebookWatcherListing):string[] {
+  const keys:string[]=[];
+  if(r.area!=null&&r.area>0)keys.push(`area:${r.area}`);
+  if(r.price!=null&&r.price>0)keys.push(`price:${r.price}`);
+  if(r.rooms!=null&&r.rooms>0)for(const k of ['street','district','neighborhood'] as const)if(r[k])keys.push(`rooms:${r.rooms}:${k}:${normalized(r[k]!)}`);
+  return keys;
+}
 export function visualCandidates(records:FacebookWatcherListing[]) {
   const buckets=new Map<string,FacebookWatcherListing[]>();
-  for(const r of records){if(r.source!=="facebook"||r.workflowStatus==="rejected"||!r.images.some(mobileImageAsset))continue;const k=r.area?`area:${r.area}`:`sparse-rooms:${r.rooms??"?"}`;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k)!.push(r);}
-  return [...buckets.values()].flatMap(group=>group.filter(r=>group.some(other=>other.listingId!==r.listingId&&visualFactsAgree(r,other)))).slice(0,500);
+  const eligible=records.filter(r=>r.source==='facebook'&&r.workflowStatus!=='rejected'&&r.images.some(mobileImageAsset));
+  for(const r of eligible)for(const key of visualRepostKeys(r)){if(!buckets.has(key))buckets.set(key,[]);buckets.get(key)!.push(r);}
+  return eligible.filter(r=>visualRepostKeys(r).some(key=>buckets.get(key)!.some(other=>other.listingId!==r.listingId&&visualFactsAgree(r,other)))).slice(0,500);
 }

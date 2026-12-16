@@ -76,7 +76,7 @@ export type FacebookWatcherListing = FacebookProperty & {
   listingId: string;
   confirmedDuplicateGroupId?: string | null;
   relatedPostMatch?: "confirmed" | "possible";
-  relatedPosts?: Array<{ listingId: string; url: string | null; groupName: string | null }>;
+  relatedPosts?: Array<{ listingId: string; url: string | null; groupName: string | null; lifecycleStatus?: string | null }>;
   externalListingId?: string | null;
   facebookPostId?: string | null;
   parameterFingerprint?: string | null;
