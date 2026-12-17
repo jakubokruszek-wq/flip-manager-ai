@@ -92,6 +92,12 @@ internal open class WatcherScanRun(val applicationContext:Context,val id:java.ut
                         activeSlot=slot
                         if(userStopped())return@withTimeout
                         val credentials=credentials(context)?:error("PAIRING_REQUIRED")
+                        if(!GeckoHost.fixtureRuntimeAllowed){
+                            runCatching{SavedCleanup.applyServerEvents(context,WatcherUpload.historyChanges(credentials,prefs.getLong("last_cleanup_event",0)))}.onFailure{queue.log("HISTORY_CLEANUP_SYNC_RETRY")}
+                            val cutoff=System.currentTimeMillis()-14*86400000L
+                            queue.retainHistory(cutoff)
+                            for(source in (WatcherGroups.configured+WatcherSources.active).distinctBy{it.key}.filter{it.type=="GROUP"}){val archive=ResultArchive(context,source.id);if((archive.load()?.savedAt?:Long.MAX_VALUE)<cutoff)archive.delete()}
+                        }
                         check(prefs.edit().putString("capture_cycle",slot).commit())
                         val scheduleDue=requested!=null||window.at.toEpochMilli()>=prefs.getLong("schedule_since",0)
                         val reopened=queue.reopenNetworkFailures(slot)

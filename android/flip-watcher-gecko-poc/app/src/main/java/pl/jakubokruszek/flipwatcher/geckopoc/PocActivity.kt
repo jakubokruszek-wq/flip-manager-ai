@@ -170,14 +170,20 @@ open class PocActivity : ComponentActivity() {
         if(busyForTabs()||deletingResults)return
         deleteResultsDialog?.dismiss()
         deleteResultsDialog=AlertDialog.Builder(this).setTitle("Kasuj bazę")
-            .setMessage("Usunąć zachowany wynik wyszukiwania, zdjęcia i sugestie OCR wybranej grupy? Nie wyloguje to z Facebooka. Historia wysłanych danych i limity skanu pozostają bez zmian.")
+            .setMessage("Usunąć historię wybranej grupy z telefonu i serwera, wraz ze zbędnymi zdjęciami i raportami? Dane CRM i inwestycji pozostają. Nie wyloguje to z Facebooka.")
             .setNegativeButton("Anuluj",null).setPositiveButton("Kasuj bazę"){_,_->
                 deletingResults=true;archiveRevision++;clearDesktopDetails();render()
-                ResultArchiveJobs.delete(this){success->
-                    if(isDestroyed)return@delete
+                lifecycleScope.launch {
+                    val cutoff=System.currentTimeMillis()
+                    val group=PocPolicy.APPROVED_GROUP_ID
+                    val result=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
+                        WatcherAutomation.lock.lock()
+                        try{runCatching{val plan=SavedCleanup.preview(this@PocActivity,group,cutoff);SavedCleanup.apply(this@PocActivity,group,cutoff,plan)}}finally{WatcherAutomation.lock.unlock()}
+                    }
+                    if(isDestroyed)return@launch
                     deletingResults=false
-                    if(success){photoPrefs.edit().clear().commit();photoLast=null;photoReportPending=false;photoDiagnosisPrefs.edit().clear().commit();savedResult=null;savedThumbnails.clear();ocrResults.clear();archiveError="Baza wyników została usunięta."}
-                    else archiveError="Nie udało się usunąć bazy. Spróbuj ponownie."
+                    if(result.isSuccess){photoPrefs.edit().clear().commit();photoLast=null;photoReportPending=false;photoDiagnosisPrefs.edit().clear().commit();savedResult=null;savedThumbnails.clear();ocrResults.clear();archiveError="Usunięto historię lokalną i odpowiadające dane serwera. Dane CRM i inwestycji pozostają."}
+                    else archiveError="Nie potwierdzono usunięcia na serwerze. Dane lokalne pozostają; spróbuj ponownie po odzyskaniu połączenia."
                     showSavedResult();render()
                 }
             }.create().also{it.show()}
@@ -1020,7 +1026,7 @@ open class PocActivity : ComponentActivity() {
     }
     internal fun askSavedCleanup(){
         if(busyForTabs()||archiveWritePending)return
-        val day=java.time.LocalDate.now().minusDays(30)
+        val day=java.time.LocalDate.now().minusDays(14)
         android.app.DatePickerDialog(this,{_,year,month,date->
             val selected=java.time.LocalDate.of(year,month+1,date)
             val before=runCatching{SavedCleanup.cutoff(selected)}.getOrNull()
@@ -1031,7 +1037,7 @@ open class PocActivity : ComponentActivity() {
                 if(isDestroyed||PocPolicy.APPROVED_GROUP_ID!=group)return@launch
                 val p=preview.getOrNull()?:run{output.text="Nie udało się przygotować podglądu. Nic nie usunięto.";return@launch}
                 AlertDialog.Builder(this@PocActivity).setTitle("Usuń zapisane przed $selected")
-                    .setMessage("Wybrana grupa: $group.\nKolejka: ${p.queue.rows} zapisów (${p.queue.posts} postów), w tym niewysłane: ${p.queue.pending}.\nArchiwum ręczne: ${p.archiveRows} postów.\nBez znanej daty zapisu: ${p.queue.unknownDate} — pozostają.\n\nUsuwamy lokalne dane i zdjęcia. Klucze ponowień pozostają, aby usunięte wpisy nie wróciły do wysyłki. Manager ma osobne czyszczenie. Logowanie i parowanie pozostają.")
+                    .setMessage("Wybrana grupa: $group.\nKolejka: ${p.queue.rows} zapisów (${p.queue.posts} postów), w tym niewysłane: ${p.queue.pending}.\nArchiwum ręczne: ${p.archiveRows} postów.\nBez znanej daty zapisu: ${p.queue.unknownDate} — pozostają.\n\nUsuwamy dane i zdjęcia z telefonu i serwera. Serwer: ${p.server?.total?:0} ofert, ${p.server?.reports?:0} raportów; chronione: ${p.server?.protectedCount?:0}. Klucze ponowień pozostają, aby usunięte wpisy nie wróciły do wysyłki. Logowanie, parowanie, CRM i inwestycje pozostają.")
                     .setNegativeButton("Anuluj",null).setPositiveButton("Usuń starsze"){_,_->
                         if(busyForTabs()||archiveWritePending||PocPolicy.APPROVED_GROUP_ID!=group)return@setPositiveButton
                         deletingResults=true;archiveRevision++;render()
@@ -1042,7 +1048,7 @@ open class PocActivity : ComponentActivity() {
                             }
                             deletingResults=false
                             if(!isDestroyed){
-                                if(result.isSuccess){clearDesktopDetails();savedResult=null;savedThumbnails.clear();readSavedResult();output.text="Usunięto starsze lokalne zapisy. Baza Managera pozostaje bez zmian."}
+                                if(result.isSuccess){clearDesktopDetails();savedResult=null;savedThumbnails.clear();readSavedResult();output.text="Usunięto starszą historię z telefonu i serwera. Dane CRM i inwestycji pozostają."}
                                 else output.text="Czyszczenie nie zostało potwierdzone. Sprawdź stan i przygotuj nowy podgląd."
                                 render()
                             }
@@ -1084,7 +1090,7 @@ open class PocActivity : ComponentActivity() {
             advanced.addView(android.widget.TextView(this).apply{text="Opcjonalne liczniki obrazu, czasy i stan pamięci. Bez treści ofert, zdjęć i danych logowania. Sposób skanowania pozostaje taki sam.";textSize=13f})
             actions.addView(android.widget.Button(this@PocActivity).apply{text="Podgląd postępu na żywo";tag="automation.live.open";setOnClickListener{dialog.dismiss();startActivity(Intent(this@PocActivity,ScanStatusActivity::class.java))}})
             advanced.addView(android.widget.Button(this@PocActivity).apply{text="Porównaj obraz: okno i tło";tag="automation.render.compare";setOnClickListener{closeSession();dialog.dismiss();startActivity(Intent(this@PocActivity,RenderComparisonActivity::class.java))}})
-            advanced.addView(android.widget.Button(this@PocActivity).apply{text="Usuń zapisane przed datą…";tag="automation.cleanup";setOnClickListener{dialog.dismiss();askSavedCleanup()}})
+            advanced.addView(android.widget.Button(this@PocActivity).apply{text="Usuń z telefonu i serwera przed datą…";tag="automation.cleanup";setOnClickListener{dialog.dismiss();askSavedCleanup()}})
             actions.addView(android.widget.Button(this@PocActivity).apply{text=if(WatcherScanSchedule.exactAllowed(this@PocActivity))"Dokładny harmonogram — włączony"else"Zezwól na dokładny harmonogram";setOnClickListener{if(Build.VERSION.SDK_INT>=31&&!WatcherScanSchedule.exactAllowed(this@PocActivity))startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:$packageName")))else Toast.makeText(this@PocActivity,"Zezwolenie na dokładne alarmy jest włączone.",Toast.LENGTH_LONG).show()}})
             actions.addView(android.widget.Button(this@PocActivity).apply{text="Liczba i godziny skanów";tag="automation.edit";setOnClickListener{dialog.dismiss();editAutomationSchedule()}})
             actions.addView(android.widget.Button(this@PocActivity).apply{
