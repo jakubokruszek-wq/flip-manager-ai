@@ -159,7 +159,9 @@ internal open class WatcherScanRun(val applicationContext:Context,val id:java.ut
                             if(userStopped()||blockedByWindow()||!WatcherAutomation.enabled(context))break
                             if(queue.scanned(slot,group.key))continue
                             if(!networkReady()){networkPaused=true;lastIssue="NETWORK_UNAVAILABLE";break}
-                            if(remaining()<120_000){budgetReached=true;break}
+                            // Start a source only when its full 235-second allowance plus
+                            // the 30-second delivery reserve fits in this batch.
+                            if(remaining()<265_000){budgetReached=true;break}
                             queue.log((if(group.type=="PROFILE")"PROFILE_"else"GROUP_")+(groups.indexOf(group)+1))
                             check(prefs.edit().putString("last_attempted_source",group.key).commit())
                             queue.log("SCAN_STARTED")
