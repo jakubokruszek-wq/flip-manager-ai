@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import {HistoryCleanup} from "./history-cleanup";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { BedDouble, BrainCircuit, Clock3, ExternalLink, MapPin, Plus, SlidersHorizontal, X } from "lucide-react";
 
@@ -323,6 +324,7 @@ export const InlineFilterResults = memo(function InlineFilterResults({ filterId,
         <ul className="mt-3 space-y-2 text-sm">{excludedResults.map((entry) => <li className="rounded-lg border border-border/50 p-2" data-testid="finder-excluded-item" key={entry.id}><p className="font-medium">{cleanDisplayText(entry.title) || "Oferta bez tytułu"} · {currency(entry.price)}{entry.area ? ` · ${measure(entry.area, "m²")}` : ""}{entry.source ? ` · ${sourceLabel(entry.source)}` : ""}</p><p className="text-xs text-muted-foreground">Powód: {entry.label}</p>{entry.originalUrl ? <a className="text-xs font-semibold text-gold underline-offset-4 hover:underline" href={entry.originalUrl} rel="noopener noreferrer" target="_blank">Otwórz ogłoszenie</a> : null}</li>)}</ul>
       </details> : null}
       {data ? <div className="flex justify-end border-t border-border/60 pt-4"><Button aria-label="Otwórz historię ofert" onClick={toggleArchive} type="button" variant="outline">{archiveOpen ? "Ukryj historię ofert" : `Historia ofert${archivedCount ? ` (${archivedCount})` : ""}`}</Button></div> : null}
+      {data ? <HistoryCleanup onCleared={()=>{setArchive(null);void load();}} /> : null}
       {data && archiveOpen ? <section aria-label="Odrzucone i archiwalne oferty" className="space-y-3 rounded-xl border border-border/60 p-4" data-testid="finder-archive">
         <h2 className="font-semibold">ARCHIWUM / ODRZUCONE</h2>
         <p className="mt-1 text-sm text-muted-foreground">Historyczne dopasowania (dawniej pasujące, odrzucone lub wyczyszczone). Wczytano {archive?.results.length ?? 0} z {archive?.total ?? archivedCount}.</p>

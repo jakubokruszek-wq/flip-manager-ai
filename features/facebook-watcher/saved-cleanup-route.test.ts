@@ -4,6 +4,7 @@ let authorized=true,calls=0,dbError:string|null=null;
 const captured:Array<Record<string,unknown>>=[];
 mock.module("@/features/auth/operator",{namedExports:{requireOperator:async()=>{if(!authorized)throw new Error("login");},operatorAuthorizationResponse:()=>Response.json({code:"AUTH_REQUIRED"},{status:401})}});
 mock.module("@/features/facebook-watcher/supabase-admin",{namedExports:{createFacebookWatcherAdminClient:()=>({rpc:async(_name:string,args:Record<string,unknown>)=>{calls++;captured.push(args);return {data:{token:"a".repeat(32),total:1,protectedCount:0,listingIds:["old"],applied:args.p_apply},error:dbError?{message:dbError}:null};}})}});
+mock.module("@/features/facebook-watcher/server/history-retention",{namedExports:{removeHistoryImages:async()=>0}});
 const {GET,DELETE}=await import("../../app/api/facebook-watcher/history/by-saved-date/route.ts");
 const before="2026-11-01T23:00:00.000Z";
 function request(body:unknown={before,token:"a".repeat(32)},origin="https://flip-manager-ai.vercel.app"){

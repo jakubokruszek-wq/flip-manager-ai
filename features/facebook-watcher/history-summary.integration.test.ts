@@ -45,6 +45,8 @@ const adminUrl = pathToFileURL(path.resolve(import.meta.dirname, "supabase-admin
 let currentDb = new FakeFacebookSupabase();
 mock.module(adminUrl, { namedExports: { createFacebookWatcherAdminClient: () => currentDb } });
 
+mock.module("@/features/facebook-watcher/server/history-retention", {namedExports:{removeHistoryImages:async()=>0}});
+
 const { getFacebookWatcherHistorySummary, clearFacebookWatcherHistory } = await import("./server/history-clear.ts");
 
 test("A: preflight never selects public.properties directly from application code", () => {

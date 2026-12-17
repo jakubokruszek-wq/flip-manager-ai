@@ -1,5 +1,6 @@
 import "server-only";
 import { createFacebookWatcherAdminClient } from "../supabase-admin";
+import {removeHistoryImages} from "./history-retention";
 import type { FacebookHistoryPlan } from "../history-clear";
 
 const ACTIVE_JOB_STATUSES = ["queued", "claimed", "running"];
@@ -49,9 +50,10 @@ export async function clearFacebookWatcherHistory(): Promise<FacebookWatcherHist
   const supabase = createFacebookWatcherAdminClient();
   const result = await supabase.rpc("clear_facebook_watcher_history_atomic").single();
   if (result.error || !result.data) {
-    const code = result.error?.message.includes("ACTIVE_FACEBOOK_WORK") ? "ACTIVE_FACEBOOK_JOB" : "FACEBOOK_WATCHER_HISTORY_CLEAR_FAILED";
+    const code = (result.error?.message.includes("ACTIVE_FACEBOOK_WORK") || result.error?.message.includes("ACTIVE_HISTORY_WORK")) ? "ACTIVE_FACEBOOK_JOB" : "FACEBOOK_WATCHER_HISTORY_CLEAR_FAILED";
     throw new Error(`${code}: ${result.error?.message ?? "missing result"}`);
   }
+  await removeHistoryImages();
   const plan = planFromRpcRow(result.data);
   return { ...plan, total: plan.pureFacebookListingIds.length + plan.preservedListingIds.length, ready: true, blockedReason: null };
 }
