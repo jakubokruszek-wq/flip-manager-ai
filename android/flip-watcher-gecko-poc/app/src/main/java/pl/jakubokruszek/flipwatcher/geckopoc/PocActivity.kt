@@ -274,7 +274,20 @@ open class PocActivity : ComponentActivity() {
             }
         }
     }
-    override fun onResume(){super.onResume();if(!WatcherProcess.scanner&&WatcherAutomation.enabled(this))runCatching{WatcherAutomation.scheduleNext(this)};monitorAutomation();WatcherAutomation.uiVisible=true;if(!reviewWorking())runCatching{session?.setActive(true)};window.decorView.post{showSavedResult();showPendingPhotosReport();showPendingReviewReport();showPendingOcrReport();showPendingWatcherResult()}}
+    private fun syncDeletedHistory(){
+        if(GeckoHost.fixtureRuntimeAllowed||deletingResults||archiveWritePending)return
+        val credentials=WatcherLink.load(this)?:return
+        val prefs=WatcherAutomation.preferences(this)
+        if(System.currentTimeMillis()-prefs.getLong("history_sync_at",0)<60_000)return
+        lifecycleScope.launch {
+            val result=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
+                WatcherAutomation.lock.lock()
+                try{runCatching{val events=WatcherUpload.historyChanges(credentials,prefs.getLong("last_cleanup_event",0));SavedCleanup.applyServerEvents(this@PocActivity,events);prefs.edit().putLong("history_sync_at",System.currentTimeMillis()).commit();events.isNotEmpty()}}finally{WatcherAutomation.lock.unlock()}
+            }
+            if(!isDestroyed&&result.getOrNull()==true&&!archiveWritePending){clearDesktopDetails();savedResult=null;savedThumbnails.clear();readSavedResult();render()}
+        }
+    }
+    override fun onResume(){super.onResume();syncDeletedHistory();if(!WatcherProcess.scanner&&WatcherAutomation.enabled(this))runCatching{WatcherAutomation.scheduleNext(this)};monitorAutomation();WatcherAutomation.uiVisible=true;if(!reviewWorking())runCatching{session?.setActive(true)};window.decorView.post{showSavedResult();showPendingPhotosReport();showPendingReviewReport();showPendingOcrReport();showPendingWatcherResult()}}
 
     override fun onPause() {
         automationLiveJob?.cancel();automationLiveJob=null

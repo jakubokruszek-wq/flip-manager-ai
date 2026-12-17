@@ -92,7 +92,7 @@ internal open class WatcherScanRun(val applicationContext:Context,val id:java.ut
                         activeSlot=slot
                         if(userStopped())return@withTimeout
                         val credentials=credentials(context)?:error("PAIRING_REQUIRED")
-                        if(!GeckoHost.fixtureRuntimeAllowed){
+                        if(!GeckoHost.fixtureRuntimeAllowed&&WatcherProcess.scanner){
                             runCatching{SavedCleanup.applyServerEvents(context,WatcherUpload.historyChanges(credentials,prefs.getLong("last_cleanup_event",0)))}.onFailure{queue.log("HISTORY_CLEANUP_SYNC_RETRY")}
                             val cutoff=System.currentTimeMillis()-14*86400000L
                             queue.retainHistory(cutoff)
