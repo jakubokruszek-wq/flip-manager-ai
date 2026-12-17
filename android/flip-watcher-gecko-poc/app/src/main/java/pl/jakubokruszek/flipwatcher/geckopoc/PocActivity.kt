@@ -178,7 +178,7 @@ open class PocActivity : ComponentActivity() {
                     val group=PocPolicy.APPROVED_GROUP_ID
                     val result=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
                         WatcherAutomation.lock.lock()
-                        try{runCatching{val plan=SavedCleanup.preview(this@PocActivity,group,cutoff);SavedCleanup.apply(this@PocActivity,group,cutoff,plan)}}finally{WatcherAutomation.lock.unlock()}
+                        try{runCatching{val plan=SavedCleanup.preview(this@PocActivity,group,cutoff,includeUnknown=true);SavedCleanup.apply(this@PocActivity,group,cutoff,plan)}}finally{WatcherAutomation.lock.unlock()}
                     }
                     if(isDestroyed)return@launch
                     deletingResults=false

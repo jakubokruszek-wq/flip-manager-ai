@@ -16,20 +16,20 @@ object SavedCleanup {
         require(value>0&&value<=System.currentTimeMillis())
         return value
     }
-    data class Preview(val queue:WatcherOutbox.CleanupPreview,val archiveAt:Long?,val archiveRows:Int,val server:WatcherUpload.CleanupPlan?=null)
-    fun preview(context:Context,group:String,before:Long,includeServer:Boolean=true):Preview {
+    data class Preview(val queue:WatcherOutbox.CleanupPreview,val archiveAt:Long?,val archiveRows:Int,val server:WatcherUpload.CleanupPlan?=null,val includeUnknown:Boolean=false)
+    fun preview(context:Context,group:String,before:Long,includeServer:Boolean=true,includeUnknown:Boolean=false):Preview {
         val archive=ResultArchive(context,group).load()
         val rows=if(archive!=null&&archive.savedAt<before)archive.rows.size else 0
         val server=if(includeServer)remote(context,group,before)else null
-        return WatcherOutbox(context).use{Preview(it.cleanupPreview(group,before),archive?.savedAt,rows,server)}
+        return WatcherOutbox(context).use{Preview(it.cleanupPreview(group,before,includeUnknown),archive?.savedAt,rows,server,includeUnknown)}
     }
     /** Caller owns WatcherAutomation.lock and blocks manual writes while applying. */
     fun apply(context:Context,group:String,before:Long,expected:Preview):Preview {
-        check(preview(context,group,before,includeServer=false)==expected.copy(server=null)){"CLEANUP_CHANGED"}
+        check(preview(context,group,before,includeServer=false,includeUnknown=expected.includeUnknown)==expected.copy(server=null)){"CLEANUP_CHANGED"}
         // Server acknowledgement precedes local erasure. Offline/failure keeps
         // local records available for retry instead of reporting a false success.
         expected.server?.let{check(remote(context,group,before,it)?.applied==true){"SERVER_CLEANUP_NOT_ACKNOWLEDGED"}}
-        WatcherOutbox(context).use{it.cleanup(group,before,expected.queue)}
+        WatcherOutbox(context).use{it.cleanup(group,before,expected.queue,expected.includeUnknown)}
         if(expected.archiveRows>0)ResultArchive(context,group).delete()
         return expected
     }
@@ -40,7 +40,7 @@ object SavedCleanup {
             if(event.id<=prefs.getLong("last_cleanup_event",0))continue
             WatcherOutbox(context).use{queue->
                 val sources=event.source?.let{listOf(it)}?:queue.historySources()
-                for(source in sources)queue.cleanup(source,event.before,queue.cleanupPreview(source,event.before))
+                for(source in sources)queue.cleanup(source,event.before,queue.cleanupPreview(source,event.before,event.includeUnknown),event.includeUnknown)
             }
             for(group in (WatcherGroups.configured+WatcherSources.active).distinctBy{it.key}.filter{it.type=="GROUP"&&(event.source==null||it.key==event.source)}){
                 val archive=ResultArchive(context,group.id)

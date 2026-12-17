@@ -177,21 +177,23 @@ class WatcherOutbox(context:Context):SQLiteOpenHelper(context,"watcher-outbox-v1
         writableDatabase.execSQL("DELETE FROM journal WHERE id NOT IN (SELECT id FROM journal ORDER BY id DESC LIMIT 200)")
     }
     data class CleanupPreview(val rows:Int,val posts:Int,val pending:Int,val unknownDate:Int)
-    fun cleanupPreview(source:String,before:Long):CleanupPreview {
+    fun cleanupPreview(source:String,before:Long,includeUnknown:Boolean=false):CleanupPreview {
         require(source.matches(Regex("(?:profile:[0-9]{5,30}|[A-Za-z0-9_.-]{1,100})"))&&before>0&&before<=System.currentTimeMillis())
         val db=readableDatabase
-        val counts=db.rawQuery("SELECT COUNT(*),COUNT(DISTINCT post),COALESCE(SUM(CASE WHEN state!='sent' THEN 1 ELSE 0 END),0) FROM outbox WHERE source=? AND state!='deleted' AND saved_at<?",arrayOf(source,before.toString())).use{it.moveToFirst();Triple(it.getInt(0),it.getInt(1),it.getInt(2))}
+        val age=if(includeUnknown)"(saved_at<? OR saved_at IS NULL)"else"saved_at<?"
+        val counts=db.rawQuery("SELECT COUNT(*),COUNT(DISTINCT post),COALESCE(SUM(CASE WHEN state!='sent' THEN 1 ELSE 0 END),0) FROM outbox WHERE source=? AND state!='deleted' AND $age",arrayOf(source,before.toString())).use{it.moveToFirst();Triple(it.getInt(0),it.getInt(1),it.getInt(2))}
         val unknown=db.rawQuery("SELECT COUNT(*) FROM outbox WHERE source=? AND state!='deleted' AND saved_at IS NULL",arrayOf(source)).use{it.moveToFirst();it.getInt(0)}
         return CleanupPreview(counts.first,counts.second,counts.third,unknown)
     }
-    fun cleanup(source:String,before:Long,expected:CleanupPreview):CleanupPreview {
+    fun cleanup(source:String,before:Long,expected:CleanupPreview,includeUnknown:Boolean=false):CleanupPreview {
         val db=writableDatabase;db.beginTransaction()
         try {
-            val actual=cleanupPreview(source,before);check(actual==expected){"CLEANUP_CHANGED"}
-            db.execSQL("INSERT OR IGNORE INTO removed_posts(source,post) SELECT source,post FROM outbox WHERE source=? AND state!='deleted' AND saved_at<? AND post IS NOT NULL",arrayOf<Any>(source,before))
+            val actual=cleanupPreview(source,before,includeUnknown);check(actual==expected){"CLEANUP_CHANGED"}
+            val age=if(includeUnknown)"(saved_at<? OR saved_at IS NULL)"else"saved_at<?"
+            db.execSQL("INSERT OR IGNORE INTO removed_posts(source,post) SELECT source,post FROM outbox WHERE source=? AND state!='deleted' AND $age AND post IS NOT NULL",arrayOf<Any>(source,before))
             // Keep replay keys/receipts, erase the encrypted business payload and stop retries.
             val values=ContentValues().apply{put("state","deleted");put("body",ByteArray(0))}
-            db.update("outbox",values,"source=? AND state!='deleted' AND saved_at<?",arrayOf(source,before.toString()))
+            db.update("outbox",values,"source=? AND state!='deleted' AND $age",arrayOf(source,before.toString()))
             db.setTransactionSuccessful();return actual
         }finally{db.endTransaction()}
     }

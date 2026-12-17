@@ -38,14 +38,14 @@ object WatcherUpload {
             return cleanupPlan(JSONObject(String(bytes,Charsets.UTF_8)),instant,apply).also{if(expected!=null)require(it.token==expected.token&&it.total==expected.total&&it.protectedCount==expected.protectedCount)}
         }finally{connection.disconnect()}
     }
-    data class CleanupEvent(val id:Long,val source:String?,val before:Long)
+    data class CleanupEvent(val id:Long,val source:String?,val before:Long,val includeUnknown:Boolean=false)
     internal fun cleanupEvents(body:JSONObject,after:Long,now:Long=System.currentTimeMillis()):List<CleanupEvent> {
         require(body.optBoolean("ok"));val rows=body.getJSONArray("events");require(rows.length()<=100)
         var previous=after
         return (0 until rows.length()).map{i->val row=rows.getJSONObject(i);val id=row.getLong("id");require(id>previous);previous=id
             val source=if(row.isNull("source_id"))null else row.getString("source_id").also{require(it.matches(Regex("(?:profile:[0-9]{5,30}|[A-Za-z0-9_.-]{1,100})")))}
             val before=java.time.Instant.parse(row.getString("before_at")).toEpochMilli();require(before in 1..now)
-            CleanupEvent(id,source,before)
+            CleanupEvent(id,source,before,if(row.has("include_unknown"))row.getBoolean("include_unknown")else false)
         }
     }
     fun historyChanges(credentials:WatcherLink.Credentials,after:Long):List<CleanupEvent>{

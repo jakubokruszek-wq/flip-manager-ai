@@ -40,4 +40,18 @@ class HistoryCleanupInstrumentedTest {
    WatcherOutbox(context).use{q->assertEquals(1,q.cleanupPreview(group.id,System.currentTimeMillis()).rows);assertEquals(1,q.readableDatabase.rawQuery("SELECT COUNT(*) FROM removed_posts",null).use{it.moveToFirst();it.getInt(0)})}
   }finally{prefs.edit().putLong("last_cleanup_event",old).commit();context.deleteDatabase("watcher-outbox-v1.db")}
  }
+ @Test fun datedRetentionPreservesUnknownAgeButExplicitFullDeletionIncludesIt(){
+  context.deleteDatabase("watcher-outbox-v1.db")
+  try{
+   enqueue("550000000000122")
+   WatcherOutbox(context).use{q->
+    q.writableDatabase.execSQL("UPDATE outbox SET saved_at=NULL")
+    val cutoff=System.currentTimeMillis()
+    assertEquals(0,q.cleanupPreview(group.id,cutoff).rows)
+    q.retainHistory(cutoff);assertEquals(1,q.cleanupPreview(group.id,cutoff,true).rows)
+    q.cleanup(group.id,cutoff,q.cleanupPreview(group.id,cutoff,true),true)
+    assertEquals(0,q.cleanupPreview(group.id,cutoff,true).rows)
+   }
+  }finally{context.deleteDatabase("watcher-outbox-v1.db")}
+ }
 }
