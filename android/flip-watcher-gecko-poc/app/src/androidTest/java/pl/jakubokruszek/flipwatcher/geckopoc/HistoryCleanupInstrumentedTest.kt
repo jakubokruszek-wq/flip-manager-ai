@@ -33,7 +33,7 @@ class HistoryCleanupInstrumentedTest {
   try{
    prefs.edit().remove("last_cleanup_event").commit();enqueue("550000000000120");enqueue("550000000000121")
    val cutoff=System.currentTimeMillis()-14*86400000L
-   WatcherOutbox(context).use{it.writableDatabase.execSQL("UPDATE outbox SET saved_at=? WHERE post=?",arrayOf(cutoff-1000,"550000000000120"))}
+   WatcherOutbox(context).use{it.writableDatabase.execSQL("UPDATE outbox SET saved_at=? WHERE post=?",arrayOf<Any>(cutoff-1000,"550000000000120"))}
    SavedCleanup.applyServerEvents(context,listOf(WatcherUpload.CleanupEvent(1,null,cutoff)))
    assertEquals(1L,prefs.getLong("last_cleanup_event",0))
    SavedCleanup.applyServerEvents(context,listOf(WatcherUpload.CleanupEvent(1,null,System.currentTimeMillis())))
