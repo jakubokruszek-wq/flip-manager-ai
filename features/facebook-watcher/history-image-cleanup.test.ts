@@ -29,7 +29,7 @@ test('real Supabase transport acknowledges 200 long image paths within the proxy
   }
   assert.equal(url.pathname,'/rest/v1/history_storage_garbage');assert.equal(init?.method,'DELETE');
   assert.ok(url.href.length<6000,`acknowledgement URL too long: ${url.href.length}`);
-  const values=url.searchParams.get('path');assert.ok(values?.startsWith('in.('));acknowledged.push(...values.slice(4,-1).split(',').map(p=>p.replaceAll('"','')));acks++;return new Response(null,{status:204});
+  const values=url.searchParams.get('path');assert.ok(values);assert.ok(values.startsWith('in.('));acknowledged.push(...values.slice(4,-1).split(',').map(p=>p.replaceAll('"','')));acks++;return new Response(null,{status:204});
  }}});
  assert.equal(await removeHistoryImages(client),200);assert.equal(storageRequests,1);assert.equal(acks,8);assert.deepEqual(acknowledged,paths);
 });
