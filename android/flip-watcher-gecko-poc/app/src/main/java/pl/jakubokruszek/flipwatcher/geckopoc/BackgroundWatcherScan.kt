@@ -37,8 +37,8 @@ class BackgroundWatcherScan(private val context:Context) {
         }
     }
     private suspend fun runTarget(group:WatcherGroup,target:String,fixture:Boolean,alive:()->Boolean,progress:(String)->Unit={},forceSurfaceRefresh:Boolean=false,fixtureChannel:((CollectorChannel)->Unit)?=null,suppressRenderEvidence:Boolean=false):SavedResult=withContext(Dispatchers.Main){
-        withTimeout(if(fixture)300_000 else 180_000){
-            val sourceDeadline=android.os.SystemClock.elapsedRealtime()+175_000L
+        withTimeout(if(fixture)300_000 else 240_000){
+            val sourceDeadline=android.os.SystemClock.elapsedRealtime()+235_000L
             check(alive())
             val browser=GeckoSession()
             val observation=RenderDiagnostics.begin(context,"GROUP");RenderDiagnostics.attach(browser,observation)
@@ -105,11 +105,11 @@ class BackgroundWatcherScan(private val context:Context) {
                 check(documentReady()){load.reason?:"GROUP_NOT_READY"}
                 // Rendering is mandatory for pixels, not independently bound text.
                 val rendered=frames()>0
-                val trial=DesktopTrial(actualTarget,{android.os.SystemClock.elapsedRealtime()},fixture,groupId=group.id,allowRootQuery=true)
+                val trial=DesktopTrial(actualTarget,{android.os.SystemClock.elapsedRealtime()},fixture,groupId=group.id,allowRootQuery=true,automatic=true)
                 gate=trial;initial=false;check(trial.begin(true));val nonce=UUID.randomUUID().toString()
                 observer=launch{var last="";while(true){val phase=if(trial.phase==DesktopTrial.Phase.READING)"READING"else"LOADING";if(phase!=last){last=phase;progress(phase)};delay(500)}}
                 channel.viewportBridge=DesktopViewportBridge(checkNotNull(surface),nonce,images,{live()&&trial.active&&trial.phase==DesktopTrial.Phase.READING},background=true,capturesEnabled=rendered)
-                val result=DesktopSessionPreview.run(browser,channel,trial,nonce,actualTarget,{current},{load.ready&&live()},fastScroll=true,fixture=fixture,groupId=group.id,alive=::live,includePostText=true)
+                val result=DesktopSessionPreview.run(browser,channel,trial,nonce,actualTarget,{current},{load.ready&&live()},fastScroll=true,fixture=fixture,groupId=group.id,alive=::live,includePostText=true,windowMs=150_000)
                 check(live()&&result.reason=="DONE"){load.reason?:"SCAN_"+result.reason}
                 val sourceRows=checkNotNull(result.reply).rows
                 val rows=BackgroundPosterOcr.run(sourceRows,::live,{images.ocrRows(it).size},

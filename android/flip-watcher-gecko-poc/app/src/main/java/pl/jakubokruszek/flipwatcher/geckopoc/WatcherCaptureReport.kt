@@ -65,6 +65,6 @@ object WatcherCaptureReport {
             val elapsed=if(ms>0)"${ms/60000} min ${ms/1000%60} s"else"niezmierzony w tej próbie"
             appendLine("$name — czas: $elapsed")
         }
-        append("Wersja: ${BuildConfig.VERSION_NAME}. Limit: 50 zachowanych postów na źródło, do 45 s przewijania; raport nie potwierdza odczytu całej historii Facebooka.")
+        append("Wersja: ${BuildConfig.VERSION_NAME}. Limit: 50 zachowanych postów na źródło, do 90 s przewijania; raport nie potwierdza odczytu całej historii Facebooka.")
     }
 }

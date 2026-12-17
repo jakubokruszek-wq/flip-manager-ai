@@ -19,7 +19,7 @@ class PortRecoveryInstrumentedTest {
         val server=LoopbackFixtureServer(pages=mapOf(path to "desktop-green-sale-posters")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}}.getOrNull()}
         val channels=mutableListOf<CollectorChannel>();val events=mutableListOf<String>();var disconnects=0
         try {
-            val result=withTimeout(175_000){BackgroundWatcherScan(context).runFixtureWithRecovery("http://127.0.0.1:${server.port}$path",{true},
+            val result=withTimeout(235_000){BackgroundWatcherScan(context).runFixtureWithRecovery("http://127.0.0.1:${server.port}$path",{true},
                 configureChannel={attempt,channel->
                     if(attempt==2){assertEquals(listOf("open1","clean1"),events);assertFalse(channels[0].isConnected);assertNotSame(channels[0],channel)}
                     assertTrue("Only one fresh session is allowed",attempt<=2)
@@ -41,7 +41,7 @@ class PortRecoveryInstrumentedTest {
         val server=LoopbackFixtureServer(pages=mapOf(path to "desktop-green-sale-posters")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}}.getOrNull()}
         var opened=0;var cleaned=0;var disconnected=0
         try {
-            val error=runCatching{withTimeout(175_000){BackgroundWatcherScan(context).runFixtureWithRecovery("http://127.0.0.1:${server.port}$path",{true},
+            val error=runCatching{withTimeout(235_000){BackgroundWatcherScan(context).runFixtureWithRecovery("http://127.0.0.1:${server.port}$path",{true},
                 configureChannel={attempt,channel->
                     assertEquals(attempt-1,cleaned);opened++
                     channel.onFixtureDesktopRequest{assertTrue(channel.disconnectFixturePort());disconnected++}

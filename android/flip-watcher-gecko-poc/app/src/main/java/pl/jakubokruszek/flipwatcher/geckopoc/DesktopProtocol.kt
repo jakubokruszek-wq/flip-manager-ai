@@ -71,7 +71,7 @@ object DesktopProtocol {
     }.getOrNull()
     fun parseStats(j:JSONObject,maxPosts:Int=20):Map<String,Int>? {
         if(j.keys().asSequence().toSet()!=statKeys.toSet())return null
-        val result=statKeys.associateWith{key->val v=j.opt(key);if(v !is Int||v<0||v>(if(key=="bytes")4194304 else if(key=="scrollElapsedMs")if(maxPosts==50)45000 else 30000 else if(key=="gestureWaitMs")15000 else 10000))return null;v}
+        val result=statKeys.associateWith{key->val v=j.opt(key);if(v !is Int||v<0||v>(if(key=="bytes")4194304 else if(key=="scrollElapsedMs")if(maxPosts==50)90000 else 30000 else if(key=="gestureWaitMs")15000 else 10000))return null;v}
         val fast=result.getValue("scrollFast");val cadence=result.getValue("scrollCadenceMs")
         if(fast !in 0..1||fast==1&&cadence !in (if(maxPosts==50)setOf(500,750) else setOf(500))||fast==0&&cadence !in setOf(0,1000)||fast==1&&result.getValue("gestureRequested")!=0)return null
         val stepLimit=if(fast==1)60 else 30

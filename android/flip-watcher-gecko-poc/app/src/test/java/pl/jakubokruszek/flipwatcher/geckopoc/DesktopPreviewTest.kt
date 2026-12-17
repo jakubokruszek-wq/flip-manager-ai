@@ -120,4 +120,16 @@ class DesktopPreviewTest {
         assertNull(DesktopProtocol.documentProof(j,"wrong"))
         for((key,value) in listOf("documentId" to "not-a-uuid","timeOrigin" to "1000","timeOrigin" to -1,"raw" to "PRIVATE"))assertNull(DesktopProtocol.documentProof(JSONObject(j.toString()).put(key,value),nonce))
     }
+    @Test fun automaticTrialOutlivesOldCapButCannotRenewItsDeadline(){
+        var clock=0L;val gate=DesktopTrial(target,{clock},automatic=true)
+        assertTrue(gate.begin(true));assertTrue(gate.armed());assertTrue(gate.request(target,false,false,false));assertTrue(gate.location(target))
+        clock=90_000;gate.waitFor(DesktopTrial.Phase.READING);assertTrue(gate.tick())
+        clock=150_000;assertFalse(gate.tick());assertEquals("DEADLINE_READING",gate.reason);assertFalse(gate.begin(true))
+    }
+    @Test fun automaticProtocolAcceptsNinetySecondsAndRejectsOverflow(){
+        val stats=JSONObject(DesktopProtocol.emptyStats()).put("scrollElapsedMs",90000)
+        assertNotNull(DesktopProtocol.parseStats(stats,50))
+        assertNull(DesktopProtocol.parseStats(stats))
+        stats.put("scrollElapsedMs",90001);assertNull(DesktopProtocol.parseStats(stats,50))
+    }
 }

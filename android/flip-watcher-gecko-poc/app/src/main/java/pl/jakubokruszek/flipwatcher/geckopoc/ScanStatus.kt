@@ -94,7 +94,7 @@ object ScanStatusText {
             val until=if(s.ended>0)s.ended else now
             val seconds=((until-s.groupStarted).coerceAtLeast(0)/1000)
             appendLine("Czas bieżącego źródła: ${seconds/60} min ${seconds%60} s"+(if(s.active)" • trwa" else " • próba zakończona"))
-            appendLine("Budżety: wczytanie do 35 s, przewijanie do 45 s, OCR do 45 s. To limity, nie odliczanie do gwarantowanego końca.")
+            appendLine("Budżety: wczytanie do 35 s, przewijanie do 90 s, OCR do 45 s. To limity, nie odliczanie do gwarantowanego końca.")
         }
         if(s.started>0){appendLine("Z tej próby: posty ${s.posts} • zdjęcia ${s.photos} • wysłane ${s.uploads}");appendLine("Start próby: ${time(s.started,zone)}")}
         if(s.changed>0)appendLine("Ostatnia zmiana etapu: ${time(s.changed,zone)}")

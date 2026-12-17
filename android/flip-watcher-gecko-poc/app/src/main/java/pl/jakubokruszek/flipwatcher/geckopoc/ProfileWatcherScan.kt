@@ -18,7 +18,7 @@ class ProfileWatcherScan(private val context:Context){
     internal suspend fun runFixture(source:WatcherGroup,target:String,forceSurfaceRefresh:Boolean=false,suppressRenderEvidence:Boolean=false,alive:()->Boolean):SavedResult{require(URI(target).host=="127.0.0.1");return runTarget(source,target,true,alive,forceSurfaceRefresh=forceSurfaceRefresh,suppressRenderEvidence=suppressRenderEvidence)}
     private suspend fun runTarget(source:WatcherGroup,target:String,fixture:Boolean,alive:()->Boolean,progress:(String)->Unit={},forceSurfaceRefresh:Boolean=false,suppressRenderEvidence:Boolean=false):SavedResult=withContext(Dispatchers.Main){
         require(source.type=="PROFILE")
-        withTimeout(if(fixture)300_000 else 180_000){
+        withTimeout(if(fixture)300_000 else 240_000){
             val browser=GeckoSession();val observation=RenderDiagnostics.begin(context,"PROFILE");RenderDiagnostics.attach(browser,observation);var surfaceResets=0;val channel=CollectorChannel(browser,fixtureMode=fixture);val images=DesktopThumbnails(50,profile=true)
             var surface:BackgroundViewport?=null;var current:String?=null;var reading=false;val load=BackgroundDocumentLoad("PROFILE")
             fun live()=alive()&&load.reason==null

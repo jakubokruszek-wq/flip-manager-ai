@@ -10,7 +10,7 @@
   function create(api, core, timers=scope, options={}) {
     const profile=options.profile===true;
     const sourceURL=(raw,id,fixture)=>profile?scope.FlipProfileReader?.candidateURL(raw,id,fixture)===true:groupURL(raw,id,fixture);
-    const maxLoad=options.desktop===true?60000:25000, maxBody=options.desktop===true?2097152:MAX_BODY, maxTotal=options.desktop===true?4194304:MAX_TOTAL, maxResponses=options.desktop===true?64:8, maxStreams=options.desktop===true?8:4;
+    const maxLoad=options.desktop===true?150000:25000, maxBody=options.desktop===true?2097152:MAX_BODY, maxTotal=options.desktop===true?4194304:MAX_TOTAL, maxResponses=options.desktop===true?64:8, maxStreams=options.desktop===true?8:4;
     let current=null, listenerReady=false;const revoked=new Set();
     const now=()=>timers.performance?.now?.() ?? Date.now();
     const available=()=>listenerReady && typeof api?.webRequest?.filterResponseData==="function";
@@ -26,9 +26,9 @@
       if(revoked.has(m.nonce))return {status:"STOP",counts:fresh(true)};
       if(!available()) return {status:"UNSUPPORTED",counts:fresh()};
       if(current) return {status:"BUSY",counts:fresh()};
-      const s={nonce:m.nonce,tab:sender.tab.id,group:m.groupId,fixture:m.fixture===true,counts:fresh(),streams:new Map(),ids:new Set(),pending:[],load:m.reloadConsent===true,documentConsent:m.reloadConsent===true && m.documentConsent===true,beaconConsent:m.reloadConsent===true && m.beaconConsent===true && m.fixture===true && /^http:\/\/127\.0\.0\.1(?::\d+)?\//.test(sender.url),target:sender.url,navigated:false,verified:false,scrollConsent:m.reloadConsent===true && m.autoScrollConsent===true,fastScroll:m.reloadConsent===true && m.autoScrollConsent===true && m.fastScrollConsent===true,deadline:now()+Math.max(500,Math.min(m.reloadConsent===true?maxLoad:profile?45000:15000,Number(m.windowMs)||15000)),closed:false,expired:false};
+      const s={nonce:m.nonce,tab:sender.tab.id,group:m.groupId,fixture:m.fixture===true,counts:fresh(),streams:new Map(),ids:new Set(),pending:[],load:m.reloadConsent===true,documentConsent:m.reloadConsent===true && m.documentConsent===true,beaconConsent:m.reloadConsent===true && m.beaconConsent===true && m.fixture===true && /^http:\/\/127\.0\.0\.1(?::\d+)?\//.test(sender.url),target:sender.url,navigated:false,verified:false,scrollConsent:m.reloadConsent===true && m.autoScrollConsent===true,fastScroll:m.reloadConsent===true && m.autoScrollConsent===true && m.fastScrollConsent===true,deadline:now()+Math.max(500,Math.min(m.reloadConsent===true?maxLoad:profile?90000:15000,Number(m.windowMs)||15000)),closed:false,expired:false};
       s.counts.responseDocumentRead=s.documentConsent?1:0;s.counts.responseFastScroll=s.fastScroll?1:0;s.counts.responseScrollCadenceMs=s.scrollConsent?(s.fastScroll?500:2000):0;s.counts.responseBeaconRead=s.beaconConsent?1:0;s.counts.responseArmed=1;s.counts.responseLoadMode=s.load?1:0;s.counts.responseAutoScroll=s.scrollConsent?1:0;current=s;
-      s.timer=timers.setTimeout(()=>{if(current!==s)return;for(const stream of s.streams.values())discard(stream);s.streams.clear();s.ids.clear();s.pending.length=0;s.expired=true;if(profile&&current===s)abort();},Math.max(500,Math.min(s.load?maxLoad:15000,Number(m.windowMs)||15000)));
+      s.timer=timers.setTimeout(()=>{if(current!==s)return;for(const stream of s.streams.values())discard(stream);s.streams.clear();s.ids.clear();s.pending.length=0;s.expired=true;if(profile&&current===s)abort();},Math.max(500,Math.min(s.load?maxLoad:profile?90000:15000,Number(m.windowMs)||15000)));
       return {status:"ARMED",counts:{...s.counts}};
     }
     function read(m,sender) {

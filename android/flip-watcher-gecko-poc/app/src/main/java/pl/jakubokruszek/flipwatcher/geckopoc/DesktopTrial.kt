@@ -3,7 +3,7 @@ package pl.jakubokruszek.flipwatcher.geckopoc
 import java.net.URI
 
 /** One newly consented reload of an approved root, desktop settings, no collector or upload. */
-class DesktopTrial(private val target: String, private val now: () -> Long, private val fixture: Boolean = false, private val groupId:String=PocPolicy.APPROVED_GROUP_ID, private val allowRootQuery:Boolean=false) {
+class DesktopTrial(private val target: String, private val now: () -> Long, private val fixture: Boolean = false, private val groupId:String=PocPolicy.APPROVED_GROUP_ID, private val allowRootQuery:Boolean=false, private val automatic:Boolean=false) {
     enum class Phase { ARMING, NAVIGATION, LOCATION, PORT, FRESHNESS, PAGE, FOCUS, READING }
     var phase=Phase.ARMING; private set
     var active=false; private set
@@ -23,7 +23,7 @@ class DesktopTrial(private val target: String, private val now: () -> Long, priv
     fun begin(consent:Boolean):Boolean {
         if(started)return false;started=true
         if(!consent||!root(target)){reason="NO_CONSENT_OR_CONTEXT";return false}
-        active=true;deadline=now()+60_000;return true
+        active=true;deadline=now()+(if(automatic)150_000 else 60_000);return true
     }
     val remainingMs:Long get()=(deadline-now()).coerceAtLeast(0)
     fun tick():Boolean {if(active && now()>=deadline)stop("DEADLINE_${phase.name}");return active}

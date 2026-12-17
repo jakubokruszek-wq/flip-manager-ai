@@ -211,3 +211,17 @@ test('automatic delivery reserve cannot override a revoked native context',async
  const result=await preview.run(h.w,{...m,remainingMs:37000,includePostText:true,fastScroll:true},core,fields,h.safe,send,h.setAbort,h.notify);
  assert.equal(result.status,'STOP');assert.deepEqual(result.rows,[]);assert(!h.sent.includes('readDesktop'));assert(h.disposed());
 });
+
+test('automatic group reader scrolls for 90 seconds beyond the old 60-second transport cap',async()=>{
+ const h=env();h.w.document.scrollingElement.scrollHeight=200000;
+ const result=await preview.run(h.w,{...m,remainingMs:130000,includePostText:true,fastScroll:true},core,fields,h.safe,h.send,h.setAbort,h.notify);
+ assert.equal(result.status,'OK');assert.equal(result.stats.scrollElapsedMs,90000);
+ assert.equal(result.stats.scrollSteps,120);assert.equal(result.stats.scrollMoves,120);
+ assert(h.w.performance.now()>90000);assert(h.w.performance.now()<130000);assert(h.disposed());
+});
+test('90-second automatic reader still cancels when context changes after the old cap',async()=>{
+ const h=env();h.w.document.scrollingElement.scrollHeight=200000;
+ const send=async message=>message.type==='desktopContext'?{active:h.w.performance.now()<70000,nonce}:h.send(message);
+ const result=await preview.run(h.w,{...m,remainingMs:130000,includePostText:true,fastScroll:true},core,fields,h.safe,send,h.setAbort,h.notify);
+ assert.equal(result.status,'STOP');assert.deepEqual(result.rows,[]);assert(h.w.performance.now()>60000);assert(!h.sent.includes('readDesktop'));assert(h.disposed());
+});

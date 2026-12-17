@@ -14,7 +14,7 @@ function create(api,core,fields,factory,timers=root){
  function arm(m,sender){
   if(m?.consent!==true||m.desktopConsent!==true||!Number.isInteger(sender?.tab?.id)||sender.tab.id<0||sender.frameId!==0||!preview.groupURL(sender.url,m.groupId,m.fixture===true)||!(/^[a-f0-9-]{36}$/).test(m.nonce)||revoked.has(m.nonce))return {status:'STOP'};
   if(state)return {status:'BUSY'};
-  const wait=Math.max(2000,Math.min(60000,Number(m.windowMs)||60000));
+  const wait=Math.max(2000,Math.min(150000,Number(m.windowMs)||60000));
   state={nonce:m.nonce,tab:sender.tab.id,group:m.groupId,url:sender.url,fixture:m.fixture===true,model:preview.createModel(core,fields,m.groupId),deadline:now()+wait};
   const ack=net.arm({...m,reloadConsent:true,beaconConsent:false,documentConsent:false,autoScrollConsent:false,windowMs:wait},sender);
   if(ack.status!=='ARMED'){state.model.clear();state=null;return {status:ack.status};}

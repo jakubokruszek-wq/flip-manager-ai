@@ -42,7 +42,7 @@ internal open class WatcherScanRun(val applicationContext:Context,val id:java.ut
     internal open fun scheduleFuture(context:Context)=WatcherAutomation.scheduleNext(context)
     internal open fun recoverInterrupted(context:Context)=WatcherAutomation.recoverInterrupted(context)
     internal open fun continueScan(context:Context)=WatcherAutomation.continuation(context)
-    internal open fun sourceTimeoutMs(remaining:Long)=minOf(175_000L,(remaining-30_000L).coerceAtLeast(1L))
+    internal open fun sourceTimeoutMs(remaining:Long)=minOf(235_000L,(remaining-30_000L).coerceAtLeast(1L))
     internal open fun credentials(context:Context)=WatcherLink.load(context)
     internal open fun send(credentials:WatcherLink.Credentials,item:WatcherOutbox.Item)=WatcherUpload.send(credentials,item)
     internal open fun sendReport(credentials:WatcherLink.Credentials,item:WatcherOutbox.Item)=WatcherUpload.report(credentials,item)

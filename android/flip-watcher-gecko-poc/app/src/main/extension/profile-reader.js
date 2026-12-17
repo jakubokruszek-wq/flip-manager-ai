@@ -426,8 +426,8 @@ async function run(w,m,fields,preview,send,network=async()=>null){
  try{
  try{streamArmed=(await network(streamMessage('profileStreamArm')))?.status==='ARMED';}catch{}
  stats.verified=1;stats.desktop=1;stats.viewportModule=1;stats.viewportGranted=1;stats.viewportReady=1;stats.textExpandArmed=0;stats.scrollFast=1;stats.scrollCadenceMs=750;
- const start=w.performance.now(),end=start+45000;
- for(let step=0;step<60&&w.performance.now()<end&&rows.size<50;step++){
+ const start=w.performance.now(),end=start+90000;
+ for(let step=0;step<120&&w.performance.now()<end&&rows.size<50;step++){
   if(!live())return stop('PROFILE_CONTEXT_REJECTED');
   const modal=Array.from(w.document.querySelectorAll('[role="dialog"],[role="alertdialog"]')).some(n=>n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0);if(modal)return stop('PROFILE_MODAL_BLOCKED');
   stats.pageVisible=Math.max(stats.pageVisible,Number(w.document.visibilityState==='visible'&&!w.document.hidden));stats.pageFocused=Math.max(stats.pageFocused,Number(w.document.hasFocus()));
@@ -510,7 +510,7 @@ async function run(w,m,fields,preview,send,network=async()=>null){
   }
   if(moved())stats.scrollMoves++;else stats.scrollStalls++;
  }
- if(!live())return stop('PROFILE_CONTEXT_REJECTED');stats.scrollElapsedMs=Math.min(45000,Math.round(w.performance.now()-start));stats.candidates=rows.size;stats.mediaBindingPosts=captured.size;
+ if(!live())return stop('PROFILE_CONTEXT_REJECTED');stats.scrollElapsedMs=Math.min(90000,Math.round(w.performance.now()-start));stats.candidates=rows.size;stats.mediaBindingPosts=captured.size;
  const result=[...rows.values()];for(const r of result)r.photos=Number(captured.has(r.postId));
  return {sourceId:m.sourceId,status:'OK',reason:'DONE',rows:result,stats,postTexts:[...texts].filter(([id])=>rows.has(id)).map(([postId,text])=>({postId,permalink:`https://www.facebook.com/${m.sourceId}/posts/${postId}/`,text}))};
  }finally{pendingScripts.close();if(streamArmed){try{await Promise.race([network(streamMessage('profileStreamStop')),new Promise(resolve=>w.setTimeout(resolve,500))]);}catch{}}}
@@ -555,7 +555,7 @@ function createStream(api,core,factory,timers=root){
    if(m?.consent!==true||m.verified!==true||!/^[a-f0-9-]{36}$/.test(m.nonce||'')||revoked.has(m.nonce)||!candidateURL(sender?.url,m.sourceId,m.fixture===true)||sender?.frameId!==0||!Number.isInteger(sender?.tab?.id)||sender.tab.id<0)return {status:'STOP'};
    if(state)return {status:'BUSY'};
    state={nonce:m.nonce,sourceId:m.sourceId,url:sender.url,tab:sender.tab.id,records:new Map()};
-   const result=net.arm({...m,groupId:m.sourceId,reloadConsent:false,documentConsent:false,beaconConsent:false,autoScrollConsent:false,windowMs:45000},sender);
+   const result=net.arm({...m,groupId:m.sourceId,reloadConsent:false,documentConsent:false,beaconConsent:false,autoScrollConsent:false,windowMs:90000},sender);
    if(result.status!=='ARMED')state=null;return {status:result.status};
   },
   snapshot(m,sender){if(!valid(m,sender))return {status:'STOP',records:[]};const result=net.peek(m,sender);if(result.status!=='OK')return {status:'STOP',records:[]};return {status:'OK',records:[...state.records.values()],counts:result.counts};},

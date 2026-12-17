@@ -14,6 +14,7 @@ class TextPosterInstrumentedTest {
         val server=LoopbackFixtureServer(pages=mapOf(path to "desktop-green-sale-posters")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}}.getOrNull()}
         try {
             val saved=BackgroundWatcherScan(context).runFixture("http://127.0.0.1:${server.port}$path"){true}
+            assertTrue("Full automatic scroll must exceed the old cap: ${saved.captureStats}",(saved.captureStats["scrollElapsedMs"]?:0) in 89000..90000)
             val green=checkNotNull(saved.rows.find{it.postId=="1655103482946827"})
             assertEquals("SELL_PROPERTY",green.intent);assertEquals(260000.0,green.price);assertEquals(37.64,green.area)
             val body=checkNotNull(saved.postTexts[green.postId]);assertTrue(body.contains("Tatrzańska"));assertFalse(body.contains("FOREIGN COMMENT"))
