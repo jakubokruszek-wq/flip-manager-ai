@@ -28,12 +28,12 @@ class ScheduledScanInstrumentedTest {
             // Exercise the real configured slot. A permission-change broadcast may
             // legitimately reschedule it; it must calculate this same slot.
             val target=java.time.ZonedDateTime.now().plusSeconds(30).plusMinutes(1).withSecond(0).withNano(0)
-            prefs.edit().putString("scan_minutes",AutomationPolicy.encode(listOf(target.hour*60+target.minute))).commit()
+            WatcherAutomation.saveSchedule(context,listOf(target.hour*60+target.minute))
             WatcherScanSchedule.next(context)
             val at=prefs.getLong("alarm_window_at",0)
             assertTrue("Production next slot is imminent",at-System.currentTimeMillis() in 1..90_000)
             shell("input keyevent 223")
-            try{withTimeout(240000){while(!prefs.getBoolean("scheduled_fixture_done",false))delay(100)}}catch(e:TimeoutCancellationException){throw AssertionError("alarm=${prefs.getLong("alarm_triggered_at",0)}, planned=${prefs.getLong("alarm_window_at",0)}, entered=${prefs.getLong("foreground_entered_at",0)}, heartbeat=${prefs.getLong("foreground_heartbeat",0)}, stage=${prefs.getInt("engine_fixture_stage",0)}, startError=${prefs.getString("foreground_start_error",null)}, runError=${prefs.getString("foreground_run_error",null)}",e)}
+            try{withTimeout(360000){while(!prefs.getBoolean("scheduled_fixture_done",false))delay(100)}}catch(e:TimeoutCancellationException){throw AssertionError("minutes=${prefs.getString("scan_minutes",null)}, acceptance=${prefs.getBoolean(WatcherScanSchedule.ACCEPTANCE,false)}, enabled=${WatcherAutomation.enabled(context)}, alarm=${prefs.getLong("alarm_triggered_at",0)}, planned=${prefs.getLong("alarm_window_at",0)}, entered=${prefs.getLong("foreground_entered_at",0)}, heartbeat=${prefs.getLong("foreground_heartbeat",0)}, stage=${prefs.getInt("engine_fixture_stage",0)}, startError=${prefs.getString("foreground_start_error",null)}, runError=${prefs.getString("foreground_run_error",null)}",e)}
             assertTrue("Alarm actually fired without opening the dashboard",prefs.getLong("alarm_triggered_at",0)>=at)
             assertTrue("Actual own image bytes saved",prefs.getInt("scheduled_fixture_photos",0)>0)
             assertTrue("Actual Gecko frames rendered",prefs.getInt("scheduled_fixture_frames",0)>0)

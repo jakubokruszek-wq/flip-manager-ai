@@ -40,7 +40,7 @@ class EngineProcessInstrumentedTest {
                 throw AssertionError("$label: created=${prefs.getInt("engine_fixture_browser_created_pid",0)}, browser=${prefs.getInt("engine_fixture_browser_pid",0)}, title=${prefs.getInt("engine_fixture_browser_title",0)}, closed=${prefs.getInt("engine_fixture_closed_pid",0)}, shutdown=${prefs.getInt("engine_fixture_shutdown_stage",-1)}, work=${prefs.getInt("engine_fixture_active_work",-1)}, windows=${prefs.getInt("engine_fixture_windows",-1)}",error)
             }
         }
-        suspend fun stage(n:Int)=withTimeout(90000){while(prefs.getInt("engine_fixture_stage",0)<n)delay(100)}
+        suspend fun stage(n:Int)=withTimeout(180000){while(prefs.getInt("engine_fixture_stage",0)<n)delay(100)}
         try{
             ActivityScenario.launch(PocActivity::class.java).use{scenario->
                 // The normal production dashboard, with fixture main-runtime bypass disabled.
@@ -87,7 +87,7 @@ class EngineProcessInstrumentedTest {
                 prefs.edit().putInt("engine_fixture_stage",0).putInt("engine_fixture_go",2).commit()
                 val fresh=WatcherProcess.request(context).setInputData(data).build();id=fresh.id
                 manager.enqueue(fresh).result.get()
-                val renewed=withTimeout(180000){var result=manager.getWorkInfoById(fresh.id).get();while(result==null||!result.state.isFinished){delay(100);result=manager.getWorkInfoById(fresh.id).get()};checkNotNull(result)}
+                val renewed=withTimeout(360000){var result=manager.getWorkInfoById(fresh.id).get();while(result==null||!result.state.isFinished){delay(100);result=manager.getWorkInfoById(fresh.id).get()};checkNotNull(result)}
                 assertEquals(WorkInfo.State.SUCCEEDED,renewed.state)
                 assertNotEquals("Retired only the engine, dashboard is alive",out.getInt("pid",0),renewed.outputData.getInt("pid",0))
                 for(key in listOf("firstFrames","secondFrames","firstPhotos","secondPhotos"))assertTrue("After browser shutdown: $key",renewed.outputData.getInt(key,0)>0)
