@@ -247,7 +247,7 @@ test("real Finder observes automatic runs using GET, preserves manual monitoring
   server.stderr.on("data", () => {});
   t.after(() => { if (!server.killed) server.kill(); });
   await waitForServer(`http://127.0.0.1:${port}/flip-finder`);
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const baseUrl = `http://127.0.0.1:${port}`;
 

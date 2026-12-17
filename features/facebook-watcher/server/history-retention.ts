@@ -12,13 +12,13 @@ export async function cleanupHistory(input:{before:string;scope:HistoryScope;dev
  const result=await db.rpc('cleanup_listing_history',{p_before:before,p_scope:input.scope,p_device:input.device??null,p_source:input.source??null,p_apply:input.apply===true,p_expected:input.token??null});
  if(result.error||!result.data)throw new Error(result.error?.message??'HISTORY_CLEANUP_UNAVAILABLE');
  const plan={...result.data,before} as HistoryCleanupPlan;
- if(input.apply)plan.imageCleanupPending=(await removeHistoryImages(db))>=800;
+ if(input.apply)plan.imageCleanupPending=(await removeHistoryImages(db))>=4000;
  return plan;
 }
 /** An unacknowledged Storage failure keeps the garbage queue for the next run. */
 export async function removeHistoryImages(db=createAdminClient()):Promise<number>{
  let removed=0;
- for(let batch=0;batch<4;batch++){
+ for(let batch=0;batch<20;batch++){
   const candidates=await db.rpc('history_storage_garbage_candidates',{p_limit:200});
   if(candidates.error)throw new Error('HISTORY_IMAGE_CLEANUP_RETRY');
   const paths=(Array.isArray(candidates.data)?candidates.data:[]).map((row:{path:string})=>row.path);
