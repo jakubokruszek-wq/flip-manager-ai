@@ -834,7 +834,7 @@ jobs:
           pathlib.Path('SHA256SUMS').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in [apk,out]))
           PY
           cat > notes.txt <<'NOTES'
-          Niezależny alarm zapisany przed pracą odzyskuje nieukończony skan po utracie procesu. Skan uruchamiany przez harmonogram alarmów Androida i jawną usługę dataSync, z zachowaniem postępu źródeł i krótkim oczekiwaniem na powrót sieci. Dokładna godzina wymaga zezwolenia systemowego na alarmy i przypomnienia. Zachowano czytnik zdjęć i pełny profil z wersji 137.
+          Przewijanie każdej grupy i profilu do 90 sekund zamiast 45 sekund, z odpowiednimi limitami odczytu, transportu i czasu źródła. Limit 50 zapisanych postów na źródło pozostaje zachowany. Niezależny alarm zapisany przed pracą odzyskuje nieukończony skan po utracie procesu. Skan uruchamiany przez harmonogram alarmów Androida i jawną usługę dataSync, z zachowaniem postępu źródeł i krótkim oczekiwaniem na powrót sieci. Dokładna godzina wymaga zezwolenia systemowego na alarmy i przypomnienia. Zachowano czytnik zdjęć i pełny profil z wersji 137.
           Zawiera poprawki skanowania w tle i zachowania pełnego profilu z wersji 135. Publikowany APK jest dokładnie artefaktem tej samej kompilacji, po testach jednostkowych oraz testach Androida 16 obejmujących rzeczywiste zdjęcia, wygaszony ekran i aktualizację z zachowaniem danych. Testy korzystają z lokalnych, syntetycznych stron; wyniki Facebooka oceniamy na kolejnym skanie telefonu.
           Instaluj jako aktualizację bez odinstalowywania i czyszczenia danych.
           NOTES

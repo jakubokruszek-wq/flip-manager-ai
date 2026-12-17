@@ -225,7 +225,7 @@ test('full profile run preserves exact multiline hydrated price and late-arrivin
   w.document.querySelectorAll=selector=>selector==='script:not([src])'&&variant==='late'&&clock<750?[]:original(selector);
   value.card.getBoundingClientRect=()=>({top:100-w.scrollY,bottom:400-w.scrollY,width:700,height:300,left:0,right:700});
   const result=await reader.run(w,{consent:true,sourceId:owner,nonce:'12345678-1234-1234-1234-123456789012'},f,p,async m=>{assert.equal(m.action,'probe');return {accepted:true};});
-  assert.equal(result.status,'OK');assert.equal(result.rows.length,1);const row=result.rows[0];
+  assert.equal(result.status,'OK');assert.equal(result.rows.length,1);const row=result.rows[0];assert.equal(result.stats.scrollElapsedMs,90000);assert.equal(result.stats.scrollSteps,120);assert.equal(clock,90000);
   assert.equal(row.postId,story.post_id);assert.equal(row.price,339000);assert.equal(row.area,42.42);assert.equal(row.layer,'HYDRATION');
   assert.equal(result.postTexts[0].text,exact);assert.equal(result.postTexts[0].permalink,`https://www.facebook.com/${owner}/posts/${story.post_id}/`);
  }

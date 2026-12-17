@@ -35,7 +35,7 @@ test('stop, navigation, expiration and nonce replay discard the profile stream',
   const h=harness();h.stream.arm(message,sender);h.body(JSON.stringify(story()));
   if(stop==='stop')h.stream.stop(message,sender);
   else if(stop==='navigation')h.request({type:'main_frame',url:'https://www.facebook.com/another/'});
-  else {h.clock(45001);h.timers[0].fn();}
+  else {h.clock(90001);h.timers[0].fn();}
   assert.deepEqual(h.stream.snapshot(message,sender).records,[]);assert.equal(h.stream.arm(message,sender).status,'STOP');
   assert.equal(h.stream.arm({...message,nonce:'22345678-1234-1234-1234-123456789012'},sender).status,'ARMED');
  }
@@ -66,4 +66,11 @@ test('partial later GraphQL records retain exact own attachment associations wit
  h.body(JSON.stringify(story()));record=h.stream.snapshot(message,sender).records[0];assert.equal(record.__profileMedia.length,1);assert.equal(record.__profileMedia[0].mediaId,'880000000000091');
  const partial={...record,__profileMedia:[]};assert.equal(reader.mergeProfileMedia(record,partial,owner).length,1);assert.deepEqual(reader.mergeProfileMedia({...record,__profileAuthorBound:false},partial,owner),[]);
  assert(!JSON.stringify(record).includes('AUTH_SECRET'));
+});
+
+test('profile response collection survives 60 seconds and expires at the same 90-second deadline',()=>{
+ const h=harness();assert.equal(h.stream.arm(message,sender).status,'ARMED');
+ assert.equal(h.timers[0].ms,90000);h.clock(70000);h.body(JSON.stringify(story()));
+ assert.equal(h.stream.snapshot(message,sender).records.length,1);
+ h.clock(90001);h.timers[0].fn();assert.equal(h.stream.snapshot(message,sender).status,'STOP');
 });
