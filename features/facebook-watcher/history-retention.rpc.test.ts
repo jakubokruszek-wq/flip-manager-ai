@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 import {readFileSync} from 'node:fs';
-const migration=readFileSync('supabase/migrations/20261217133802_watcher_server_history_retention.sql','utf8');
+const migration=readFileSync('supabase/migrations/20261217144754_watcher_server_history_retention.sql','utf8');
 test('retention physically deletes only old history, protects active/CRM/shared media, scopes phones and fences stale previews',async()=>{
  const db=new PGlite();
  try{
