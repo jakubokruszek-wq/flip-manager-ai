@@ -16,3 +16,20 @@ test('database timestamps are canonicalized for the bound mobile acknowledgement
  applies=[];const before='2026-12-01T00:00:00.000Z';const preview=await cleanupHistory({before,scope:'history'});assert.equal(preview.before,before);assert.deepEqual(applies,[false]);
  await cleanupHistory({before,scope:'history',apply:true,token:preview.token});assert.deepEqual(applies,[false,true]);
 });
+test('real Supabase transport acknowledges 200 long image paths within the proxy URL limit',async()=>{
+ const {createClient}=await import('@supabase/supabase-js');
+ const paths=Array.from({length:200},(_,i)=>`facebook/${String(i).padStart(36,'0')}/${'a'.repeat(74)}-${String(i).padStart(5,'0')}.jpg`);
+ assert.equal(paths[0].length,130);
+ let candidates=0,storageRequests=0,acks=0;const acknowledged:string[]=[];
+ const client=createClient('https://fixture.invalid','fixture-only-key',{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:async(input,init)=>{
+  const url=new URL(String(input));
+  if(url.pathname.endsWith('/rpc/history_storage_garbage_candidates'))return Response.json(candidates++===0?paths.map(path=>({path})):[]);
+  if(url.pathname.endsWith('/object/facebook-watcher-images')){
+   assert.equal(init?.method,'DELETE');assert.deepEqual(JSON.parse(String(init?.body)).prefixes,paths);storageRequests++;return Response.json(paths.map(name=>({name})));
+  }
+  assert.equal(url.pathname,'/rest/v1/history_storage_garbage');assert.equal(init?.method,'DELETE');
+  assert.ok(url.href.length<6000,`acknowledgement URL too long: ${url.href.length}`);
+  const values=url.searchParams.get('path');assert.ok(values);assert.ok(values.startsWith('in.('));acknowledged.push(...values.slice(4,-1).split(',').map(p=>p.replaceAll('"','')));acks++;return new Response(null,{status:204});
+ }}});
+ assert.equal(await removeHistoryImages(client),200);assert.equal(storageRequests,1);assert.equal(acks,8);assert.deepEqual(acknowledged,paths);
+});

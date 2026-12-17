@@ -25,8 +25,13 @@ export async function removeHistoryImages(db=createAdminClient()):Promise<number
   if(!paths.length)break;
   const deletion=await db.storage.from(FACEBOOK_IMAGE_BUCKET).remove(paths);
   if(deletion.error)throw new Error('HISTORY_IMAGE_CLEANUP_RETRY');
-  const acknowledged=await db.from('history_storage_garbage').delete().in('path',paths);
-  if(acknowledged.error)throw new Error('HISTORY_IMAGE_CLEANUP_RETRY');
+  // PostgREST encodes .in() into the request URL. A 200-file batch of
+  // real 130-character paths exceeds the proxy URL limit; acknowledge
+  // smaller groups after the Storage API has removed the whole batch.
+  for(let offset=0;offset<paths.length;offset+=25){
+   const acknowledged=await db.from('history_storage_garbage').delete().in('path',paths.slice(offset,offset+25));
+   if(acknowledged.error)throw new Error('HISTORY_IMAGE_CLEANUP_RETRY');
+  }
   removed+=paths.length;
  }
  return removed;
