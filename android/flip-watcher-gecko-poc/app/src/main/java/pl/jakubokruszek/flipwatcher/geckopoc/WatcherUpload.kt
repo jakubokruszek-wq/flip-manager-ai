@@ -6,6 +6,7 @@ import javax.net.ssl.HttpsURLConnection
 
 /** Fixed Manager origin only. No redirects, browser cookies, source responses or logs. */
 object WatcherUpload {
+    @Volatile internal var nativeFixtureMode=false
     class HttpFailure(val status:Int):Exception("WATCHER_HTTP_$status")
     data class CleanupPlan(val before:String,val token:String,val total:Int,val protectedCount:Int,val reports:Int,val applied:Boolean)
     internal fun cleanupPlan(body:JSONObject,before:String,apply:Boolean):CleanupPlan {

@@ -8,7 +8,7 @@ import java.time.ZoneId
 object SavedCleanup {
     internal var fixtureRemote:((Context,String,Long,WatcherUpload.CleanupPlan?)->WatcherUpload.CleanupPlan?)?=null
     private fun remote(context:Context,source:String,before:Long,expected:WatcherUpload.CleanupPlan?=null):WatcherUpload.CleanupPlan? {
-        if(GeckoHost.fixtureRuntimeAllowed)return fixtureRemote?.invoke(context,source,before,expected)
+        if(WatcherUpload.nativeFixtureMode||GeckoHost.fixtureRuntimeAllowed)return fixtureRemote?.invoke(context,source,before,expected)
         return WatcherUpload.cleanup(checkNotNull(WatcherLink.load(context)){"PAIRING_REQUIRED"},source,before,expected)
     }
     fun cutoff(day:LocalDate,zone:ZoneId=ZoneId.systemDefault()):Long {

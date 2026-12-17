@@ -275,7 +275,7 @@ open class PocActivity : ComponentActivity() {
         }
     }
     private fun syncDeletedHistory(){
-        if(GeckoHost.fixtureRuntimeAllowed||deletingResults||archiveWritePending)return
+        if(WatcherUpload.nativeFixtureMode||GeckoHost.fixtureRuntimeAllowed||deletingResults||archiveWritePending)return
         val credentials=WatcherLink.load(this)?:return
         val prefs=WatcherAutomation.preferences(this)
         if(System.currentTimeMillis()-prefs.getLong("history_sync_at",0)<60_000)return
