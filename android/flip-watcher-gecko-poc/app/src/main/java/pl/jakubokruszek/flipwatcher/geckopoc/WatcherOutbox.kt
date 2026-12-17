@@ -194,20 +194,25 @@ class WatcherOutbox(context:Context):SQLiteOpenHelper(context,"watcher-outbox-v1
             // Keep replay keys/receipts, erase the encrypted business payload and stop retries.
             val values=ContentValues().apply{put("state","deleted");put("body",ByteArray(0))}
             db.update("outbox",values,"source=? AND state!='deleted' AND $age",arrayOf(source,before.toString()))
+            cleanupReports(source,before,includeUnknown)
             db.setTransactionSuccessful();return actual
         }finally{db.endTransaction()}
     }
-    fun historySources():List<String> = readableDatabase.rawQuery("SELECT DISTINCT source FROM outbox WHERE source IS NOT NULL AND state!='deleted'",null).use{c->buildList{while(c.moveToNext())add(c.getString(0))}}
+    fun historySources():List<String> = readableDatabase.rawQuery("SELECT DISTINCT source FROM outbox WHERE source IS NOT NULL AND state!='deleted' UNION SELECT source FROM capture_reports",null).use{c->buildList{while(c.moveToNext())add(c.getString(0))}}
     fun retainHistory(before:Long){
         val sources=readableDatabase.rawQuery("SELECT DISTINCT source FROM outbox WHERE source IS NOT NULL AND state!='deleted' AND saved_at<?",arrayOf(before.toString())).use{c->buildList{while(c.moveToNext())add(c.getString(0))}}
         for(source in sources)cleanup(source,before,cleanupPreview(source,before))
-        val reports=readableDatabase.rawQuery("SELECT id,body FROM capture_reports WHERE sent=1",null).use{c->buildList{while(c.moveToNext()){
+        cleanupReports(null,before,false)
+        writableDatabase.delete("journal","at<?",arrayOf(before.toString()))
+    }
+    private fun cleanupReports(source:String?,before:Long,includeUnknown:Boolean){
+        val sql="SELECT id,body FROM capture_reports"+(if(source==null)""else" WHERE source=?")
+        val reports=readableDatabase.rawQuery(sql,source?.let{arrayOf(it)}).use{c->buildList{while(c.moveToNext()){
             val id=c.getString(0)
-            val old=runCatching{val stats=JSONObject(open(id,c.getBlob(1))).getJSONObject("stats");stats.getLong("capturedEpochDay")*86400000L+stats.getLong("capturedDayMs")<before}.getOrDefault(false)
+            val old=runCatching{val stats=JSONObject(open(id,c.getBlob(1))).getJSONObject("stats");stats.getLong("capturedEpochDay")*86400000L+stats.getLong("capturedDayMs")<before}.getOrDefault(includeUnknown)
             if(old)add(id)
         }}}
         for(id in reports)writableDatabase.delete("capture_reports","id=?",arrayOf(id))
-        writableDatabase.delete("journal","at<?",arrayOf(before.toString()))
     }
     fun status():String=buildString {
         appendLine("quality_hold: czekają na potwierdzoną sprzedaż lub przypisane zdjęcie; mają osobny limit i nie blokują wysyłki gotowych ofert. deleted: usunięte dane, zachowany klucz ponowień.")

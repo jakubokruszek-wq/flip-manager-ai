@@ -54,4 +54,18 @@ class HistoryCleanupInstrumentedTest {
    }
   }finally{context.deleteDatabase("watcher-outbox-v1.db")}
  }
+ @Test fun clearedReportsCannotReturnThroughThePendingUploadQueue(){
+  context.deleteDatabase("watcher-outbox-v1.db")
+  try{WatcherOutbox(context).use{q->
+   val cutoff=System.currentTimeMillis()-14*86400000L
+   fun report(source:String,at:Long?){val stats=org.json.JSONObject();if(at!=null)stats.put("capturedEpochDay",at/86400000).put("capturedDayMs",at%86400000);q.report(device,"fixture-cycle",source,org.json.JSONObject().put("batchId",java.util.UUID.randomUUID().toString()).put("stats",stats))}
+   report(group.id,cutoff-1000);report(group.id,cutoff+1000);report(group.id,null);report(WatcherGroups.configured[1].id,cutoff-1000)
+   q.cleanup(group.id,cutoff,q.cleanupPreview(group.id,cutoff))
+   assertEquals(3,q.readableDatabase.rawQuery("SELECT COUNT(*) FROM capture_reports",null).use{it.moveToFirst();it.getInt(0)})
+   q.retainHistory(cutoff)
+   assertEquals(2,q.readableDatabase.rawQuery("SELECT COUNT(*) FROM capture_reports",null).use{it.moveToFirst();it.getInt(0)})
+   q.cleanup(group.id,System.currentTimeMillis(),q.cleanupPreview(group.id,System.currentTimeMillis(),true),true)
+   assertNull(q.nextReport(device))
+  }}finally{context.deleteDatabase("watcher-outbox-v1.db")}
+ }
 }
