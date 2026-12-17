@@ -133,7 +133,7 @@ class DesktopViewportBridge(private val view:WatcherViewport,private val nonce:S
         }
         if(pendingFrame!=null){ack(false);return}
         if(r.action=="scroll"){
-            if(scrolls>=(if(background)60 else 30)||lastScroll!=Long.MIN_VALUE&&now()-lastScroll<700){ack(false);return}
+            if(scrolls>=(if(background)120 else 30)||lastScroll!=Long.MIN_VALUE&&now()-lastScroll<700){ack(false);return}
             val stamp=now();val props=MotionEvent.PointerProperties().apply{id=0;toolType=MotionEvent.TOOL_TYPE_MOUSE}
             val coords=MotionEvent.PointerCoords().apply{x=(view.width*r.x).toFloat();y=(view.height*r.y).toFloat();setAxisValue(MotionEvent.AXIS_VSCROLL,-6f)}
             val eventStamp=android.os.SystemClock.uptimeMillis()

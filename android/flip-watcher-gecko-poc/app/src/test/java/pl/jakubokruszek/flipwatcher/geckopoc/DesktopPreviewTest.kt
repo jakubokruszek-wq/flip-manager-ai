@@ -132,4 +132,13 @@ class DesktopPreviewTest {
         assertNull(DesktopProtocol.parseStats(stats))
         stats.put("scrollElapsedMs",90001);assertNull(DesktopProtocol.parseStats(stats,50))
     }
+    @Test fun automaticFullReadAccepts120MeasuredMovesButRejects121(){
+        val stats=JSONObject(DesktopProtocol.emptyStats()).put("scrollElapsedMs",90000)
+            .put("scrollFast",1).put("scrollCadenceMs",750).put("scrollSteps",120).put("scrollMoves",120).put("scrollHit",120)
+            .put("scrollNativeSteps",120).put("scrollNativeMoves",120).put("nativeRequests",120)
+        assertNotNull(DesktopProtocol.parseStats(stats,50))
+        stats.put("scrollSteps",121);assertNull(DesktopProtocol.parseStats(stats,50))
+        stats.put("scrollSteps",60).put("scrollMoves",60).put("scrollHit",60).put("scrollNativeSteps",0).put("scrollNativeMoves",0).put("nativeRequests",0).put("scrollElapsedMs",30000).put("scrollCadenceMs",500)
+        assertNotNull(DesktopProtocol.parseStats(stats));stats.put("scrollSteps",61);assertNull(DesktopProtocol.parseStats(stats))
+    }
 }
