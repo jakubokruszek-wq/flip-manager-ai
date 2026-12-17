@@ -24,6 +24,7 @@ function routes(auth: ClassifiedMutationRoute["auth"], definitions: Array<[Mutat
 export const CLASSIFIED_MUTATION_ROUTES: readonly ClassifiedMutationRoute[] = [
   ...routes("SIGNED_EXTENSION", [
     ["POST", "/api/collector/facebook/mobile", /^\/api\/collector\/facebook\/mobile$/],
+    ["DELETE", "/api/collector/facebook/mobile/history", /^\/api\/collector\/facebook\/mobile\/history$/],
     ["POST", "/api/collector/facebook/mobile/scan", /^\/api\/collector\/facebook\/mobile\/scan$/],
     ["POST", "/api/collector/facebook/mobile/groups/discover", /^\/api\/collector\/facebook\/mobile\/groups\/discover$/],
     ["POST", "/api/collector/devices/register", /^\/api\/collector\/devices\/register$/],
@@ -90,6 +91,7 @@ export const CLASSIFIED_MUTATION_ROUTES: readonly ClassifiedMutationRoute[] = [
     ["DELETE", "/api/facebook-watcher/groups/[id]", /^\/api\/facebook-watcher\/groups\/[^/]+$/],
     ["POST", "/api/facebook-watcher/groups/discover/preview", /^\/api\/facebook-watcher\/groups\/discover\/preview$/],
     ["POST", "/api/facebook-watcher/groups/import", /^\/api\/facebook-watcher\/groups\/import$/],
+    ["DELETE", "/api/history/cleanup", /^\/api\/history\/cleanup$/],
     ["DELETE", "/api/facebook-watcher/history", /^\/api\/facebook-watcher\/history$/],
     ["POST", "/api/facebook-watcher/images", /^\/api\/facebook-watcher\/images$/],
     ["POST", "/api/facebook-watcher/import", /^\/api\/facebook-watcher\/import$/],

@@ -247,7 +247,7 @@ test("real Finder observes automatic runs using GET, preserves manual monitoring
   server.stderr.on("data", () => {});
   t.after(() => { if (!server.killed) server.kill(); });
   await waitForServer(`http://127.0.0.1:${port}/flip-finder`);
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const baseUrl = `http://127.0.0.1:${port}`;
 
@@ -380,6 +380,28 @@ test("real Finder observes automatic runs using GET, preserves manual monitoring
     assert.doesNotMatch(bodyText, /Łódź Mieszkania Sprzedaż|Nieruchomości Łódzkie/, "clicking Skanuj must never surface a per-group Watcher breakdown");
     assert.doesNotMatch(bodyText, /COLLECTOR_NOT_AVAILABLE/, "clicking Skanuj must never surface the Watcher's collector-timeout error");
     assert.equal(facebookRequests.length, 0, "clicking Skanuj must never cause a request to facebook.com");
+  });
+
+  await t.test("history cleanup previews the server scope, rejects duplicate clicks and refreshes after deletion", async () => {
+    let previews=0,deletions=0,confirmations=0;
+    const before=new Date().toISOString(),token="a".repeat(32);
+    await page.route("**/api/history/cleanup",async route=>{
+      if(route.request().method()==="GET"){
+        previews++;await new Promise(resolve=>setTimeout(resolve,150));
+        return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,before,token,total:2,protectedCount:1})});
+      }
+      deletions++;assert.deepEqual(route.request().postDataJSON(),{before,token});
+      assert.equal(route.request().headers()["x-facebook-watcher-action"],"clear-watcher-history");
+      return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,total:2,imageCleanupPending:false})});
+    });
+    const confirm=async dialog=>{confirmations++;assert.match(dialog.message(),/2 historycznych ofert/);assert.match(dialog.message(),/CRM/);await dialog.accept();};
+    page.on("dialog",confirm);
+    const button=page.getByRole("button",{name:"Usuń historię z serwera",exact:true}).first();
+    await button.evaluate(node=>{node.click();node.click();});
+    await page.getByText("Usunięto z serwera 2 historycznych ofert.",{exact:true}).waitFor({state:"visible"});
+    assert.equal(previews,1);assert.equal(deletions,1);assert.equal(confirmations,1);
+    page.off("dialog",confirm);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   });
 
   await t.test("unmount stops observation requests, including lightweight discovery", async () => {

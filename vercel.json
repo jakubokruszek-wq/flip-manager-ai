@@ -11,6 +11,10 @@
     {
       "path": "/api/jobs/rental-monthly-billing",
       "schedule": "5 * * * *"
+    },
+    {
+      "path": "/api/jobs/history-retention",
+      "schedule": "*/15 * * * *"
     }
   ]
 }
