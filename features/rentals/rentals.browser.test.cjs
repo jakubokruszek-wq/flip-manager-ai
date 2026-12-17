@@ -40,12 +40,14 @@ await tabs.getByRole('button',{name:'Najem',exact:true}).click();await page.getB
  await page.getByLabel('Wybierz wiele zdjęć',{exact:true}).setInputFiles([{name:'mieszkanie.png',mimeType:'image/png',buffer:png},{name:'drugie.png',mimeType:'image/png',buffer:Buffer.concat([png,Buffer.from([1])])}]);await page.getByRole('button',{name:/Prześlij wybrane pliki/}).click();await page.getByText('Dodano plików: 1. Już zapisane: 1.',{exact:true}).waitFor();assert.equal(uploads,2);assert.equal(files.length,2);await page.getByRole('button',{name:'Ustaw jako zdjęcie główne',exact:true}).nth(1).click();await until(async()=>records.get(rental.id).data.coverFileId===files[1].id);await page.getByRole('button',{name:'Zdjęcie główne',exact:true}).waitFor();const downloadEvent=page.waitForEvent('download');await page.getByRole('link',{name:'Pobierz zdjęcie',exact:true}).first().click();const download=await downloadEvent;assert.equal(download.suggestedFilename(),'mieszkanie.png');assert.equal(await download.failure(),null);
 
  await tabs.getByRole('button',{name:'Najem',exact:true}).click();await page.getByRole('button',{name:'Uzupełnij wpłaty za okres',exact:true}).click();const history=page.getByRole('form',{name:'Wpłaty historyczne',exact:true});await history.getByLabel('Od miesiąca',{exact:true}).fill('2026-02');await history.getByLabel('Do miesiąca',{exact:true}).fill('2026-03');await history.getByRole('checkbox').check();await history.getByRole('button',{name:'Zapisz potwierdzone wpłaty',exact:true}).click();await until(async()=>records.get(rental.id).data.payments.length===5);assert.equal(records.get(rental.id).data.payments.filter(p=>p.date.startsWith('2026-02')||p.date.startsWith('2026-03')).length,4);
- // The first apartment screen asks about the current month, regardless of report month.
+ // The current-month question follows apartment content and precedes the detailed report.
  await tabs.getByRole('button',{name:'Podsumowanie',exact:true}).click();
  const prompt=page.getByRole('region',{name:'Płatność za bieżący miesiąc',exact:true});
  await prompt.getByText('Czy najemca zapłacił?',{exact:false}).waitFor();
  await page.evaluate(()=>window.scrollTo(0,0));
- assert.ok((await prompt.boundingBox()).y<600,'Payment question should be visible before the long monthly report');
+ assert.ok((await tabs.boundingBox()).y<600,'Apartment tabs should be reached before financial analysis');
+ await assertAbove(tabs,prompt);
+ await assertAbove(prompt,page.getByRole('region',{name:'Miesiąc na czysto',exact:true}));
  const previousVersion=records.get(rental.id).version;
  await prompt.getByRole('button',{name:'Tak — dodaj wpłatę',exact:true}).click();
  assert.equal(records.get(rental.id).version,previousVersion,'Opening must not record a payment');
