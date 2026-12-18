@@ -36,7 +36,7 @@ jobs:
           node node_modules/eslint/bin/eslint.js features/transaction-prices features/market-intelligence/market-intelligence-panel.tsx 'app/api/market-intelligence/[listingId]/transactions' 'app/api/market-intelligence/[listingId]/resales' app/api/price-radar/rcn
       - name: Models, source limits and protected route
         run: |
-          node --test-isolation=none --test features/transaction-prices/model.test.ts features/transaction-prices/wfs.test.ts features/transaction-prices/resales.test.ts features/transaction-prices/spatial.test.ts features/transaction-prices/street-catalog.test.ts
+          node --test-isolation=none --test features/transaction-prices/model.test.ts features/transaction-prices/wfs.test.ts features/transaction-prices/resales.test.ts features/transaction-prices/spatial.test.ts features/transaction-prices/street-catalog.test.ts features/transaction-prices/map-data.test.ts
           node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks 'app/api/market-intelligence/[listingId]/transactions/route.test.ts'
           node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks 'app/api/market-intelligence/[listingId]/resales/route.test.ts'
           node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test app/api/price-radar/rcn/*.test.ts

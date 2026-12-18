@@ -19,7 +19,7 @@ test('real RCN panels: street resales, mobile/desktop, isolated loading and retr
   fs.mkdirSync(proof, { recursive: true });
   const fixture = path.join(root, 'app/(app)/rcn-browser-fixture');
   assert.equal(fs.existsSync(fixture), false, 'never overwrite an existing app route');
-  let app, browser, auth;
+  let app, browser, auth, page;
   try {
     fs.mkdirSync(fixture);
     fs.writeFileSync(path.join(fixture, 'page.tsx'), [
@@ -41,7 +41,7 @@ test('real RCN panels: street resales, mobile/desktop, isolated loading and retr
     const base = `http://127.0.0.1:${port}`;
     await until(async () => { try { return (await fetch(`${base}/login`)).status < 500; } catch { return false; } });
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined), headless: true, args: ['--no-sandbox'] });
-    const page = await browser.newPage();
+    page = await browser.newPage();
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.context().addCookies([{ name: 'sb-127-auth-token', value: JSON.stringify(session), url: base, httpOnly: true, sameSite: 'Lax' }]);
     let mode = 'ready', release, requests = 0;
@@ -194,9 +194,54 @@ test('real RCN panels: street resales, mobile/desktop, isolated loading and retr
     await nearby.getByRole('button',{name:'Lokalizuj mnie',exact:true}).click();
     await nearby.getByRole('alert').filter({hasText:'Brak zgody na lokalizację'}).waitFor();
     assert.equal(await pairs.count(),0,'denied GPS must not leave the previous address results visible');
+    // The real Leaflet map runs against synthetic transactions and local tile
+    // responses: no external map/network dependency makes this zoom check flaky.
+    let mapMode='ready',mapRequests=0;
+    await page.route('https://tile.openstreetmap.org/**', route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')}));
+    const mapRows=Array.from({length:6},(_,i)=>({...resalePayload().rows[0],id:`map-${i}`,area:40,buyPricePerM2:5000,sellPricePerM2:6500,street:'Tatrzańska',building:String(66+i),latitude:51.759,longitude:19.456+(i<2?0:i*.0008)}));
+    await page.route('**/api/price-radar/rcn/map?**',async route=>{
+      mapRequests++;
+      if(mapMode==='error')return route.fulfill({status:503,json:{message:'Mapa chwilowo niedostępna — test'}});
+      const area=new URL(route.request().url()).searchParams.get('area');
+      const rows=area==='small'?[]:mapRows;
+      return route.fulfill({json:{rows,count:rows.length,areaBand:area,importedAt:'2026-12-17T13:11:01Z',latestRegistryVersion:'2026-11-12',sourceUrl:'https://nowa.mapa.lodz.pl/dla-profesjonalistow/',unlocatedCandidateCount:1}});
+    });
+    await page.setViewportSize({width:390,height:960});
+    await page.getByRole('button',{name:'Mapa cen',exact:true}).click();
+    const mapPanel=page.getByRole('region',{name:'Mapa możliwych flipów RCN',exact:true});
+    await mapPanel.getByText('6 możliwych flipów',{exact:true}).waitFor();
+    const map=mapPanel.getByLabel('Interaktywna mapa transakcji RCN w Łodzi',{exact:true});
+    await map.locator('.rcn-price-marker').first().waitFor();
+    assert.equal(await map.locator('.rcn-price-marker').count(),1,'city view groups nearby prices');
+    await map.getByRole('button',{name:/Przybliż 6 transakcji/}).click();
+    await map.getByRole('button',{name:/^Transakcja /}).first().waitFor();
+    assert.ok(await map.locator('.rcn-price-marker').count()>1,'zoom reveals individual transaction prices');
+    await map.getByRole('button',{name:/^Transakcja /}).first().click();
+    const detail=mapPanel.getByLabel('Szczegóły punktu RCN',{exact:true});
+    await detail.getByRole('heading',{name:'Możliwy flip · RCN',exact:true}).waitFor();
+    assert.match(await detail.innerText(),/200[ \u00a0]000/);assert.match(await detail.innerText(),/260[ \u00a0]000/);assert.match(await detail.innerText(),/120 dni/);
+    await mapPanel.getByLabel('Cena na mapie',{exact:true}).selectOption('sqm');
+    await map.getByRole('button',{name:/^Transakcja .*zł\/m²$/}).first().waitFor();
+    const coincident=map.getByRole('button',{name:/^Transakcje Tatrzańska 66, 2 w jednym punkcie/});
+    for(let step=0;step<3&&await coincident.count()===0;step++){await map.getByRole('button',{name:/^Przybliż [0-9]+ transakcji w okolicy Tatrzańska 66/}).click();await page.waitForTimeout(300);}
+    await coincident.click();
+    await until(async()=>await detail.locator('article').count()===2);
+    assert.match(await detail.innerText(),/Tatrzańska 66/);assert.match(await detail.innerText(),/Tatrzańska 67/);
+    await mapPanel.getByRole('button',{name:'Cała Łódź',exact:true}).click();
+    await until(async()=>await map.locator('.rcn-price-marker').count()===1);
+    await mapPanel.getByLabel('Metraż na mapie',{exact:true}).selectOption('small');
+    await mapPanel.getByText('0 możliwych flipów',{exact:true}).waitFor();assert.equal(await map.locator('.rcn-price-marker').count(),0);assert.equal(await detail.locator('article').count(),0);
+    mapMode='error';await mapPanel.getByLabel('Metraż na mapie',{exact:true}).selectOption('medium');
+    await mapPanel.getByRole('alert').getByText('Mapa chwilowo niedostępna — test',{exact:true}).waitFor();assert.equal(await map.locator('.rcn-price-marker').count(),0);
+    mapMode='ready';await mapPanel.getByRole('button',{name:'Ponów pobieranie mapy',exact:true}).click();
+    await mapPanel.getByText('6 możliwych flipów',{exact:true}).waitFor();await map.locator('.rcn-price-marker').first().waitFor();assert.ok(mapRequests>=4);
+    for(const width of [390,1440]){await page.setViewportSize({width,height:960});await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:path.join(proof,`rcn-map-${width}.png`),fullPage:true});}
     assert.deepEqual(legacyWrites, [], 'RCN entry must not start or continue legacy portal scans');
     assert.deepEqual(errors, []);
-    fs.writeFileSync(path.join(proof, 'rcn-browser-proof.json'), JSON.stringify({ passed: true, widths: [390, 1440], requests, resaleRequests, radarRequests, legacyWrites, scenarios: ['source/data', 'market loading isolates old values', 'low sample', 'error retry', 'missing area', 'street resale count3/strong3/buy-sell-dates-prices-duration', 'resale listing change hides stale data', 'resale error retry', 'actual /price-radar RCN entry mobile/desktop', 'street loading isolates old rows', 'street error retry', 'no legacy portal POSTs', 'five real district summaries default', 'GPS explicit permission and radius change', 'typed address with preserved radius', 'street center precision notice'], pageErrors: errors }, null, 2));
+    fs.writeFileSync(path.join(proof, 'rcn-browser-proof.json'), JSON.stringify({ passed: true, widths: [390, 1440], requests, resaleRequests, radarRequests, legacyWrites, scenarios: ['source/data', 'market loading isolates old values', 'low sample', 'error retry', 'missing area', 'street resale count3/strong3/buy-sell-dates-prices-duration', 'resale listing change hides stale data', 'resale error retry', 'actual /price-radar RCN entry mobile/desktop', 'street loading isolates old rows', 'street error retry', 'no legacy portal POSTs', 'five real district summaries default', 'GPS explicit permission and radius change', 'typed address with preserved radius', 'street center precision notice', 'map progressive zoom and specific buy/sell prices', 'map identical coordinates remain selectable together', 'map price modes/area/empty/error/retry and no overflow'], pageErrors: errors }, null, 2));
+  } catch(error) {
+    if(page){await page.screenshot({path:path.join(proof,'rcn-browser-failure.png'),fullPage:true}).catch(()=>{});fs.writeFileSync(path.join(proof,'rcn-browser-failure.html'),await page.content().catch(()=>''));}
+    throw error;
   } finally {
     if (browser) await browser.close();
     if (app) app.kill();

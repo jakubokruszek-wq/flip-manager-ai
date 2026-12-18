@@ -6,11 +6,18 @@ const districts = await import('./districts/route.ts');
 const nearby = await import('./nearby/route.ts');
 const geocode = await import('./geocode/route.ts');
 const streets = await import('./streets/route.ts');
+const map = await import('./map/route.ts');
 const request = (path: string) => new Request('https://localhost/api/price-radar/rcn/'+path);
 test('districts, radius and geocode authorize before exposing validation or data',async()=>{
  denied=true;
- try { for(const handler of [districts.GET,nearby.GET,geocode.GET,streets.GET])assert.equal((await handler(request('invalid'))).status,401); }
+ try { for(const handler of [districts.GET,nearby.GET,geocode.GET,streets.GET,map.GET])assert.equal((await handler(request('invalid'))).status,401); }
  finally {denied=false;}
+});
+
+test('map serves actual RCN coordinates and matching prices without raw unit identities; rejects invalid filters', async () => {
+ const response=await map.GET(request('map?area=medium')); assert.equal(response.status,200); assert.equal(response.headers.get('cache-control'),'private, no-store');
+ const data=await response.json(); assert(data.count>0); assert.equal(data.count,data.rows.length); assert(data.rows.every((row:{latitude:number;longitude:number;area:number;buyPrice:number;sellPrice:number})=>row.latitude>=51.55&&row.latitude<=51.95&&row.longitude>=19.1&&row.longitude<=19.8&&row.area>=35&&row.area<50&&row.sellPrice>row.buyPrice));
+ assert(!JSON.stringify(data).includes('LOK_ID_LOKALU')); assert.equal((await map.GET(request('map?area=wrong'))).status,400);
 });
 test('district API serves five real geographic groups, private-cache and metrage filtering',async()=>{
  const response=await districts.GET(request('districts?area=medium'));assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'private, no-store');
