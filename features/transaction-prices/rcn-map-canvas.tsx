@@ -47,20 +47,21 @@ export function RcnMapCanvas({ points, mode, onPick, onView }: {
         const button = document.createElement('button'); button.type = 'button'; button.className = 'rcn-price-marker';
         button.textContent = group.length >= 5 ? `${group.length} · ${label}` : group.length > 1 ? `${group.length} flipy` : label;
         const address = `${group[0].street} ${group[0].building ?? ''}`.trim();
-        button.setAttribute('aria-label', group.length > 1 ? `Przybliż ${group.length} transakcji${group.length >= 5 ? `, mediana ${label}` : ''}` : `Transakcja ${address}, ${label}`);
+        const coincident = group.every(point => point.latitude === group[0].latitude && point.longitude === group[0].longitude);
+        const opensGroup = group.length > 1 && coincident && map.getZoom() >= 16;
+        button.setAttribute('aria-label', opensGroup ? `Transakcje ${address}, ${group.length} w jednym punkcie` : group.length > 1 ? `Przybliż ${group.length} transakcji w okolicy ${address}${group.length >= 5 ? `, mediana ${label}` : ''}` : `Transakcja ${address}, ${label}`);
         const marker = L.marker([latitude, longitude], { keyboard: false, icon: L.divIcon({ className: 'rcn-map-marker', html: button, iconSize: [110, 40], iconAnchor: [55, 20] }) }).addTo(layer);
         button.addEventListener('click', event => {
           event.stopPropagation();
           if (group.length > 1) {
-            const coincident = group.every(point => point.latitude === group[0].latitude && point.longitude === group[0].longitude);
-            if (coincident && map.getZoom() >= 16) { onPick(group); return; }
+            if (opensGroup) { onPick(group); return; }
             const bounds = L.latLngBounds(group.map(point => [point.latitude, point.longitude] as Leaflet.LatLngTuple));
             const nextZoom = Math.min(19, Math.max(map.getZoom() + 2, map.getBoundsZoom(bounds, false, L.point(90, 90))));
             if (map.getZoom() < 19 && nextZoom > map.getZoom()) { map.setView(bounds.getCenter(), nextZoom); return; }
           }
           onPick(group);
         });
-        const tooltip = document.createElement('span'); tooltip.textContent = group.length > 1 ? `${group.length} możliwych flipów · kliknij, aby przybliżyć` : address;
+        const tooltip = document.createElement('span'); tooltip.textContent = opensGroup ? `${group.length} transakcje w punkcie ${address}` : group.length > 1 ? `${group.length} możliwych flipów · kliknij, aby przybliżyć` : address;
         marker.bindTooltip(tooltip, { direction: 'top', offset: [0, -18] });
       }
     }

@@ -19,7 +19,7 @@ test('real RCN panels: street resales, mobile/desktop, isolated loading and retr
   fs.mkdirSync(proof, { recursive: true });
   const fixture = path.join(root, 'app/(app)/rcn-browser-fixture');
   assert.equal(fs.existsSync(fixture), false, 'never overwrite an existing app route');
-  let app, browser, auth;
+  let app, browser, auth, page;
   try {
     fs.mkdirSync(fixture);
     fs.writeFileSync(path.join(fixture, 'page.tsx'), [
@@ -41,7 +41,7 @@ test('real RCN panels: street resales, mobile/desktop, isolated loading and retr
     const base = `http://127.0.0.1:${port}`;
     await until(async () => { try { return (await fetch(`${base}/login`)).status < 500; } catch { return false; } });
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined), headless: true, args: ['--no-sandbox'] });
-    const page = await browser.newPage();
+    page = await browser.newPage();
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.context().addCookies([{ name: 'sb-127-auth-token', value: JSON.stringify(session), url: base, httpOnly: true, sameSite: 'Lax' }]);
     let mode = 'ready', release, requests = 0;
@@ -222,7 +222,9 @@ test('real RCN panels: street resales, mobile/desktop, isolated loading and retr
     assert.match(await detail.innerText(),/200[ \u00a0]000/);assert.match(await detail.innerText(),/260[ \u00a0]000/);assert.match(await detail.innerText(),/120 dni/);
     await mapPanel.getByLabel('Cena na mapie',{exact:true}).selectOption('sqm');
     await map.getByRole('button',{name:/^Transakcja .*zł\/m²$/}).first().waitFor();
-    await map.getByRole('button',{name:'Przybliż 2 transakcji',exact:true}).click();
+    const coincident=map.getByRole('button',{name:/^Transakcje Tatrzańska 66, 2 w jednym punkcie/});
+    for(let step=0;step<3&&await coincident.count()===0;step++){await map.getByRole('button',{name:/^Przybliż [0-9]+ transakcji w okolicy Tatrzańska 66/}).click();await page.waitForTimeout(300);}
+    await coincident.click();
     await until(async()=>await detail.locator('article').count()===2);
     assert.match(await detail.innerText(),/Tatrzańska 66/);assert.match(await detail.innerText(),/Tatrzańska 67/);
     await map.getByRole('button',{name:'Cała Łódź',exact:true}).click();
@@ -237,6 +239,9 @@ test('real RCN panels: street resales, mobile/desktop, isolated loading and retr
     assert.deepEqual(legacyWrites, [], 'RCN entry must not start or continue legacy portal scans');
     assert.deepEqual(errors, []);
     fs.writeFileSync(path.join(proof, 'rcn-browser-proof.json'), JSON.stringify({ passed: true, widths: [390, 1440], requests, resaleRequests, radarRequests, legacyWrites, scenarios: ['source/data', 'market loading isolates old values', 'low sample', 'error retry', 'missing area', 'street resale count3/strong3/buy-sell-dates-prices-duration', 'resale listing change hides stale data', 'resale error retry', 'actual /price-radar RCN entry mobile/desktop', 'street loading isolates old rows', 'street error retry', 'no legacy portal POSTs', 'five real district summaries default', 'GPS explicit permission and radius change', 'typed address with preserved radius', 'street center precision notice', 'map progressive zoom and specific buy/sell prices', 'map identical coordinates remain selectable together', 'map price modes/area/empty/error/retry and no overflow'], pageErrors: errors }, null, 2));
+  } catch(error) {
+    if(page){await page.screenshot({path:path.join(proof,'rcn-browser-failure.png'),fullPage:true}).catch(()=>{});fs.writeFileSync(path.join(proof,'rcn-browser-failure.html'),await page.content().catch(()=>''));}
+    throw error;
   } finally {
     if (browser) await browser.close();
     if (app) app.kill();
