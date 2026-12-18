@@ -227,7 +227,7 @@ test('real RCN panels: street resales, mobile/desktop, isolated loading and retr
     await coincident.click();
     await until(async()=>await detail.locator('article').count()===2);
     assert.match(await detail.innerText(),/Tatrzańska 66/);assert.match(await detail.innerText(),/Tatrzańska 67/);
-    await map.getByRole('button',{name:'Cała Łódź',exact:true}).click();
+    await mapPanel.getByRole('button',{name:'Cała Łódź',exact:true}).click();
     await until(async()=>await map.locator('.rcn-price-marker').count()===1);
     await mapPanel.getByLabel('Metraż na mapie',{exact:true}).selectOption('small');
     await mapPanel.getByText('0 możliwych flipów',{exact:true}).waitFor();assert.equal(await map.locator('.rcn-price-marker').count(),0);assert.equal(await detail.locator('article').count(),0);
