@@ -198,7 +198,7 @@ test('real RCN panels: street resales, mobile/desktop, isolated loading and retr
     // responses: no external map/network dependency makes this zoom check flaky.
     let mapMode='ready',mapRequests=0;
     await page.route('https://tile.openstreetmap.org/**', route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')}));
-    const mapRows=Array.from({length:6},(_,i)=>({...resalePayload().rows[0],id:`map-${i}`,area:40,street:'Tatrzańska',building:String(66+i),latitude:51.759,longitude:19.456+(i<2?0:i*.0008)}));
+    const mapRows=Array.from({length:6},(_,i)=>({...resalePayload().rows[0],id:`map-${i}`,area:40,buyPricePerM2:5000,sellPricePerM2:6500,street:'Tatrzańska',building:String(66+i),latitude:51.759,longitude:19.456+(i<2?0:i*.0008)}));
     await page.route('**/api/price-radar/rcn/map?**',async route=>{
       mapRequests++;
       if(mapMode==='error')return route.fulfill({status:503,json:{message:'Mapa chwilowo niedostępna — test'}});
