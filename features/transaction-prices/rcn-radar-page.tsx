@@ -6,13 +6,14 @@ import { StreetSearchInput } from "./street-search-input";
 import { StreetResalesPanel } from "./resales-panel";
 import { DistrictRadarPanel } from "./district-radar-panel";
 import { NearbyRadarPanel } from "./nearby-radar-panel";
+import { RcnMapPanel } from "./rcn-map-panel";
 import type { RcnResaleResult } from "./resales";
 
 type Search = { street: string; attempt: number };
 type Result = { key: string; data: RcnResaleResult | null; error: string | null };
 
 export function RcnRadarPage({ defaultStreet = "Tatrzańska" }: { defaultStreet?: string }) {
-  const [tab, setTab] = useState<"districts" | "street" | "nearby">("districts");
+  const [tab, setTab] = useState<"districts" | "street" | "nearby" | "map">("districts");
   const [street, setStreet] = useState(defaultStreet);
   const [search, setSearch] = useState<Search>({ street: defaultStreet.trim(), attempt: 0 });
   const [result, setResult] = useState<Result | null>(null);
@@ -44,11 +45,12 @@ export function RcnRadarPage({ defaultStreet = "Tatrzańska" }: { defaultStreet?
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">Sprawdź możliwe flipy w Łodzi — według dzielnic, na wybranej ulicy lub w pobliżu wskazanego punktu: wzrost ceny o co najmniej 30%, zakup i odsprzedaż w ciągu maksymalnie 365 dni, końcowa sprzedaż w ostatnich 24 miesiącach.</p>
     </header>
     <div role="group" aria-label="Tryb Radaru" className="flex flex-wrap gap-2">
+      <button type="button" aria-pressed={tab === "map"} onClick={() => setTab("map")} className="min-h-11 rounded-lg border px-4 text-sm font-medium aria-pressed:bg-primary aria-pressed:text-primary-foreground">Mapa cen</button>
       <button type="button" aria-pressed={tab === "districts"} onClick={() => setTab("districts")} className="min-h-11 rounded-lg border px-4 text-sm font-medium aria-pressed:bg-primary aria-pressed:text-primary-foreground">Dzielnice</button>
       <button type="button" aria-pressed={tab === "street"} onClick={() => setTab("street")} className="min-h-11 rounded-lg border px-4 text-sm font-medium aria-pressed:bg-primary aria-pressed:text-primary-foreground">Ulica</button>
       <button type="button" aria-pressed={tab === "nearby"} onClick={() => setTab("nearby")} className="min-h-11 rounded-lg border px-4 text-sm font-medium aria-pressed:bg-primary aria-pressed:text-primary-foreground">W pobliżu</button>
     </div>
-    {tab === "districts" ? <DistrictRadarPanel /> : tab === "nearby" ? <NearbyRadarPanel /> : <>
+    {tab === "map" ? <RcnMapPanel onOpenStreet={value => { setStreet(value); setSearch(previous => ({ street: value, attempt: previous.attempt + 1 })); setTab("street"); }} /> : tab === "districts" ? <DistrictRadarPanel /> : tab === "nearby" ? <NearbyRadarPanel /> : <>
     <form onSubmit={submit} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-end">
       <div className="min-w-0 flex-1">
         <StreetSearchInput id="rcn-radar-street" value={street} onChange={setStreet} label="Ulica w Łodzi" placeholder="Zacznij wpisywać nazwę ulicy" maxLength={100} describedBy="rcn-radar-street-help" />
