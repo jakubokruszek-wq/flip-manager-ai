@@ -127,3 +127,12 @@ test('profile transport waits for a late native rejection before retry while gro
   const bus=v.transport(port,w),promise=bus.request({type:'desktopViewportRequest',nonce,action},timeout);assert.equal(times.at(-1),expected);disconnects.at(-1)();assert.equal(await promise,null);
  }
 });
+
+test('a tall exact own source permits only a substantial unobstructed visible fragment',()=>{
+ const h=env();Object.assign(h.rect,{top:100,bottom:3100,height:3000});
+ const nodes=()=>[{node:h.image,item:{mediaId:'880000000000001'}}];
+ const shot=photos(h.w,core,group,nodes,new Map());assert.equal(shot.tiles.length,1);assert.equal(shot.tiles[0].height,700);assert.equal(shot.valid(),true);
+ h.w.document.elementFromPoint=()=>({});assert.equal(shot.valid(),false);assert.equal(photos(h.w,core,group,nodes,new Map()),null);
+ h.w.document.elementFromPoint=()=>h.image;h.rect.top=700;h.rect.bottom=3700;
+ assert.equal(photos(h.w,core,group,nodes,new Map()),null,'a narrow visible sliver remains rejected');
+});

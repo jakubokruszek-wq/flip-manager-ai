@@ -367,3 +367,24 @@ test('SVG attachment pixels require the unchanged single-image SVG root',()=>{
  const w={document:{querySelectorAll:()=>[node]}};const found=reader.mediaCards(w,[record],owner,p);assert.equal(found.length,1);assert.equal(found[0].card,svg);assert.equal(found[0].mediaBound.owned(),true);
  count=2;assert.equal(found[0].mediaBound.owned(),false);assert.deepEqual(reader.mediaCards(w,[record],owner,p),[]);
 });
+
+
+test('unmarked own text needs exact author evidence AND a nearby own attachment or permalink',()=>{
+ const record=reader.structuredRecords(JSON.stringify(attachmentStory()),owner,globalThis.FlipFacebookCollectorCore)[0];
+ const proof=reader.identity(page(),owner),doc={};let owned=true,blocked=false;
+ const container={tagName:'DIV',parentElement:null,closest:()=>null,getAttribute:()=>null,querySelectorAll:()=>[],contains:n=>n===node||n===image};
+ const node={tagName:'DIV',isConnected:true,ownerDocument:doc,parentElement:container,innerText:reader.structuredText(record),closest:()=>blocked?{}:null,querySelector:()=>null,querySelectorAll:()=>[],getBoundingClientRect:()=>({width:700,height:40}),contains:n=>n===node};
+ const image={};const linked=[{id:post,card:image,mediaBound:{owned:()=>owned}}];
+ const w={document:{querySelectorAll:()=>[node]}};
+ const found=reader.renderedTextCards(w,[record],proof,p,f,linked);assert.equal(found.length,1);assert.equal(found[0].id,post);assert.equal(found[0].textBound.textPreview,true);assert.equal(found[0].textBound.owned(),true);
+ owned=false;assert.equal(found[0].textBound.owned(),false);assert.deepEqual(reader.renderedTextCards(w,[record],proof,p,f,[]),[]);owned=true;
+ blocked=true;assert.deepEqual(reader.renderedTextCards(w,[record],proof,p,f,linked),[]);blocked=false;
+ for(const patch of [{__profileAuthorBound:false},{identityConfidence:'UNVERIFIED'},{sourceId:'100008036582269'}])assert.deepEqual(reader.renderedTextCards(w,[{...record,...patch}],proof,p,f,linked),[]);
+ const other={...record,postId:'550000000000003',permalink:`https://www.facebook.com/${owner}/posts/550000000000003/`};
+ assert.deepEqual(reader.renderedTextCards(w,[record,other],proof,p,f,linked),[],'identical own text on two root posts is ambiguous');
+ const previous=node.innerText;node.innerText='Kupię mieszkanie Łódź 42m2 cena 319000 zł';assert.equal(found[0].textBound.owned(),false);node.innerText=previous;
+ container.querySelectorAll=()=>[{href:`https://www.facebook.com/${owner}/posts/${post}/`,closest:()=>null}];
+ assert.equal(reader.renderedTextCards(w,[record],proof,p,f,[]).length,1,'an exact nearby own permalink also binds a genuine text-only post');
+ container.querySelectorAll=()=>[{href:'https://www.facebook.com/foreign/posts/550000000000002/',closest:()=>null}];
+ assert.deepEqual(reader.renderedTextCards(w,[record],proof,p,f,linked),[],'foreign post link vetoes even otherwise matching text/media');
+});

@@ -13,6 +13,25 @@ class PostPreviewRecoveryInstrumentedTest {
     private val context:Context=ApplicationProvider.getApplicationContext()
     private fun row(id:String)=DesktopRow(id,WatcherGroups.configured.first().postUrl(id),"DOM",430000.0,"EXPLICIT_TOTAL",42.0,2,"Bałuty",null,null,"SELL_PROPERTY",true,1)
     private fun bitmap(width:Int,height:Int,color:Int)=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888).apply{eraseColor(color)}
+    @Test fun unmarkedProfileMessagesNeedIndependentOwnBindingAndTallPhotoKeepsRealPixels()=runBlocking {
+        val source=WatcherGroup("61563667387467","Synthetic unmarked profile","PROFILE")
+        val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-unmarked-preview")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}}.getOrNull()}
+        try {
+            val saved=ProfileWatcherScan(context).runFixture(source,"http://127.0.0.1:${server.port}/profile.php?id=${source.id}"){true}
+            assertEquals(0,saved.captureStats["articles"])
+            for(id in listOf("1655103482946844","1655103482946846")) {
+                val value=checkNotNull(saved.photos.find{it.postId==id}){"Missing own unmarked text preview: $id"}
+                val image=checkNotNull(android.graphics.BitmapFactory.decodeByteArray(value.jpeg,0,value.jpeg.size))
+                try{assertTrue(image.height>=16);val c=image.getPixel(0,image.height-3);assertTrue(android.graphics.Color.red(c)<60&&android.graphics.Color.green(c)<60&&android.graphics.Color.blue(c)<60)}finally{image.recycle()}
+                assertFalse(checkNotNull(saved.postTexts[id]).contains("FOREIGN COMMENT"))
+            }
+            val actual=checkNotNull(saved.photos.find{it.postId=="1655103482946845"})
+            val image=checkNotNull(android.graphics.BitmapFactory.decodeByteArray(actual.jpeg,0,actual.jpeg.size))
+            try{val c=image.getPixel(image.width/2,image.height/2);assertTrue(android.graphics.Color.blue(c)>150&&android.graphics.Color.red(c)<80)}finally{image.recycle()}
+            assertFalse("Unbound matching text must not grant pixels",saved.photos.any{it.postId=="1655103482946847"})
+            assertTrue((saved.captureStats["textRecognized"]?:0)>=2)
+        }finally{server.close()}
+    }
     @Test fun laterRealPhotoBecomesFirstUploadBeforeAnEarlierTextPreview()=runBlocking {
         val row=row("550000000000142");val preview=bitmap(192,144,Color.WHITE);val photo=bitmap(192,144,Color.BLUE)
         val images=DesktopThumbnails(50)

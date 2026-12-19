@@ -196,7 +196,8 @@ function photos(w,core,group,photoNodes,slots,allowedIds,bindings=[],audit=null,
    const key=item.mediaId||item.url||item.posterKey;if(!key)continue;
    if(media.get(key)?.done||keys.includes(media.get(key))){count('photoAlreadyDone');continue;}
    const r=node.getBoundingClientRect(),x=Math.max(0,r.left-left),y=Math.max(0,r.top-top),right=Math.min(width,r.right-left),bottom=Math.min(height,r.bottom-top);
-   if(right-x<60||bottom-y<(item.posterKey?20:60)||(right-x)*(bottom-y)<r.width*r.height*.6){count('photoGeometryRejected');continue;}
+   const fragment=r.height>height*.95&&right-x>=200&&right-x>=r.width*.8&&bottom-y>=180;
+   if(right-x<60||bottom-y<(item.posterKey?20:60)||!fragment&&(right-x)*(bottom-y)<r.width*r.height*.6){count('photoGeometryRejected');continue;}
    // Occluding headers/dialogs must never become a thumbnail of a post image.
    const points=[[.5,.5],[.1,.1],[.9,.1],[.1,.9],[.9,.9]].map(([px,py])=>[left+x+(right-x)*px,top+y+(bottom-y)*py]);
    const uncovered=()=>points.every(([px,py])=>{
