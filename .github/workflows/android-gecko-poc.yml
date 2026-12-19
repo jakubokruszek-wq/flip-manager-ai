@@ -58,6 +58,16 @@ jobs:
         run: node --test extensions/facebook-collector/collector-core.test.cjs
       - name: POC adapter tests over collector-core.js
         run: node --test android/flip-watcher-gecko-poc/app/src/test/js/*.test.cjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Unmarked profile DOM and independent own-post binding in Chrome
+        run: |
+          browser_path="$(command -v google-chrome || command -v chromium || true)"
+          if [ -n "$browser_path" ]; then
+            export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$browser_path"
+          else
+            npx playwright install --with-deps chromium
+          fi
+          node android/flip-watcher-gecko-poc/app/src/test/browser/profile-preview.browser.cjs
 
   build:
     name: Compile, unit tests, APK

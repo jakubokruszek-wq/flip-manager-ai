@@ -22,7 +22,12 @@ class PostPreviewRecoveryInstrumentedTest {
             for(id in listOf("1655103482946844","1655103482946846")) {
                 val value=checkNotNull(saved.photos.find{it.postId==id}){"Missing own unmarked text preview: $id"}
                 val image=checkNotNull(android.graphics.BitmapFactory.decodeByteArray(value.jpeg,0,value.jpeg.size))
-                try{assertTrue(image.height>=16);val c=image.getPixel(0,image.height-3);assertTrue(android.graphics.Color.red(c)<60&&android.graphics.Color.green(c)<60&&android.graphics.Color.blue(c)<60)}finally{image.recycle()}
+                try{
+                    assertTrue("Caption height for $id: ${image.width}x${image.height}",image.height>=16)
+                    val c=image.getPixel(0,image.height-3)
+                    android.util.Log.i("GeckoPocTest","Unmarked preview $id ${image.width}x${image.height} footer=$c stats=${saved.captureStats}")
+                    assertTrue("Expected caption for $id; ${image.width}x${image.height}, footer=$c",android.graphics.Color.red(c)<60&&android.graphics.Color.green(c)<60&&android.graphics.Color.blue(c)<60)
+                }finally{image.recycle()}
                 assertFalse(checkNotNull(saved.postTexts[id]).contains("FOREIGN COMMENT"))
             }
             val actual=checkNotNull(saved.photos.find{it.postId=="1655103482946845"})
