@@ -16,7 +16,7 @@ internal object TextPosterPreview {
   val left=(width-imageWidth)/2f
   canvas.drawBitmap(source,null,RectF(left,0f,left+imageWidth,imageHeight.toFloat()),Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
   val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.WHITE;textSize=11f;textAlign=Paint.Align.CENTER}
-  canvas.drawText("Plansza tekstowa",width/2f,imageHeight+12f,paint)
+  canvas.drawText("Zrzut ogłoszenia",width/2f,imageHeight+12f,paint)
   return result
  }
 }

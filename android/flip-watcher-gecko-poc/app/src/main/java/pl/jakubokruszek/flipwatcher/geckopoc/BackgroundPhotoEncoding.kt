@@ -16,6 +16,6 @@ internal object BackgroundPhotoEncoding {
             // ML Kit owns independent copies; large retained OCR crops are no
             // longer needed. Keep only the small transfer images during JPEG work.
             images.clearOcr()
-            rows.flatMap{row->images.rows(row.postId).mapIndexed{slot,b->encoder(row.postId,slot,b)}}
+            rows.flatMap{row->images.uploadRows(row.postId).mapIndexed{slot,b->encoder(row.postId,slot,b)}}
         }
 }

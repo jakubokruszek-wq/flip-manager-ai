@@ -80,4 +80,11 @@ class DesktopViewportTest {
         p.getJSONArray("tiles").getJSONObject(0).put("textPoster","true")
         assertNull(DesktopViewportProtocol.parse(p,nonce))
     }
+    @Test fun shortOwnedTextCropRequiresTheExplicitPosterFlag() {
+        val p=photos();val tile=p.getJSONArray("tiles").getJSONObject(0);tile.put("height",30)
+        assertNull(DesktopViewportProtocol.parse(p,nonce))
+        tile.put("textPoster",true);assertEquals(30.0,DesktopViewportProtocol.parse(p,nonce)!!.tiles[0].height,0.0)
+        tile.put("height",19);assertNull(DesktopViewportProtocol.parse(p,nonce))
+    }
+
 }

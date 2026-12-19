@@ -30,7 +30,7 @@ object DesktopViewportProtocol {
                     val keys=t.keys().asSequence().toSet();val tileKeys=setOf("postId","slot","x","y","width","height")
                     if(keys!=tileKeys&&keys!=tileKeys+"textPoster"||t.has("textPoster")&&t.opt("textPoster") !is Boolean)return null
                     val post=t.getString("postId");if(!ProfileIdentity.postId(post,profile)||t.opt("slot") !is Int||t.getInt("slot") !in 0..2||!seen.add("$post:${t.getInt("slot")}"))return null
-                    val x=num(t,"x",0.0,w);val y=num(t,"y",0.0,h);val tw=num(t,"width",60.0,w);val th=num(t,"height",60.0,h)
+                    val x=num(t,"x",0.0,w);val y=num(t,"y",0.0,h);val tw=num(t,"width",60.0,w);val th=num(t,"height",if(t.optBoolean("textPoster",false))20.0 else 60.0,h)
                     if(x+tw>w+0.01||y+th>h+0.01)return null
                     Tile(post,t.getInt("slot"),x,y,tw,th,t.optBoolean("textPoster",false))
                 };Request(id,"photos",w,h,tiles)
@@ -44,14 +44,18 @@ object DesktopViewportProtocol {
 class DesktopThumbnails(private val maxPosts:Int=20,private val profile:Boolean=false,internal val capturesEnabled:Boolean=true) {
     init{require(maxPosts in setOf(20,50))}
     private val images=LinkedHashMap<String,MutableMap<Int,Bitmap>>()
+    private val textSlots=HashSet<String>()
     private val ocr=LinkedHashMap<String,MutableMap<Int,Bitmap>>()
     internal val ocrBytes:Int get()=ocr.values.sumOf{m->m.values.sumOf{it.allocationByteCount}}
     fun rows(id:String):List<Bitmap> = images[id]?.toSortedMap()?.values?.toList()?:emptyList()
+    internal fun uploadRows(id:String):List<Bitmap> = images[id]?.entries
+        ?.sortedWith(compareBy<Map.Entry<Int,Bitmap>>{textSlots.contains("$id/${it.key}")}.thenBy{it.key})?.map{it.value}?:emptyList()
     fun ocrRows(id:String):List<Bitmap> = ocr[id]?.toSortedMap()?.values?.toList()?:emptyList()
     val count:Int get()=images.values.sumOf{it.size}
-    fun put(id:String,slot:Int,image:Bitmap,ocrImage:Bitmap?=null):Boolean {
+    fun put(id:String,slot:Int,image:Bitmap,ocrImage:Bitmap?=null,textPoster:Boolean=false):Boolean {
         if(slot !in 0..2||!ProfileIdentity.postId(id,profile)||image.isRecycled||image.width>192||image.height>144||!images.containsKey(id)&&images.size>=maxPosts){if(!image.isRecycled)image.recycle();ocrImage?.let{if(!it.isRecycled)it.recycle()};return false}
         val slots=images.getOrPut(id){linkedMapOf()};if(slots.containsKey(slot)){image.recycle();ocrImage?.let{if(!it.isRecycled)it.recycle()};return false};slots[slot]=image
+        if(textPoster)textSlots.add("$id/$slot")
         ocrImage?.let{b->
             // Preserve one OCR crop per post before extra views of the same post.
             if(b!==image&&!b.isRecycled&&b.width in 1..1024&&b.height in 1..1024&&ocr[id].isNullOrEmpty()){
@@ -73,14 +77,14 @@ class DesktopThumbnails(private val maxPosts:Int=20,private val profile:Boolean=
             source.ocr[id]?.forEach{(slot,b)->large[slot]=checkNotNull(b.copy(Bitmap.Config.ARGB_8888,false))}
         } catch(_:Exception){(small.values+large.values).forEach{if(!it.isRecycled)it.recycle()};return false}
         if(small.isEmpty()){large.values.forEach{it.recycle()};return false}
-        images.remove(id)?.values?.forEach{it.recycle()};ocr.remove(id)?.values?.forEach{it.recycle()}
-        for((slot,b) in small)put(id,slot,b,large.remove(slot))
+        images.remove(id)?.values?.forEach{it.recycle()};ocr.remove(id)?.values?.forEach{it.recycle()};textSlots.removeAll{it.substringBefore('/')==id}
+        for((slot,b) in small)put(id,slot,b,large.remove(slot),source.textSlots.contains("$id/$slot"))
         large.values.forEach{it.recycle()}
         return rows(id).isNotEmpty()
     }
-    fun retain(ids:Set<String>){for(map in listOf(images,ocr))for(id in map.keys.toList())if(id !in ids)map.remove(id)?.values?.forEach{it.recycle()}}
+    fun retain(ids:Set<String>){textSlots.removeAll{it.substringBefore('/') !in ids};for(map in listOf(images,ocr))for(id in map.keys.toList())if(id !in ids)map.remove(id)?.values?.forEach{it.recycle()}}
     fun clearOcr(){ocr.values.flatMap{it.values}.forEach{if(!it.isRecycled)it.recycle()};ocr.clear()}
-    fun clear(){for(map in listOf(images,ocr)){map.values.flatMap{it.values}.forEach{if(!it.isRecycled)it.recycle()};map.clear()}}
+    fun clear(){textSlots.clear();for(map in listOf(images,ocr)){map.values.flatMap{it.values}.forEach{if(!it.isRecycled)it.recycle()};map.clear()}}
     override fun toString()="DesktopThumbnails(redacted)"
 }
 
@@ -128,7 +132,7 @@ class DesktopViewportBridge(private val view:WatcherViewport,private val nonce:S
             if(r.frameId!=pendingFrame){ack(false);return}
             if(r.action=="drop"){discard();ack(true);return}
             val count=pendingCrops.size
-            for((t,b,o) in pendingCrops)images.put(t.postId,t.slot,b,o)
+            for((t,b,o) in pendingCrops)images.put(t.postId,t.slot,b,o,t.textPoster)
             pendingCrops=emptyList();pendingFrame=null;captureCounts[7]+=count;ack(true,count);return
         }
         if(pendingFrame!=null){ack(false);return}

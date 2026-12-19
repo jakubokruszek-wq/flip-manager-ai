@@ -188,6 +188,7 @@ function photos(w,core,group,photoNodes,slots,allowedIds,bindings=[],audit=null,
   if(!documentSource)count(fromNetwork?'photoNetworkCards':'photoExactCards');
   if(!slots.has(id)){if(slots.size>=Math.min(50,Math.max(20,allowedIds.size)))continue;slots.set(id,new Map());}const media=slots.get(id);
   for(const {node,item,source:readSource,ready} of documentSource?[documentSource]:photoNodes(card,id,group,core,audit)){
+   if(item.fallbackText&&(captured(id)||tiles.some(tile=>tile.postId===id)))continue;
    count('photoSources');
    if((fromNetwork||item.networkRequired)&&identity(item,owners)!==id){count('photoIdentityRejected');continue;}
    if(node.tagName==='IMG'&&(node.complete!==true||node.naturalWidth<1)){count('photoUnready');continue;}
@@ -195,7 +196,7 @@ function photos(w,core,group,photoNodes,slots,allowedIds,bindings=[],audit=null,
    const key=item.mediaId||item.url||item.posterKey;if(!key)continue;
    if(media.get(key)?.done||keys.includes(media.get(key))){count('photoAlreadyDone');continue;}
    const r=node.getBoundingClientRect(),x=Math.max(0,r.left-left),y=Math.max(0,r.top-top),right=Math.min(width,r.right-left),bottom=Math.min(height,r.bottom-top);
-   if(right-x<60||bottom-y<60||(right-x)*(bottom-y)<r.width*r.height*.6){count('photoGeometryRejected');continue;}
+   if(right-x<60||bottom-y<(item.posterKey?20:60)||(right-x)*(bottom-y)<r.width*r.height*.6){count('photoGeometryRejected');continue;}
    // Occluding headers/dialogs must never become a thumbnail of a post image.
    const points=[[.5,.5],[.1,.1],[.9,.1],[.1,.9],[.9,.9]].map(([px,py])=>[left+x+(right-x)*px,top+y+(bottom-y)*py]);
    const uncovered=()=>points.every(([px,py])=>{

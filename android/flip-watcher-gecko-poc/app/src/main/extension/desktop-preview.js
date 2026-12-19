@@ -144,6 +144,22 @@ function textPosterNodes(card,postId){
  }
  return result;
 }
+// A fallback is the actual own message, not a reconstruction or an arbitrary
+// article rectangle. Native image candidates always run before this node.
+function plainTextPreviewNodes(card,postId){
+ if(!/^\d{5,30}$/.test(postId||''))return[];
+ const fields=root.FlipDesktopFields;if(!fields?.previewFields)return[];
+ const messages=ownMessageNodes(card),result=[];
+ for(const n of messages){
+  const own=()=>n.isConnected!==false&&containers.owner(n)===card&&!n.closest(textForbidden+',header,nav,footer');
+  if(!own()||typeof n.getBoundingClientRect!=='function'||n.querySelector?.('img,svg,video,iframe,article,[role="article"],button,[role="button"],'+textForbidden))continue;
+  const source=()=>n.innerText?.trim()||'',text=source(),rect=n.getBoundingClientRect();
+  if(text.length<25||text.length>12000||text!==ownMessageNodeText(n,card)||rect.width<200||rect.height<20)continue;
+  const f=fields.previewFields({postText:text});if(f.intent!=='SELL_PROPERTY'||f.usable!==true)continue;
+  result.push({node:n,source,ready:()=>own()&&ownMessageNodes(card).includes(n)&&source()===text,item:{posterKey:'poster:'+postId,exactPostId:postId,exactAssociation:true,domPhoto:true,networkRequired:false,fallbackText:true}});
+ }
+ return result.length===1?result:[];
+}
 function photoNodes(card,postId,group,core,audit=null){
  const count=k=>{if(audit)audit[k]=Math.min(10000,(audit[k]||0)+1);};
  const result=[];const video=!!card.querySelector?.('video');
@@ -171,7 +187,7 @@ function photoNodes(card,postId,group,core,audit=null){
   if(networkAnchor)count('photoNetworkAnchors');if(svg)count('photoSvgBounds');if(rect.width<80||rect.height<80)count('photoTinyBound');
   result.push({node:renderNode,source,ready:()=>n.isConnected!==false&&containers.owner(n)===card&&n.closest('a[href]')===a&&photoAnchorHref(a)===anchorHref&&!n.closest('[role="comment"],[data-testid*="comment"]:not([data-testid="commentable_feed_story"]),[data-ad-rendering-role*="comment"],video')&&(!svg||photoSvgRoot(n)===svg)&&(!background||cssPhotoLoaded(n,source())),item:{url,mediaId,linkedPostId,networkRequired,exactPostId:postId,exactAssociation:postId!==null,domPhoto:true}});if(result.length===20)break;
  }
- return result.concat(textPosterNodes(card,postId));
+ const posters=textPosterNodes(card,postId);return result.concat(posters,plainTextPreviewNodes(card,postId));
 }
 function domPhotos(card,postId,group,core){return photoNodes(card,postId,group,core).filter(p=>!p.item.networkRequired).map(p=>p.item);}
 // Currency-less asking prices require explicit negotiation context on their own line.
@@ -766,5 +782,5 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
  }catch{return empty('ERROR');}
  finally{noticeDispose?.();gestureWatch?.stop();setAbort(null);if(dispose)dispose();model.clear();void send({type:'stopDesktop',nonce:m.nonce}).catch(()=>{});}
 }
-const api={hydrationScripts,ownMessageNodeText,messageSelector,textForbidden,posterSaleFields,negotiableSaleFields,textPosterNodes,disclosureBinding,disclosureLabel,expandOwnMessage,ownCardId,messageText,networkMedia,imageURL,photoAnchorHref,photoLinkId,cssPhotoSource,cssPhotoLoaded,opaquePhotoLink,marketplacePhotoLink,photoSvgRoot,photoNodes,domPhotos,recoveryContainer,baselineTailTarget,tailTarget,scrollTrace,scrollContainer,ownMessageText,groupURL,exact,explicitIds,createModel,mergeSnapshot,viewportMetrics,scrollDistance,readDOM,run,statKeys,zero};if(typeof module!=='undefined')module.exports=api;root.FlipDesktopPreview=api;
+const api={plainTextPreviewNodes,hydrationScripts,ownMessageNodeText,messageSelector,textForbidden,posterSaleFields,negotiableSaleFields,textPosterNodes,disclosureBinding,disclosureLabel,expandOwnMessage,ownCardId,messageText,networkMedia,imageURL,photoAnchorHref,photoLinkId,cssPhotoSource,cssPhotoLoaded,opaquePhotoLink,marketplacePhotoLink,photoSvgRoot,photoNodes,domPhotos,recoveryContainer,baselineTailTarget,tailTarget,scrollTrace,scrollContainer,ownMessageText,groupURL,exact,explicitIds,createModel,mergeSnapshot,viewportMetrics,scrollDistance,readDOM,run,statKeys,zero};if(typeof module!=='undefined')module.exports=api;root.FlipDesktopPreview=api;
 })(globalThis);

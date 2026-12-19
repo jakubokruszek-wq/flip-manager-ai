@@ -68,3 +68,25 @@ test('plain body fallback rejects shared/comment/hidden/interactive/ambiguous an
   assert.equal(p.ownMessageText(h.card),'',kind);
  }
 });
+
+test('ordinary own sale message is an explicitly marked fallback and is invalidated when its text changes',()=>{
+ const h=fixture(true);h.unpaint();h.doc.defaultView.getComputedStyle=()=>({display:'block',visibility:'visible',opacity:'1',fontSize:'16px',backgroundColor:'rgba(0, 0, 0, 0)',backgroundImage:'none'});
+ h.message.getBoundingClientRect=()=>({left:10,top:100,right:610,bottom:136,width:600,height:36});
+ assert.equal(p.textPosterNodes(h.card,id).length,0);
+ const nodes=p.plainTextPreviewNodes(h.card,id);assert.equal(nodes.length,1);assert.equal(nodes[0].node,h.message);assert.equal(nodes[0].item.fallbackText,true);assert.equal(nodes[0].item.posterKey,'poster:'+id);assert(nodes[0].ready());
+ h.message.innerText+=' changed';assert.equal(nodes[0].ready(),false);
+});
+test('plain screenshot fallback refuses rental, buying, comments and controls',()=>{
+ for(const kind of ['rental','buy','comment','button']){
+  const h=fixture(true);h.unpaint();
+  if(kind==='rental'||kind==='buy'){h.message.innerText=kind==='rental'?'Wynajmę mieszkanie 37m2 Łódź za 2600 zł':'Kupię mieszkanie 37m2 Łódź budżet 260000 zł';h.message.textContent=h.message.innerText;}
+  if(kind==='comment')h.block();if(kind==='button')h.message.querySelector=()=>({});
+  assert.equal(p.plainTextPreviewNodes(h.card,id).length,0,kind);
+ }
+});
+test('profile text fallback preserves the same own message boundary and rejects later reassignment',()=>{
+ const reader=require('../../main/extension/profile-reader.js'),h=fixture(true);h.unpaint();
+ const nodes=reader.plainTextPreview(h.card,p,fields);assert.equal(nodes.length,1);assert.equal(nodes[0].textPreview,true);assert(nodes[0].owned());
+ h.message.innerText+=' changed';assert.equal(nodes[0].owned(),false);
+ h.block();assert.equal(reader.plainTextPreview(h.card,p,fields).length,0);
+});
