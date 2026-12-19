@@ -1,4 +1,4 @@
-import { verifyMobileJpeg } from "@/features/collector/mobile-jpeg";
+import { inspectMobileJpeg, mobilePhotoStoragePath } from "@/features/collector/mobile-jpeg";
 import { authenticateCollectorDevice, CollectorAuthError } from "@/features/collector/device-auth";
 import { createMobilePost } from "@/features/collector/facebook-mobile";
 import { importFacebookCollectorPayload } from "@/features/collector/facebook-import";
@@ -18,13 +18,14 @@ export const POST = createMobilePost({
   authStatus: error => error instanceof CollectorAuthError ? error.status : null,
   upload: async (device, post) => {
     if (!post.photos.length) return [];
-    for (const photo of post.photos) await verifyMobileJpeg(photo.bytes);
+    const kinds = new Map<number,boolean>();
+    for (const photo of post.photos) kinds.set(photo.slot,(await inspectMobileJpeg(photo.bytes)).textPreview);
     const db = createAdminClient();
     await ensureFacebookImageBucket(db);
     const urls: string[] = [];
     for (const photo of post.photos) {
       // The same bytes always address the same object, even after a lost HTTP response.
-      const path = `android/${device}/${post.postId}/${photo.hash}.jpg`;
+      const path = mobilePhotoStoragePath(device,post.postId,photo.hash,kinds.get(photo.slot)===true);
       const result = await db.storage.from(FACEBOOK_IMAGE_BUCKET).upload(path, photo.bytes, { contentType: "image/jpeg", upsert: true });
       if (result.error) throw new Error("MOBILE_PHOTO_RETRY");
       urls.push(db.storage.from(FACEBOOK_IMAGE_BUCKET).getPublicUrl(path).data.publicUrl);
