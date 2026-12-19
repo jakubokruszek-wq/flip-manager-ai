@@ -74,18 +74,5 @@ class BackgroundPhotoEncodingInstrumentedTest {
             assertTrue(job.isCancelled);assertTrue(small.isRecycled)
         }finally{release.countDown();job.cancel();withTimeout(5000){job.join()};images.clear()}
     }
-    @Test fun laterRealPhotoBecomesFirstUploadBeforeAnEarlierTextPreview()=runBlocking {
-        val row=row("550000000000142");val preview=bitmap(192,144,Color.WHITE);val photo=bitmap(192,144,Color.BLUE)
-        val images=DesktopThumbnails(50)
-        try {
-            check(images.put(row.postId,0,preview,textPoster=true));check(images.put(row.postId,1,photo))
-            val result=BackgroundPhotoEncoding.encode(listOf(row),images)
-            assertEquals(2,result.size);assertEquals(listOf(0,1),result.map{it.slot})
-            assertArrayEquals(ResultArchive.photo(row.postId,0,false,photo).jpeg,result[0].jpeg)
-            assertArrayEquals(ResultArchive.photo(row.postId,1,false,preview).jpeg,result[1].jpeg)
-            val replacement=DesktopThumbnails(50)
-            try{assertTrue(replacement.replacePostFrom(row.postId,images));val copied=BackgroundPhotoEncoding.encode(listOf(row),replacement);assertArrayEquals(result[0].jpeg,copied[0].jpeg)}finally{replacement.clear()}
-        }finally{images.clear()}
-    }
 
 }

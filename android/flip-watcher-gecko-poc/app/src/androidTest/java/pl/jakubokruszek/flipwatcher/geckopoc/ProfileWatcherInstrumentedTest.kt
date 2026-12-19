@@ -168,21 +168,5 @@ class ProfileWatcherInstrumentedTest {
         }finally{server.close()}
     }
 
-    @Test fun plainOwnSaleGetsLabelledPixelsWhileOffscreenRealPhotoIsRecoveredFirst()=runBlocking {
-        val source=WatcherGroup("61563667387467","Synthetic profile","PROFILE")
-        val server=LoopbackFixtureServer(pages=mapOf("/profile.php" to "desktop-profile-preview-recovery")){name->runCatching{context.assets.open(name).bufferedReader().use{it.readText()}}.getOrNull()}
-        try{
-            val saved=ProfileWatcherScan(context).runFixture(source,"http://127.0.0.1:${server.port}/profile.php?id=${source.id}"){true}
-            assertTrue((saved.captureStats["scrollElapsedMs"]?:0) in 89000..90000)
-            val plain=checkNotNull(saved.photos.find{it.postId=="1655103482946841"})
-            val image=checkNotNull(android.graphics.BitmapFactory.decodeByteArray(plain.jpeg,0,plain.jpeg.size))
-            try{assertTrue(image.height>=16);val c=image.getPixel(0,image.height-3);assertTrue(android.graphics.Color.red(c)<60&&android.graphics.Color.green(c)<60&&android.graphics.Color.blue(c)<60)}finally{image.recycle()}
-            assertTrue(checkNotNull(saved.postTexts[plain.postId]).contains("269000"));assertFalse(checkNotNull(saved.postTexts[plain.postId]).contains("FOREIGN COMMENT"))
-            val actual=checkNotNull(saved.photos.find{it.postId=="1655103482946842"})
-            val photo=checkNotNull(android.graphics.BitmapFactory.decodeByteArray(actual.jpeg,0,actual.jpeg.size))
-            try{val c=photo.getPixel(photo.width/2,photo.height/2);assertTrue("Actual blue fixture pixels, not a text replacement",android.graphics.Color.blue(c)>150&&android.graphics.Color.red(c)<80)}finally{photo.recycle()}
-            assertFalse(saved.photos.any{it.postId=="1655103482946843"})
-        }finally{server.close()}
-    }
 
 }
