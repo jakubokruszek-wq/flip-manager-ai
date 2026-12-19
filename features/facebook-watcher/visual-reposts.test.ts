@@ -9,6 +9,21 @@ import type { FacebookWatcherListing } from "./types.ts";
 const url=(hash:string,post="123456")=>`https://p.supabase.co/storage/v1/object/public/facebook-watcher-images/android/11111111-1111-1111-1111-111111111111/${post}/${hash}.jpg`;
 function item(id:string,hash:string,patch:Partial<FacebookWatcherListing>={}) {return {listingId:id,source:"facebook",status:"active",lifecycleStatus:"ACTIVE",workflowStatus:"review",price:null,area:38,rooms:2,floor:null,city:null,district:null,neighborhood:null,street:"Bałuty",description:null,images:[url(hash)],sourcePostUrl:`https://facebook.com/groups/123456/posts/${id}/`,...patch} as FacebookWatcherListing;}
 const proof=(assetHash:string):PhotoFingerprint=>({assetHash,dhash:"c3a9f0cd23b831af",ahash:"aa093ddcf0e2ce33",mean:[155,143,132],detail:48,aspect:1.3});
+test("similar text previews are visible images but cannot supply photographic or shared-image evidence",()=>{
+  const hash='a'.repeat(64),preview=url(hash).replace('/android/','/android-text/');
+  const a=item('123456',hash,{images:[preview],price:300000,area:40,description:'Sprzedam mieszkanie 40m2, opis pierwszego lokalu.',photoFingerprints:[proof(hash)]});
+  const b=item('234567',hash,{images:[preview],price:300000,area:40,description:'Sprzedam mieszkanie 40m2, opis innego lokalu.',photoFingerprints:[proof(hash)]});
+  assert.equal(mobileImageAsset(preview),null);assert.equal(possibleVisualRepost(a,b),false);assert.equal(visualCandidates([a,b]).length,0);assert.equal(groupFacebookReposts([a,b]).length,2);
+  assert.equal(a.images[0],preview);assert.equal(b.images[0],preview);
+  // With no own descriptions, the same fingerprints/facts would otherwise
+  // qualify for both photographic and shared-image grouping.
+  const sparse=[a,b].map(row=>({...row,description:null,street:null}));
+  assert.equal(possibleVisualRepost(sparse[0],sparse[1]),false);
+  assert.equal(groupFacebookReposts(sparse).length,2);
+  const photographic=sparse.map(row=>({...row,images:[url(hash)]}));
+  assert.equal(possibleVisualRepost(photographic[0],photographic[1]),true);
+  assert.equal(groupFacebookReposts(photographic).length,1);
+});
 test("recompressed bytes with matching visual evidence render once with every publication preserved",()=>{const rows=["a","b","c"].map((x,i)=>item(String(123456+i),x.repeat(64),{photoFingerprints:[proof(x.repeat(64))]}));const before=structuredClone(rows);const groups=groupFacebookReposts(rows);assert.equal(groups.length,1);assert.equal(groups[0].relatedPosts?.length,3);assert.equal(groups[0].relatedPostMatch,"possible");assert.deepEqual(rows,before);assert.equal(visualCandidates(rows).length,3);});
 test("visual matches require matching known facts and image-bound fingerprints",()=>{const a=item("123456","a".repeat(64),{photoFingerprints:[proof("a".repeat(64))]});const b=item("234567","b".repeat(64),{photoFingerprints:[proof("b".repeat(64))]});for(const patch of [{area:39},{rooms:3},{street:"Widzew"},{workflowStatus:"crm" as const},{lifecycleStatus:"ARCHIVED"},{photoFingerprints:[proof("c".repeat(64))]},{photoFingerprints:[{...proof("b".repeat(64)),dhash:"0000000000000000"}]}])assert.equal(possibleVisualRepost(a,{...b,...patch}),false,JSON.stringify(patch));assert.equal(possibleVisualRepost({...a,street:null},{...b,street:null}),true,"matching image and area remain evidence when location is missing");});
 test("visually flat images, strong color differences and sparse bridge cards never collapse homes",()=>{const f=proof("a".repeat(64));assert.equal(similarPhoto(f,{...f,detail:0}),false);assert.equal(similarPhoto(f,{...f,mean:[230,220,210]}),false);const a=item("123456","a".repeat(64),{photoFingerprints:[f]});const b=item("234567","b".repeat(64),{photoFingerprints:[proof("b".repeat(64))]});const c=item("345678","c".repeat(64),{area:39,photoFingerprints:[proof("c".repeat(64))]});assert.equal(groupFacebookReposts([a,b,c]).length,2);assert.equal(mobileImageAsset("https://evil.test/placeholder.jpg"),null);});

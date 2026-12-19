@@ -60,7 +60,7 @@ async function upsertListing(supabase: ReturnType<typeof createAdminClient>, pay
     const effectivePrice = row.price ?? payload.price, effectiveArea = row.area ?? payload.area;
     const values = { price_per_sqm: row.price_per_sqm ?? (effectivePrice && effectiveArea ? Math.round(effectivePrice / effectiveArea * 100) / 100 : null), price: row.price ?? payload.price, area: row.area ?? payload.area, rooms: row.rooms ?? payload.rooms,
       ...(!(typeof row.description === "string" && row.description.trim()) && payload.content ? {description: payload.content} : {}),
-      address: row.address ?? payload.location, images: [...new Set([...priorImages, ...payload.imageUrls])].slice(0, 20), last_seen_at: new Date().toISOString() };
+      address: row.address ?? payload.location, images: [...new Set([...priorImages, ...payload.imageUrls])].sort((a, b) => Number(a.includes('/facebook-watcher-images/android-text/')) - Number(b.includes('/facebook-watcher-images/android-text/'))).slice(0, 20), last_seen_at: new Date().toISOString() };
     const saved = await supabase.from("listings").update(values).eq("id", id).eq("source", "facebook").select("id").single();
     if (saved.error || !saved.data) throw new Error("MOBILE_EXISTING_RETRY");
     return { id, status: "updated" };

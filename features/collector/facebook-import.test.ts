@@ -9,6 +9,7 @@ const state = {
   priorDescription: null as string | null,
   priorPrice: 439000 as number | null,
   priorArea: 50,
+  priorImages: ["https://storage.test/original.jpg"],
   listingUpdates: [] as Array<Record<string, unknown>>,
   metadataUpsertPayloads: [] as Array<Record<string, unknown>>,
   reconciliationInputs: [] as Array<Record<string, unknown>>,
@@ -46,7 +47,7 @@ class Query {
   }
 
   private result(terminal: string): QueryResult {
-    if (state.mobile && this.table === "listings" && this.operation === "select") return { data: { id: "legacy-listing", price: state.priorPrice, area: state.priorArea, rooms: 2, address: "Existing address", description: state.priorDescription, images: ["https://storage.test/original.jpg"] }, error: null };
+    if (state.mobile && this.table === "listings" && this.operation === "select") return { data: { id: "legacy-listing", price: state.priorPrice, area: state.priorArea, rooms: 2, address: "Existing address", description: state.priorDescription, images: state.priorImages }, error: null };
     if (state.mobile && this.table === "listings" && this.operation === "update") return { data: { id: "legacy-listing" }, error: null };
     if (this.table === "collector_imports" && this.operation === "select") return { data: null, error: null };
     if (this.table === "collector_imports" && this.operation === "insert" && terminal === "single") return { data: { id: "import-1", listing_id: null, status: "received" }, error: null };
@@ -111,6 +112,19 @@ test("mobile snapshot adds bound photos without replacing authoritative fields o
     assert.deepEqual(saved.images,["https://storage.test/original.jpg","https://storage.test/crop.jpg"]);
     assert.equal(state.reconciliationInputs.length,0,"a typed snapshot cannot reject a richer existing listing");
   } finally { state.mobile = false; }
+});
+
+test("recovered property photo precedes a previously saved text preview", async () => {
+  const preview = 'https://storage.test/storage/v1/object/public/facebook-watcher-images/android-text/device/post/preview.jpg';
+  state.mobile = true; state.priorImages = [preview]; state.listingUpdates = [];
+  try {
+    await importFacebookCollectorPayload('device-1', 'recovered-photo', {
+      sourcePostUrl: 'https://www.facebook.com/groups/new-route/posts/4486483384955652/',
+      title: 'Oferta z Facebooka', content: null, imageUrls: ['https://storage.test/room.jpg'],
+    }, { mobileSnapshot: true });
+    assert.deepEqual(state.listingUpdates[0].images, ['https://storage.test/room.jpg', preview]);
+    assert.equal(state.listingUpdates[0].price, 439000);
+  } finally { state.mobile = false; state.priorImages = ['https://storage.test/original.jpg']; }
 });
 
 test("validated Android sale evidence is stored as a classifier sidecar, without fabricated post content",async()=>{
