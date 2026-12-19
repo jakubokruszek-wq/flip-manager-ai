@@ -553,9 +553,10 @@ async function run(w,m,fields,preview,send,network=async()=>null){
     // Permit only a substantial visible fragment, with the same five-point
     // occlusion and before/after ownership checks as a complete crop.
     const fragment=box.height>v.height*.95&&right-x>=200&&right-x>=box.width*.8&&bottom-y>=180;
+    const edge=fragment ? 0.01 : 0.1;
     stats.photoSources++;if(right-x<60||bottom-y<(p.textPreview?20:60)||!fragment&&(right-x)*(bottom-y)<box.width*box.height*.6){stats.photoGeometryRejected++;continue;}
     const stable=()=>{if(!live()||n.isConnected===false||!p.owned()||!mediaBound&&!textBound&&onePost(card,proof)!==id||p.source()!==source)return false;const r=n.getBoundingClientRect(),v=viewport(w);
-     return ['width','height','left','top'].every(k=>Math.abs(v[k]-({width,height,left,top})[k])<1)&&Math.abs(r.left-box.left)<1&&Math.abs(r.top-box.top)<1&&Math.abs(r.width-box.width)<1&&Math.abs(r.height-box.height)<1&&[[.5,.5],[.1,.1],[.9,.1],[.1,.9],[.9,.9]].every(([px,py])=>{
+     return ['width','height','left','top'].every(k=>Math.abs(v[k]-({width,height,left,top})[k])<1)&&Math.abs(r.left-box.left)<1&&Math.abs(r.top-box.top)<1&&Math.abs(r.width-box.width)<1&&Math.abs(r.height-box.height)<1&&[[.5,.5],[edge,edge],[1-edge,edge],[edge,1-edge],[1-edge,1-edge]].every(([px,py])=>{
       const cx=left+x+(right-x)*px,cy=top+y+(bottom-y)*py,hit=w.document.elementFromPoint(cx,cy);
       return hit&&!hit.closest(forbidden+',header,nav,aside,[role="menu"]')&&(hit===n||n.contains(hit)||root.FlipDesktopViewport.delegatedHit(w,n,hit,cx,cy));
      });};

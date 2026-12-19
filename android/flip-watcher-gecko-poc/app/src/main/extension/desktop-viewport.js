@@ -199,7 +199,8 @@ function photos(w,core,group,photoNodes,slots,allowedIds,bindings=[],audit=null,
    const fragment=r.height>height*.95&&right-x>=200&&right-x>=r.width*.8&&bottom-y>=180;
    if(right-x<60||bottom-y<(item.posterKey?20:60)||!fragment&&(right-x)*(bottom-y)<r.width*r.height*.6){count('photoGeometryRejected');continue;}
    // Occluding headers/dialogs must never become a thumbnail of a post image.
-   const points=[[.5,.5],[.1,.1],[.9,.1],[.1,.9],[.9,.9]].map(([px,py])=>[left+x+(right-x)*px,top+y+(bottom-y)*py]);
+   const edge=fragment ? 0.01 : 0.1;
+   const points=[[.5,.5],[edge,edge],[1-edge,edge],[edge,1-edge],[1-edge,1-edge]].map(([px,py])=>[left+x+(right-x)*px,top+y+(bottom-y)*py]);
    const uncovered=()=>points.every(([px,py])=>{
     const hit=w.document.elementFromPoint?.(px,py);
     if(hit===node||node.contains?.(hit))return true;

@@ -135,4 +135,6 @@ test('a tall exact own source permits only a substantial unobstructed visible fr
  h.w.document.elementFromPoint=()=>({});assert.equal(shot.valid(),false);assert.equal(photos(h.w,core,group,nodes,new Map()),null);
  h.w.document.elementFromPoint=()=>h.image;h.rect.top=700;h.rect.bottom=3700;
  assert.equal(photos(h.w,core,group,nodes,new Map()),null,'a narrow visible sliver remains rejected');
+ Object.assign(h.rect,{top:0,bottom:3000});h.w.document.elementFromPoint=(_x,y)=>y<60?{}:h.image;
+ assert.equal(photos(h.w,core,group,nodes,new Map()),null,'a fixed header at the top edge cannot enter a tall-image fragment');
 });
