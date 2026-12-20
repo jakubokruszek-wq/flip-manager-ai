@@ -6,7 +6,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const test = require("node:test");
 const { chromium } = require("playwright");
-const { addOperatorSessionCookie, ensureProductionBuild, startFakeSupabaseAuthServer } = require("../../features/test-support/browser-auth.cjs");
+const { addOperatorSessionCookie, startFakeSupabaseAuthServer } = require("../../features/test-support/browser-auth.cjs");
 
 /**
  * Mission: on a real mobile screen the sidebar/top-bar branding was visibly
@@ -82,7 +82,14 @@ test("Manager home tiles replace crowded mobile shortcuts", {timeout:600_000},as
     NEXT_PUBLIC_SUPABASE_URL: auth.url,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "branding-browser-publishable-key",
   };
-  await ensureProductionBuild(nextBin, root, env);
+  await new Promise((resolve,reject) => {
+    const build = spawn(process.execPath,[nextBin,"build","--webpack"],{cwd:root,env,stdio:["ignore","pipe","pipe"]});
+    let output="";
+    build.stdout.on("data",chunk=>{output=`${output}${chunk}`.slice(-8000);});
+    build.stderr.on("data",chunk=>{output=`${output}${chunk}`.slice(-8000);});
+    build.once("error",reject);
+    build.once("exit",code=>code===0?resolve():reject(new Error(`next build failed: ${output}`)));
+  });
   const server = spawn(process.execPath, [nextBin, "start", "--hostname", "127.0.0.1", "--port", String(port)], {
     cwd: root,
     env,

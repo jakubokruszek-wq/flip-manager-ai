@@ -49,8 +49,15 @@ test('private calendar: Warsaw appointment create/reschedule/cancel, pending Goo
     await page.getByRole('alert').filter({hasText:'Nie udało się dokończyć połączenia z Google.'}).waitFor();
     await page.getByText('Połączenie Google jest jeszcze niedostępne.', { exact: false }).waitFor();
     const mobileNav = page.getByRole('navigation', { name: 'Nawigacja mobilna', exact: true });
-    assert.equal(await mobileNav.getByRole('link').count(), 7); const calendarLink = mobileNav.getByRole('link', { name: 'Kalendarz', exact: true }); await calendarLink.waitFor();
-    const navBox = await mobileNav.boundingBox(); const linkBox = await calendarLink.boundingBox(); assert(linkBox.y >= navBox.y && linkBox.y + linkBox.height <= navBox.y + navBox.height + 1, 'sixth calendar link must not wrap below the bottom bar');
+    assert.equal(await mobileNav.getByRole('link').count(), 3);
+    const more = mobileNav.getByRole('button', { name: 'Więcej', exact: true });
+    const navBox = await mobileNav.boundingBox(); const moreBox = await more.boundingBox();
+    assert(moreBox.y >= navBox.y && moreBox.y + moreBox.height <= navBox.y + navBox.height + 1, 'four mobile controls must stay inside the bottom bar');
+    await more.click();
+    const menu = page.getByRole('dialog', { name: 'Twój Manager', exact: true });
+    const calendarLink = menu.getByRole('link', { name: 'Kalendarz', exact: true }); await calendarLink.waitFor();
+    assert.equal(await calendarLink.getAttribute('href'), '/calendar');
+    await menu.getByRole('button', { name: 'Zamknij', exact: true }).click(); await menu.waitFor({state:'hidden'});
     await page.getByRole('button', { name: 'Dodaj wydarzenie', exact: true }).click();
     const editor = page.getByRole('region', { name: 'Nowe wydarzenie', exact: true });
     await editor.getByLabel('Tytuł', { exact: true }).fill('Wizyta — Tatrzańska 66'); await editor.getByLabel('Rodzaj', { exact: true }).selectOption('viewing');
@@ -87,6 +94,6 @@ test('private calendar: Warsaw appointment create/reschedule/cancel, pending Goo
     assert.equal(events.get(created.id).status, 'cancelled'); assert.equal(events.get(created.id).version, 3);
     await page.getByLabel('Pokaż odwołane', { exact: true }).check(); await list.getByRole('heading', { name: 'Notariusz', exact: true }).waitFor();
     assert.deepEqual(errors, []);assert.deepEqual(providerRequests,[],'browser verification never calls the live Google provider'); assert.deepEqual(writes.map(write => write.method), ['POST', 'POST', 'PATCH', 'DELETE']);assert.equal(writes[0].body.id,writes[1].body.id,'retry retains creation identity');
-    fs.writeFileSync(path.join(proof, 'calendar-browser-proof.json'), JSON.stringify({ passed: true, widths: [390, 1440], scenarios: ['six-item mobile navigation', 'Warsaw December appointment', 'retry after lost create response keeps one event', 'one event rescheduled without duplicate', 'cancel tombstone', 'Google unconfigured/pending/error/synced', 'zero live Google requests'], writes: writes.map(write => write.method), pageErrors: errors }, null, 2));
+    fs.writeFileSync(path.join(proof, 'calendar-browser-proof.json'), JSON.stringify({ passed: true, widths: [390, 1440], scenarios: ['four-control mobile navigation and Calendar tile', 'Warsaw December appointment', 'retry after lost create response keeps one event', 'one event rescheduled without duplicate', 'cancel tombstone', 'Google unconfigured/pending/error/synced', 'zero live Google requests'], writes: writes.map(write => write.method), pageErrors: errors }, null, 2));
   } finally { if (browser) await browser.close(); if (app) app.kill(); await new Promise(resolve => auth.server.close(resolve)); }
 });
