@@ -1,0 +1,30 @@
+name: Manager navigation
+on:
+  pull_request:
+    paths:
+      - 'features/flip-finder/navigation*'
+      - 'features/flip-finder/components/inline-filter-results.tsx'
+      - 'features/flip-finder/components/finder-navigation.browser.test.cjs'
+      - 'features/investment-os/components/deal-room-view.tsx'
+      - 'features/investment-os/components/investment-desk.tsx'
+      - 'app/(app)/deals/**'
+      - 'components/ui/dialog.tsx'
+      - '.github/workflows/manager-navigation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  navigation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npx eslint features/flip-finder/navigation.ts features/flip-finder/components/inline-filter-results.tsx features/flip-finder/components/finder-navigation.browser.test.cjs components/ui/dialog.tsx
+      - run: node --experimental-strip-types --test features/flip-finder/navigation.test.ts
+      - run: node --test features/flip-finder/components/inline-filter-results.test.cjs features/flip-finder/components/flip-finder-page.test.cjs
+      - run: npx playwright install --with-deps chromium
+      - run: node --test features/flip-finder/components/finder-navigation.browser.test.cjs

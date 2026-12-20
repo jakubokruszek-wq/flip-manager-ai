@@ -114,7 +114,7 @@ test("ReviewListingCard draws no border of its own; the single gold border comes
 
 test("opening a card notifies the parent outside React's state updater", () => {
   const source = fs.readFileSync(path.join(__dirname, "inline-filter-results.tsx"), "utf8");
-  assert.match(source, /const toggle = \(\) => \{\s*if \(!expanded\) onOpen\?\.\(\);\s*setExpanded\(\(current\) => !current\);\s*\};/);
+  assert.match(source, /const toggle = \(\) => \{\s*if \(!expanded\) onOpen\?\.\(\);\s*changeExpanded\(!expanded\);\s*\};/);
   assert.doesNotMatch(source, /setExpanded\(\(current\) => \{\s*if \(!current\) onOpen\?\.\(\);/);
 });
 
