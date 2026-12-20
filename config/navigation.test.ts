@@ -8,9 +8,11 @@ import {
   isNavigationItemActive,
   navigationSections,
   workingNavigationItems,
+  mobileShortcutItems,
 } from "./navigation.ts";
 
 const routeFiles = new Map([
+  ["/dashboard", "app/(app)/dashboard/page.tsx"],
   ["/rentals", "app/(app)/rentals/page.tsx"],
   ["/investments", "app/(app)/investments/page.tsx"],
   ["/properties", "app/(app)/properties/page.tsx"],
@@ -40,11 +42,12 @@ test("placeholder modules are hidden from active navigation", () => {
   assert.ok(activeTitles.has("Kalendarz"));
 });
 
-test("desktop navigation and mobile navigation use the same active item list", () => {
+test("all modules stay in navigation while the phone uses three clear shortcuts", () => {
   const desktopItems = navigationSections.flatMap((section) => section.items);
   assert.deepEqual(desktopItems.map((item) => item.href), workingNavigationItems.map((item) => item.href));
   const mobileSource = readFileSync("components/layout/mobile-bottom-nav.tsx", "utf8");
-  assert.match(mobileSource, /mobileNavigationItems\.map/);
+  assert.match(mobileSource, /mobileShortcutItems\.map/);
+  assert.deepEqual(mobileShortcutItems.map(item => item.title), ["Start", "Finder", "Watcher"]);
 });
 
 test("active state matches exact and nested routes without activating Dashboard globally", () => {
@@ -58,7 +61,7 @@ test("active state matches exact and nested routes without activating Dashboard 
 });
 
 test("nested pages receive the correct top navigation title", () => {
-  assert.equal(getModuleTitle("/dashboard"), "Inwestycje");
+  assert.equal(getModuleTitle("/dashboard"), "Start");
   assert.equal(getModuleTitle("/unknown"), "Inwestycje");
   assert.equal(getModuleTitle("/properties/new"), "Nieruchomości");
   assert.equal(getModuleTitle("/facebook-watcher/groups"), "Facebook Watcher");

@@ -130,10 +130,20 @@ export const InlineFilterResults = memo(function InlineFilterResults({ filterId,
   const [loading, setLoading] = useState(false);
   const [underwritingSettings, setUnderwritingSettings] = useState(DEFAULT_UNDERWRITING_SETTINGS);
 
-  const [viewLoaded, setViewLoaded] = useState(false);
+  const viewKey = `${filterId}:${deepLinkListingId ?? ""}`;
+  const [loadedViewKey, setLoadedViewKey] = useState<string | null>(null);
+  const viewLoaded = loadedViewKey === viewKey;
   const restoredPosition = useRef(false);
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      if (deepLinkListingId) {
+        // A notification's exact offer must remain visible even if the previous
+        // browsing query/source/age selection would hide it. Keep saved browsing
+        // settings intact so returning to the list restores them.
+        setQuery(""); setSource(null); setAgeFilter("all");
+        setLoadedViewKey(viewKey);
+        return;
+      }
       try {
         const saved = JSON.parse(sessionStorage.getItem(`finder-view:${filterId}`) || "null");
         if (saved && typeof saved === "object") {
@@ -143,14 +153,14 @@ export const InlineFilterResults = memo(function InlineFilterResults({ filterId,
           setAgeFilter(parsePublicationAgeFilter(saved.ageFilter));
         }
       } catch { /* Storage can be unavailable in private browsing. */ }
-      setViewLoaded(true);
+      setLoadedViewKey(viewKey);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [filterId]);
+  }, [filterId, deepLinkListingId, viewKey]);
   useEffect(() => {
-    if (!viewLoaded) return;
+    if (!viewLoaded || deepLinkListingId) return;
     try { sessionStorage.setItem(`finder-view:${filterId}`, JSON.stringify({ query, sort, source, ageFilter })); } catch {}
-  }, [filterId, viewLoaded, query, sort, source, ageFilter]);
+  }, [filterId, viewLoaded, deepLinkListingId, query, sort, source, ageFilter]);
   useEffect(() => {
     const rememberPosition = (event: Event) => {
       if (!(event.target instanceof Element) || !event.target.closest('a[href^="/deals/"]')) return;

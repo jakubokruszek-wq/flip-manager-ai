@@ -103,5 +103,5 @@ export function getModuleByHref(pathname: string): ModuleDefinition | undefined 
 }
 
 export function getModuleTitle(href: string): string {
-  return getModuleByHref(href)?.title ?? "Inwestycje";
+  return href === "/dashboard" ? "Start" : getModuleByHref(href)?.title ?? "Inwestycje";
 }
