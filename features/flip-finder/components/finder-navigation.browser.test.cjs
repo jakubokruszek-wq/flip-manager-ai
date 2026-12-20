@@ -270,6 +270,18 @@ test("Finder navigation keeps context on phones and desktop", { timeout: 600_000
       await page.goBack();
       await query.waitFor();
       await page.waitForFunction(({ before }) => Math.abs(window.scrollY - before) < 80, { before });
+      // A TOP notification must reveal its exact listing without overwriting
+      // the browsing filters that were deliberately narrowed beforehand.
+      await query.fill("nawigacja 10");
+      await page.waitForFunction(filterId => JSON.parse(sessionStorage.getItem(`finder-view:${filterId}`) || "{}").query === "nawigacja 10", filterId);
+      await page.goto(`${baseUrl}/flip-finder?activeFilter=${filterId}&listing=${cards[0].id}`);
+      await dialog.getByRole("heading", {name:"Mieszkanie nawigacja 1",exact:true}).waitFor();
+      assert.equal(await page.locator('input[aria-label="Szukaj ofert"]').inputValue(), "");
+      assert.equal(await page.evaluate(filterId => JSON.parse(sessionStorage.getItem(`finder-view:${filterId}`)).query, filterId), "nawigacja 10");
+      await dialog.getByRole("button", {name:"Zamknij",exact:true}).click();
+      await dialog.waitFor({state:"hidden"});
+      await page.goto(`${baseUrl}/flip-finder?activeFilter=${filterId}`);
+      await page.waitForFunction(() => document.querySelector('input[aria-label="Szukaj ofert"]')?.value === "nawigacja 10");
       assert.deepEqual(errors, [], "no client errors during round trip");
       await context.close();
     });
