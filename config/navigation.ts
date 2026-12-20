@@ -1,3 +1,4 @@
+import { House } from "lucide-react";
 import { getModuleById, modules } from "./modules.ts";
 import type { FeatureId } from "@/types";
 import type { NavItem, NavSection } from "@/types/navigation";
@@ -17,7 +18,9 @@ export const hiddenNavigationIds = modules
   .map((module) => module.id)
   .filter((id) => !workingNavigationIds.includes(id as (typeof workingNavigationIds)[number]));
 
-export const workingNavigationItems: NavItem[] = workingNavigationIds.map(toNavigationItem);
+export const homeNavigationItem: NavItem = { title: "Start", href: "/dashboard", icon: House };
+export const workingNavigationItems: NavItem[] = [homeNavigationItem, ...workingNavigationIds.map(toNavigationItem)];
+export const mobileShortcutItems = [homeNavigationItem, { ...toNavigationItem("deals"), title: "Finder" }, { ...toNavigationItem("facebookWatcher"), title: "Watcher" }];
 
 export const mobileNavigationItems = workingNavigationItems.filter(item => item.href !== "/settings");
 export const navigationSections: NavSection[] = [
@@ -26,7 +29,7 @@ export const navigationSections: NavSection[] = [
 ];
 
 export function isNavigationItemActive(pathname: string, href: string | undefined): boolean {
-  return Boolean(href && (pathname === href || pathname.startsWith(`${href}/`)));
+  return Boolean(href && (pathname === href || pathname.startsWith(`${href}/`) || (href === "/flip-finder" && pathname.startsWith("/deals/"))));
 }
 
 function toNavigationItem(id: (typeof workingNavigationIds)[number]): NavItem {
