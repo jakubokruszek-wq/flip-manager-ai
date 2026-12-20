@@ -31,7 +31,7 @@ const TABS: Array<{ id: RoomTab; label: string }> = [
 
 const DIRECTORS = ["SCOUT", "VERIFY", "MARKET", "RENOVATION", "UNDERWRITER", "RISK / LEGAL", "CFO", "ACQUISITION", "SALE", "CEO"] as const;
 
-export function DealRoomView({ deal, images = [], saving, onRefresh, onSave, onAnalyzed, error }: { deal: CanonicalDeal; images?: string[]; saving: boolean; onRefresh: () => void; onSave: (overrides: DealFactOverrides) => Promise<void>; onAnalyzed?: (deal: CanonicalDeal) => void; error?: string | null }) {
+export function DealRoomView({ deal, images = [], returnHref = "/flip-finder", saving, onRefresh, onSave, onAnalyzed, error }: { deal: CanonicalDeal; returnHref?: string; images?: string[]; saving: boolean; onRefresh: () => void; onSave: (overrides: DealFactOverrides) => Promise<void>; onAnalyzed?: (deal: CanonicalDeal) => void; error?: string | null }) {
   const [activeTab, setActiveTab] = useState<RoomTab>("SUMMARY");
   const [expandedDirector, setExpandedDirector] = useState<string | null>(null);
   const title = deal.facts.street.effectiveValue || deal.facts.district.effectiveValue || "Analizowana oferta";
@@ -45,7 +45,7 @@ export function DealRoomView({ deal, images = [], saving, onRefresh, onSave, onA
     {error ? <p role="alert" className="rounded border border-red-400/30 p-3 text-sm text-red-300">{error}</p> : null}
     <header className="border-b border-white/10 pb-2 sm:pb-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link className="inline-flex min-h-9 items-center gap-2 rounded-lg px-1 text-xs font-semibold text-muted-foreground outline-none transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-gold" href="/flip-finder"><ArrowLeft className="size-3.5" />Flip Finder <span className="text-white/25">/</span> Oferta <span className="text-white/25">/</span> <span className="text-gold">Pokój transakcji</span></Link>
+        <Link className="inline-flex min-h-9 items-center gap-2 rounded-lg px-1 text-xs font-semibold text-muted-foreground outline-none transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-gold" href={returnHref}><ArrowLeft className="size-3.5" />Flip Finder <span className="text-white/25">/</span> Oferta <span className="text-white/25">/</span> <span className="text-gold">Pokój transakcji</span></Link>
         <div className="flex flex-wrap gap-2"><StageBadge stage={deal.stage} /><Button className="min-h-9" onClick={onRefresh} size="sm" type="button" variant="outline">Odśwież analizę</Button></div>
       </div>
       <div className="mt-2 flex flex-col gap-2 sm:mt-4 sm:gap-4 xl:flex-row xl:items-center xl:justify-between">

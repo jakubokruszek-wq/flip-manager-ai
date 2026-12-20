@@ -14,7 +14,7 @@ import { type WorkspaceTab } from "./workspace-tabs";
 import { OverridePanel } from "./override-panel";
 import { DealRoomView } from "./deal-room-view";
 
-export function InvestmentDesk({ result, room = false }: { result: Pick<FilterResult, "id">; room?: boolean }) {
+export function InvestmentDesk({ result, room = false, returnHref = "/flip-finder" }: { result: Pick<FilterResult, "id">; room?: boolean; returnHref?: string }) {
   const [deal, setDeal] = useState<CanonicalDeal | null>(null);
   const [images, setImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -140,7 +140,7 @@ export function InvestmentDesk({ result, room = false }: { result: Pick<FilterRe
               >
                 {initializing ? "PRZYGOTOWUJĘ ANALIZĘ" : initializationError ? "SPRÓBUJ PONOWNIE" : "PRZYGOTUJ ANALIZĘ"}
               </button>
-              <Link className="inline-flex min-h-10 items-center rounded-xl border border-border px-4 text-sm font-semibold text-muted-foreground outline-none transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" href="/flip-finder">
+              <Link className="inline-flex min-h-10 items-center rounded-xl border border-border px-4 text-sm font-semibold text-muted-foreground outline-none transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" href={returnHref}>
                 Wróć do Flip Findera
               </Link>
             </div>
@@ -153,6 +153,7 @@ export function InvestmentDesk({ result, room = false }: { result: Pick<FilterRe
         <header>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Centrum decyzji inwestycyjnej</p>
           <h2 className="mt-1 text-xl font-semibold">Analiza niedostępna</h2>
+          <Link className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-border px-4 text-sm font-semibold" href={returnHref}>Wróć do Flip Findera</Link>
         </header>
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
           {error ?? "Nie udało się wczytać analizy tej oferty."}
@@ -162,7 +163,7 @@ export function InvestmentDesk({ result, room = false }: { result: Pick<FilterRe
     );
   }
 
-  if (room) return <DealRoomView error={error} onAnalyzed={setDeal} deal={deal} images={images} onRefresh={() => void refreshAnalysis()} onSave={save} saving={saving} />;
+  if (room) return <DealRoomView returnHref={returnHref} error={error} onAnalyzed={setDeal} deal={deal} images={images} onRefresh={() => void refreshAnalysis()} onSave={save} saving={saving} />;
   const ceo = deal.ceo.result;
   return (
     <div className="min-w-0 max-w-full space-y-5 px-4 py-5 sm:px-7 sm:py-7">

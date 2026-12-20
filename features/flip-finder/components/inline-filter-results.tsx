@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { finderDealHref, openFinderPreviewHistory } from "@/features/flip-finder/navigation";
 import Link from "next/link";
 import {HistoryCleanup} from "./history-cleanup";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
@@ -82,6 +83,7 @@ type PriceHistoryResponse = {
 const RESULTS_TIMEOUT_MS = 30_000;
 const ARCHIVE_PAGE_SIZE = 30;
 
+
 class FinderLoadError extends Error {
   readonly detail: string | null;
   constructor(message: string, detail: string | null) {
@@ -127,6 +129,48 @@ export const InlineFilterResults = memo(function InlineFilterResults({ filterId,
   const [error, setError] = useState<{ message: string; detail: string | null } | null>(null);
   const [loading, setLoading] = useState(false);
   const [underwritingSettings, setUnderwritingSettings] = useState(DEFAULT_UNDERWRITING_SETTINGS);
+
+  const [viewLoaded, setViewLoaded] = useState(false);
+  const restoredPosition = useRef(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(`finder-view:${filterId}`) || "null");
+        if (saved && typeof saved === "object") {
+          if (typeof saved.query === "string") setQuery(saved.query);
+          setSort(parseResultSort(typeof saved.sort === "string" ? saved.sort : null));
+          if (LISTING_SOURCES.includes(saved.source)) setSource(saved.source);
+          setAgeFilter(parsePublicationAgeFilter(saved.ageFilter));
+        }
+      } catch { /* Storage can be unavailable in private browsing. */ }
+      setViewLoaded(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [filterId]);
+  useEffect(() => {
+    if (!viewLoaded) return;
+    try { sessionStorage.setItem(`finder-view:${filterId}`, JSON.stringify({ query, sort, source, ageFilter })); } catch {}
+  }, [filterId, viewLoaded, query, sort, source, ageFilter]);
+  useEffect(() => {
+    const rememberPosition = (event: Event) => {
+      if (!(event.target instanceof Element) || !event.target.closest('a[href^="/deals/"]')) return;
+      try { sessionStorage.setItem(`finder-position:${filterId}`, String(window.scrollY)); } catch {}
+    };
+    document.addEventListener("click", rememberPosition, true);
+    return () => document.removeEventListener("click", rememberPosition, true);
+  }, [filterId]);
+  useEffect(() => {
+    if (!data || !viewLoaded || restoredPosition.current || deepLinkListingId) return;
+    if (new URLSearchParams(window.location.search).get("restoreFinder") !== "1") return;
+    let position = 0;
+    try { position = Number(sessionStorage.getItem(`finder-position:${filterId}`)); } catch {}
+    if (!Number.isFinite(position) || position < 0) return;
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: position, behavior: "instant" });
+      restoredPosition.current = true;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [data, viewLoaded, filterId, deepLinkListingId]);
 
   useEffect(() => installGalleryNativeCapture(), []);
   useEffect(() => {
@@ -344,7 +388,7 @@ export const InlineFilterResults = memo(function InlineFilterResults({ filterId,
       </details>
       <HistoryDeleteDialog busy={clearingHistory} onConfirm={(expected, phrase) => void deleteAllListings(expected, phrase)} onOpenChange={setHistoryDeleteOpen} open={historyDeleteOpen} />
       {historyMessage ? <p className="rounded-lg border border-border/60 p-3 text-sm" role="status">{historyMessage}</p> : null}
-      {data ? <details className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.035] px-3 py-2"><summary className="cursor-pointer text-xs font-semibold text-emerald-700 outline-none focus-visible:ring-2 focus-visible:ring-primary">Okazja dnia{dealOfDay ? ` · ${cleanDisplayText(dealOfDay.title) || "Oferta inwestycyjna"} · ${dealOfDay.underwriting?.flipScore ?? "—"}/100` : " · brak oferty ponad próg"}</summary>{dealOfDay ? <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3"><p className="text-xs text-muted-foreground">{decisionLabelForUi(dealOfDay.underwriting?.decision)} · zysk bazowy {currency(dealOfDay.underwriting?.profitBase ?? null)} · pewność {dealOfDay.underwriting?.confidenceScore}%</p><Link className="text-xs font-semibold text-gold underline-offset-4 hover:underline" href={`/deals/${encodeURIComponent(dealOfDay.id)}`}>Otwórz Deal Room</Link></div> : <p className="mt-3 text-xs text-muted-foreground">Brak okazji spełniającej dzisiejszy próg.</p>}</details> : null}
+      {data ? <details className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.035] px-3 py-2"><summary className="cursor-pointer text-xs font-semibold text-emerald-700 outline-none focus-visible:ring-2 focus-visible:ring-primary">Okazja dnia{dealOfDay ? ` · ${cleanDisplayText(dealOfDay.title) || "Oferta inwestycyjna"} · ${dealOfDay.underwriting?.flipScore ?? "—"}/100` : " · brak oferty ponad próg"}</summary>{dealOfDay ? <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3"><p className="text-xs text-muted-foreground">{decisionLabelForUi(dealOfDay.underwriting?.decision)} · zysk bazowy {currency(dealOfDay.underwriting?.profitBase ?? null)} · pewność {dealOfDay.underwriting?.confidenceScore}%</p><Link className="text-xs font-semibold text-gold underline-offset-4 hover:underline" href={finderDealHref(dealOfDay.id, filterId)}>Otwórz Deal Room</Link></div> : <p className="mt-3 text-xs text-muted-foreground">Brak okazji spełniającej dzisiejszy próg.</p>}</details> : null}
     </section>
   );
 });
@@ -877,7 +921,7 @@ function ReviewListingCard({ result, onChanged, autoOpen = false, averagePricePe
   );
 }
 
-function QuickInvestmentPreview({ result, flipScore }: { result: FilterResult; flipScore: number }) {
+function QuickInvestmentPreview({ result, flipScore, filter }: { result: FilterResult; flipScore: number; filter: SearchFilter | null }) {
   const underwriting = result.underwriting;
   return <section aria-labelledby="quick-investment-preview-title" className="space-y-4 px-5 py-6 sm:px-8 sm:py-8">
     <div><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-gold">Szybki podgląd</p><h2 className="mt-1 text-lg font-semibold" id="quick-investment-preview-title">Najważniejsze liczby oferty</h2><p className="mt-1 text-sm text-muted-foreground">Pełne wyniki dyrektorów, ryzyka i decyzję znajdziesz w kanonicznym Deal Room.</p></div>
@@ -889,7 +933,7 @@ function QuickInvestmentPreview({ result, flipScore }: { result: FilterResult; f
       <PreviewMetric label="Sprzedaż bazowa" value={currency(underwriting?.scenarios.base.resaleValue ?? null)} />
       <PreviewMetric label="Zwrot z inwestycji" value={underwriting?.roiBase == null ? "—" : percentage(underwriting.roiBase)} />
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/20 bg-gold/[0.04] p-4"><p className="max-w-2xl text-xs leading-5 text-muted-foreground">Podgląd nie zastępuje pełnej analizy i nie zmienia bramek ani danych oferty.</p><Link className="inline-flex min-h-11 items-center justify-center rounded-xl bg-gold px-4 text-sm font-semibold text-black outline-none transition hover:bg-gold/90 focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-card" href={`/deals/${encodeURIComponent(result.id)}`}>Przejdź do Deal Room</Link></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/20 bg-gold/[0.04] p-4"><p className="max-w-2xl text-xs leading-5 text-muted-foreground">Podgląd nie zastępuje pełnej analizy i nie zmienia bramek ani danych oferty.</p><Link className="inline-flex min-h-11 items-center justify-center rounded-xl bg-gold px-4 text-sm font-semibold text-black outline-none transition hover:bg-gold/90 focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-card" href={finderDealHref(result.id, filter?.id)}>Przejdź do Deal Room</Link></div>
   </section>;
 }
 
@@ -899,6 +943,17 @@ function PreviewMetric({ label, value, emphasis = false }: { label: string; valu
 
 function ExpandableListingCardContent({ result, averagePricePerSqm, marketType, filter = null, onOpen, onCrmImported, variant = "standalone", hideLifecycleBadge = false, autoOpen = false, identityManagementAvailable = false, onChanged }: { result: FilterResult; averagePricePerSqm: number | null; marketType: SearchFilter["marketType"]; filter?: SearchFilter | null; onOpen?: () => void; onCrmImported?: (propertyId: string) => void; variant?: "standalone" | "watcher"; hideLifecycleBadge?: boolean; autoOpen?: boolean; identityManagementAvailable?: boolean; onChanged?: () => void }) {
   const [expanded, setExpanded] = useState(false);
+  const previewHistory = useRef<ReturnType<typeof openFinderPreviewHistory> | null>(null);
+  useEffect(() => {
+    if (!expanded) return;
+    const entry = openFinderPreviewHistory(() => setExpanded(false));
+    previewHistory.current = entry;
+    return () => { entry.dispose(); previewHistory.current = null; };
+  }, [expanded]);
+  const changeExpanded = (next: boolean) => {
+    if (!next && previewHistory.current) previewHistory.current.close();
+    else setExpanded(next);
+  };
   const listingUrl = resolveListingUrl({ source: result.source, sourcePostUrl: result.sourcePostUrl, originalUrl: result.originalUrl });
   // A push notification's deep link identifies the exact listing to open —
   // never any other card, and never re-triggered by an unrelated rerender
@@ -932,7 +987,7 @@ function ExpandableListingCardContent({ result, averagePricePerSqm, marketType, 
   // the updater makes React report a cross-component update during render.
   const toggle = () => {
     if (!expanded) onOpen?.();
-    setExpanded((current) => !current);
+    changeExpanded(!expanded);
   };
   const purchaseTax = calculator.purchasePrice * 0.02;
   const purchaseCost = calculator.purchasePrice + purchaseTax + calculator.notary + calculator.purchaseCommission;
@@ -1110,10 +1165,10 @@ function ExpandableListingCardContent({ result, averagePricePerSqm, marketType, 
   };
 
   return (
-    <Dialog onOpenChange={setExpanded} open={expanded}>
+    <Dialog onOpenChange={changeExpanded} open={expanded}>
       <article className="ui-card ui-card-hover group overflow-hidden !border-transparent hover:!border-transparent">
        <div className="flex justify-end border-b border-border/70 px-3 py-2 sm:px-5">
-         <Link className="inline-flex min-h-10 items-center rounded-xl bg-gold px-4 text-sm font-semibold text-black outline-none transition hover:bg-gold/90 focus-visible:ring-2 focus-visible:ring-ring" href={`/deals/${encodeURIComponent(result.id)}`}>Otwórz Deal Room</Link>
+         <Link className="inline-flex min-h-10 items-center rounded-xl bg-gold px-4 text-sm font-semibold text-black outline-none transition hover:bg-gold/90 focus-visible:ring-2 focus-visible:ring-ring" href={finderDealHref(result.id, filter?.id)}>Otwórz Deal Room</Link>
        </div>
        <button aria-expanded={expanded} className="block w-full cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" onClick={toggle} type="button">
       <div className="flex min-h-[270px] flex-col p-2 sm:flex-row sm:p-3">
@@ -1162,7 +1217,7 @@ function ExpandableListingCardContent({ result, averagePricePerSqm, marketType, 
               <DialogTitle className="text-xl font-bold leading-tight tracking-tight sm:text-2xl">{title}</DialogTitle>
               <DialogDescription className="mt-2 flex items-center gap-2 text-sm"><MapPin aria-hidden="true" className="size-4 shrink-0" />{location}</DialogDescription>
             </div>
-            <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto"><div className="min-w-[140px] flex-1 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.09] px-4 py-3 text-center text-emerald-700 dark:text-emerald-300 sm:flex-none"><span className="block text-[11px] font-semibold uppercase tracking-[0.14em]">Ocena inwestycji</span><span className="mt-0.5 block text-3xl font-bold leading-none tracking-tight">{flipScore.score}</span><span className="mt-1 block text-[11px] font-semibold">{flipScore.label}</span></div><Link className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-gold px-3 text-sm font-semibold text-black shadow-sm outline-none transition hover:bg-gold/90 focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:px-4" href={`/deals/${encodeURIComponent(result.id)}`}>Otwórz Deal Room</Link></div>
+            <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto"><div className="min-w-[140px] flex-1 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.09] px-4 py-3 text-center text-emerald-700 dark:text-emerald-300 sm:flex-none"><span className="block text-[11px] font-semibold uppercase tracking-[0.14em]">Ocena inwestycji</span><span className="mt-0.5 block text-3xl font-bold leading-none tracking-tight">{flipScore.score}</span><span className="mt-1 block text-[11px] font-semibold">{flipScore.label}</span></div><Link className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-gold px-3 text-sm font-semibold text-black shadow-sm outline-none transition hover:bg-gold/90 focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:px-4" href={finderDealHref(result.id, filter?.id)}>Otwórz Deal Room</Link></div>
           </div>
         </div>
         <div className="flex snap-x gap-1 overflow-x-auto border-b border-border/70 px-5 py-3 sm:px-8" role="tablist">
@@ -1174,7 +1229,7 @@ function ExpandableListingCardContent({ result, averagePricePerSqm, marketType, 
           <button aria-selected={activeTab === "price-history"} className={`min-h-11 shrink-0 snap-start rounded-lg px-3 py-2 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary ${activeTab === "price-history" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`} onClick={() => setActiveTab("price-history")} role="tab" type="button">Historia ceny</button>
           <button aria-selected={activeTab === "renovation-visualizer"} className={`min-h-11 shrink-0 snap-start rounded-xl px-3 py-2 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary ${activeTab === "renovation-visualizer" ? "bg-gold/10 text-foreground ring-1 ring-gold/20" : "text-muted-foreground hover:text-foreground"}`} onClick={() => setActiveTab("renovation-visualizer")} role="tab" type="button">Studio remontu</button>
         </div>
-        {activeTab === "underwriting" ? <QuickInvestmentPreview result={result} flipScore={flipScore.score} /> : activeTab === "details" ? <div className="space-y-7 px-5 py-6 sm:px-8 sm:py-8">
+        {activeTab === "underwriting" ? <QuickInvestmentPreview result={result} flipScore={flipScore.score} filter={filter ?? null} /> : activeTab === "details" ? <div className="space-y-7 px-5 py-6 sm:px-8 sm:py-8">
           <div className="grid gap-3 sm:grid-cols-2">
             {result.images.length > 0 ? result.images.map((image, index) => <div className={`relative aspect-[4/3] overflow-hidden rounded-xl bg-muted ${index === 0 ? "sm:col-span-2" : ""}`} key={image}><SafeImage alt={`${title} — zdjęcie ${index + 1}`} fill sizes="(max-width: 640px) 100vw, 50vw" src={image} /></div>) : <div className="flex aspect-[16/9] items-center justify-center rounded-xl bg-muted px-4 text-center text-sm text-muted-foreground sm:col-span-2">Brak zweryfikowanego zdjęcia</div>}
           </div>
