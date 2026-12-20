@@ -32,7 +32,7 @@ test("canonical listing route keeps GET read-only and exposes initialization onl
   const desk = read("features/investment-os/components/investment-desk.tsx");
   const client = read("features/investment-os/investment-client.ts");
   const getRoute = read("app/api/flip-finder/listings/[id]/investment/route.ts");
-  assert.match(route, /<InvestmentDesk result=\{\{ id: listingId \}\} room \/>/);
+  assert.match(route, /<InvestmentDesk result=\{\{ id: listingId \}\} returnHref=\{returnHref\} room \/>/);
   assert.match(desk, /if \(room\) return <DealRoomView/);
   assert.match(desk, /loadInvestmentDeal\(result\.id\)/);
   assert.match(client, /InvestmentDealNotComputedError/);

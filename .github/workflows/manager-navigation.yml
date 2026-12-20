@@ -25,5 +25,6 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx eslint features/flip-finder/navigation.ts features/flip-finder/components/inline-filter-results.tsx features/flip-finder/components/finder-navigation.browser.test.cjs components/ui/dialog.tsx
       - run: node --experimental-strip-types --test features/flip-finder/navigation.test.ts
+      - run: node --test features/flip-finder/components/inline-filter-results.test.cjs features/flip-finder/components/flip-finder-page.test.cjs
       - run: npx playwright install --with-deps chromium
       - run: node --test features/flip-finder/components/finder-navigation.browser.test.cjs
