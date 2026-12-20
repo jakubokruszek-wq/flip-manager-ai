@@ -1,5 +1,6 @@
 import "server-only";
 import webpush from "web-push";
+import { vapidConfiguration, pushFailure } from "./device-health";
 import { createFacebookWatcherAdminClient } from "@/features/facebook-watcher/supabase-admin";
 import type { BrowserPushSubscription, PushPayload } from "./types";
 
@@ -30,12 +31,18 @@ export function testPayload(): PushPayload { return { title: "🔥 Test Flip Man
 /** Scoped transport for Finder TOP: no subscription enumeration or broadcast. */
 export async function sendDevicePush(subscription: BrowserPushSubscription, payload: PushPayload) {
   if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") throw new Error("FINDER_PUSH_PREVIEW_DISABLED");
-  configureVapid();
-  await webpush.sendNotification(subscription, JSON.stringify(payload), { TTL: 300, urgency: "high", timeout: 8000 });
+  try {
+    configureVapid();
+    await webpush.sendNotification(subscription, JSON.stringify(payload), { TTL: 300, urgency: "high", timeout: 8000 });
+  } catch (error) {
+    const failure = pushFailure(error);
+    console.error("FINDER_DEVICE_PUSH_FAILED", {code:failure.code,status:failure.status});
+    throw failure;
+  }
 }
 
 async function listSubscriptions(): Promise<BrowserPushSubscription[]> { const supabase = createFacebookWatcherAdminClient(); const result = await supabase.from("push_subscriptions").select("endpoint,p256dh,auth").eq("enabled", true); if (!result.error) return (result.data ?? []).map(row => ({ endpoint: String(row.endpoint), keys: { p256dh: String(row.p256dh), auth: String(row.auth) } })); if (!missing(result.error.message)) throw new Error(`Nie udało się pobrać subskrypcji: ${result.error.message}`); return [...memory.values()].filter(item => item.enabled).map(item => ({ endpoint: item.endpoint, expirationTime: item.expirationTime, keys: item.keys })); }
-function configureVapid() { const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY; const privateKey = process.env.VAPID_PRIVATE_KEY; const subject = process.env.VAPID_SUBJECT; if (!publicKey || !privateKey || !subject) throw new Error("Brak konfiguracji VAPID. Ustaw NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY i VAPID_SUBJECT."); webpush.setVapidDetails(subject, publicKey, privateKey); }
+function configureVapid() { vapidConfiguration(); }
 function validate(value: BrowserPushSubscription) { const url = new URL(value.endpoint); if (url.protocol !== "https:" || !value.keys?.p256dh || !value.keys?.auth) throw new Error("Nieprawidłowa subskrypcja Web Push."); }
 function missing(message: string) { return /does not exist|schema cache/i.test(message); }
 function statusCode(error: unknown) { return typeof error === "object" && error !== null && "statusCode" in error ? Number((error as { statusCode: unknown }).statusCode) : null; }
