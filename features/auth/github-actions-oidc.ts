@@ -74,7 +74,7 @@ export async function verifyFinderPushOidc(token: string, keySet: VerificationKe
 }
 
 export async function authorizeFinderPushRequest(request: Request, verifyOidc: OidcVerifier = verifyFinderPushOidc): Promise<boolean> {
-  return authorizeScheduledRequest(request, verifyOidc);
+  return authorizeScheduledRequest(request, verifyOidc, process.env.FINDER_PUSH_CRON_SECRET);
 }
 
 /**
