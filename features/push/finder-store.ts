@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseFinderPushPreferences, type FinderPushPreferences } from "./finder-top";
 import { sendDevicePush } from "./server";
+import { pushFailure, pushFailureMessage } from "./device-health";
 import type { BrowserPushSubscription } from "./types";
 
 export class FinderPushError extends Error {
@@ -70,6 +71,10 @@ export async function testFinderPush(userId: string, endpoint: unknown) {
       title: "🔔 Finder TOP — test", body: "Powiadomienia TOP działają na tym urządzeniu.", tag: "finder-top-test",
       icon: "/icons/flip-manager-192.png", badge: "/icons/flip-manager-192.png", data: { url: "/flip-finder", eventType: "finder_top_test" },
     });
-  } catch { throw new FinderPushError(503, "Push nie został wysłany. Sprawdź zgodę na powiadomienia lub spróbuj ponownie."); }
+  } catch (error) {
+    const failure = pushFailure(error);
+    if (failure.code === "SUBSCRIPTION_EXPIRED") await disableFinderPush(userId, endpoint);
+    throw new FinderPushError(failure.code === "SUBSCRIPTION_EXPIRED" ? 410 : 503, pushFailureMessage(failure.code));
+  }
   return { sent: 1 };
 }
