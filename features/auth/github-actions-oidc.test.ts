@@ -373,3 +373,17 @@ test("Finder TOP push accepts only its own signed workflow, audience and main re
  const bearer = await signed();
  assert.equal(await authorizeFinderPushRequest(new Request("https://manager.invalid/api/jobs/finder-top-push",{headers:{authorization:`Bearer ${bearer}`}}), value => verifyFinderPushOidc(value,localJwkSet)),true);
 });
+
+
+test("dedicated TOP cron credential authorizes only TOP, not scan or Facebook jobs", async () => {
+ const previous = process.env.FINDER_PUSH_CRON_SECRET;
+ process.env.FINDER_PUSH_CRON_SECRET = "isolated-top-cron-test-secret";
+ const denyOidc = async () => { throw new Error("not an OIDC token"); };
+ const request = new Request("https://manager.invalid/api/jobs/finder-top-push", {headers:{authorization:"Bearer isolated-top-cron-test-secret"}});
+ try {
+  assert.equal(await authorizeFinderPushRequest(request,denyOidc),true);
+  assert.equal(await authorizeContinuationRequest(request,denyOidc),false);
+  assert.equal(await authorizeFinderSchedulerRequest(request,denyOidc),false);
+  assert.equal(await authorizeFacebookWatchRequest(request,denyOidc),false);
+ } finally { if(previous===undefined) delete process.env.FINDER_PUSH_CRON_SECRET; else process.env.FINDER_PUSH_CRON_SECRET=previous; }
+});
