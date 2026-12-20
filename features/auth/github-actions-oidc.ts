@@ -6,12 +6,14 @@ export const GITHUB_ACTIONS_OIDC_ISSUER = "https://token.actions.githubuserconte
 export const GITHUB_ACTIONS_OIDC_AUDIENCE = "flip-manager-finder-continuation";
 export const GITHUB_ACTIONS_FINDER_SCHEDULER_AUDIENCE = "flip-manager-finder-scheduler";
 export const GITHUB_ACTIONS_FACEBOOK_WATCH_AUDIENCE = "flip-manager-facebook-watch";
+export const GITHUB_ACTIONS_FINDER_PUSH_AUDIENCE = "flip-manager-finder-top-push";
 export const GITHUB_ACTIONS_REPOSITORY = "jakubokruszek-wq/flip-manager-ai";
 export const GITHUB_ACTIONS_REPOSITORY_ID = "1298495415";
 export const GITHUB_ACTIONS_REF = "refs/heads/main";
 export const GITHUB_ACTIONS_WORKFLOW_REF = `${GITHUB_ACTIONS_REPOSITORY}/.github/workflows/finder-scan-continuation.yml@${GITHUB_ACTIONS_REF}`;
 export const GITHUB_ACTIONS_FINDER_SCHEDULER_WORKFLOW_REF = `${GITHUB_ACTIONS_REPOSITORY}/.github/workflows/finder-scan-scheduler.yml@${GITHUB_ACTIONS_REF}`;
 export const GITHUB_ACTIONS_FACEBOOK_WATCH_WORKFLOW_REF = `${GITHUB_ACTIONS_REPOSITORY}/.github/workflows/facebook-watch-scheduler.yml@${GITHUB_ACTIONS_REF}`;
+export const GITHUB_ACTIONS_FINDER_PUSH_WORKFLOW_REF = `${GITHUB_ACTIONS_REPOSITORY}/.github/workflows/finder-top-push.yml@${GITHUB_ACTIONS_REF}`;
 
 const githubActionsJwks = createRemoteJWKSet(new URL(`${GITHUB_ACTIONS_OIDC_ISSUER}/.well-known/jwks`));
 type VerificationKeySet = Parameters<typeof jwtVerify>[1];
@@ -65,6 +67,14 @@ export async function verifyFinderSchedulerOidc(token: string, keySet: Verificat
 
 export async function verifyFacebookWatchOidc(token: string, keySet: VerificationKeySet = githubActionsJwks): Promise<JWTPayload> {
   return verifyOidcWithPolicy(token, keySet, FACEBOOK_WATCH_POLICY);
+}
+
+export async function verifyFinderPushOidc(token: string, keySet: VerificationKeySet = githubActionsJwks): Promise<JWTPayload> {
+  return verifyOidcWithPolicy(token, keySet, { audience: GITHUB_ACTIONS_FINDER_PUSH_AUDIENCE, workflowRef: GITHUB_ACTIONS_FINDER_PUSH_WORKFLOW_REF });
+}
+
+export async function authorizeFinderPushRequest(request: Request, verifyOidc: OidcVerifier = verifyFinderPushOidc): Promise<boolean> {
+  return authorizeScheduledRequest(request, verifyOidc);
 }
 
 /**

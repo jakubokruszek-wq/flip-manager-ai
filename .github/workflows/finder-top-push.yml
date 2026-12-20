@@ -1,0 +1,47 @@
+name: Finder TOP push
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths: ['features/push/**', 'features/auth/github-actions-oidc*', 'features/auth/route-classification.ts', 'app/api/push/finder/**', 'app/api/jobs/finder-top-push/**', 'public/sw.js', 'features/flip-finder/server/filter-results.ts', 'supabase/migrations/*finder_top_push.sql', '.github/workflows/finder-top-push.yml']
+permissions:
+  contents: read
+concurrency:
+  group: finder-top-push-${{ github.event_name == 'pull_request' && github.head_ref || 'delivery' }}
+  cancel-in-progress: false
+jobs:
+  deliver:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Check TOP opportunities for opted-in devices
+        env:
+          OIDC_AUDIENCE: flip-manager-finder-top-push
+          DELIVERY_URL: https://flip-manager-ai.vercel.app/api/jobs/finder-top-push
+        run: |
+          set -euo pipefail
+          oidc_response="$(curl --fail --silent --show-error -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${OIDC_AUDIENCE}")"
+          oidc_token="$(jq -er '.value' <<<"${oidc_response}")"
+          echo "::add-mask::${oidc_token}"
+          status="$(curl --silent --show-error --max-time 25 -o response.json -w '%{http_code}' -X POST -H "Authorization: Bearer ${oidc_token}" "${DELIVERY_URL}")"
+          test "$status" = 202 || { cat response.json; exit 1; }
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: node --experimental-transform-types --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/push/finder-*.test.ts features/auth/github-actions-oidc.test.ts
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/auth/route-authorization.test.ts features/flip-finder/server/filter-results-finder-repair.test.ts
+      - run: npx playwright install --with-deps chromium
+      - run: node --test features/push/components/finder-push.browser.test.cjs
+      - run: npx tsc --noEmit --incremental false
+      - run: npx eslint features/push features/auth/github-actions-oidc.ts app/api/push/finder app/api/jobs/finder-top-push

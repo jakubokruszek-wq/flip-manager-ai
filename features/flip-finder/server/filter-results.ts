@@ -42,6 +42,8 @@ type Row = Record<string, unknown>;
 export type FinderView = "active" | "archive";
 
 export type FilterResultsOptions = {
+  /** Internal scheduled reader only; HTTP callers never provide a database client. */
+  serviceClient?: ReturnType<typeof createAdminClient>;
   /** Archive memberships (historical/rejected/cleared) are read only for this view, one server-side page at a time. */
   view?: FinderView;
   archiveOffset?: number;
@@ -195,18 +197,18 @@ export async function getFilterResults(
   const view: FinderView = includeArchived || options.view === "archive" ? "archive" : "active";
   const summaryOnly = options.summaryOnly === true && view === "active";
   const stats = { queryCount: 0, membershipRowsRead: 0, listingRowsRead: 0, snapshotRowsRead: 0, sourceScanRowsRead: 0 };
-  const session = await createClient();
+  const session = options.serviceClient ?? await createClient();
   // Every .from() call is one PostgREST round trip (pagination calls .from()
   // again per page), so counting here measures the real number of queries.
   const supabase = { from: (table: string) => { stats.queryCount += 1; return session.from(table); } } as SupabaseSession;
-  let adminClient: ReturnType<typeof createAdminClient> | null = null;
+  let adminClient: ReturnType<typeof createAdminClient> | null = options.serviceClient ?? null;
   const getAdminClient = () => (adminClient ??= createAdminClient());
 
   stats.queryCount += 1;
   const archiveLimit = clampInteger(options.archiveLimit, 1, ARCHIVE_PAGE_SIZE_MAX, ARCHIVE_PAGE_SIZE_DEFAULT);
   const archiveOffset = clampInteger(options.archiveOffset, 0, Number.MAX_SAFE_INTEGER, 0);
   const [filter, membershipResult, scansResult, archivedCountResult, comps] = await Promise.all([
-    getSearchFilter(filterId),
+    options.serviceClient ? getSearchFilter(filterId, { supabase: options.serviceClient }) : getSearchFilter(filterId),
     view === "active"
       ? readVisibleMemberships(supabase, filterId)
       : supabase
