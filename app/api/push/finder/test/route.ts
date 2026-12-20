@@ -1,0 +1,3 @@
+import { handleFinderPush } from "@/features/push/finder-api";
+export const runtime = "nodejs";
+export const POST = (request: Request) => handleFinderPush(request, "test");

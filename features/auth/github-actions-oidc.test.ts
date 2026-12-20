@@ -8,6 +8,10 @@ mock.module("server-only", { defaultExport: {} });
 
 const {
   GITHUB_ACTIONS_OIDC_AUDIENCE,
+  GITHUB_ACTIONS_FINDER_PUSH_AUDIENCE,
+  GITHUB_ACTIONS_FINDER_PUSH_WORKFLOW_REF,
+  verifyFinderPushOidc,
+  authorizeFinderPushRequest,
   GITHUB_ACTIONS_FINDER_SCHEDULER_AUDIENCE,
   GITHUB_ACTIONS_FINDER_SCHEDULER_WORKFLOW_REF,
   GITHUB_ACTIONS_FACEBOOK_WATCH_AUDIENCE,
@@ -356,4 +360,16 @@ test("Finder new-scan scheduler is separate from continuation and Facebook Watch
   assert.match(finderScheduler, /finderScanIntervalMinutes/);
   assert.doesNotMatch(finderScheduler, /filter\.scanIntervalMinutes/);
   assert.doesNotMatch(finderScheduler, /facebook_scan_jobs|enqueueFacebook|facebook-worker/);
+});
+
+
+test("Finder TOP push accepts only its own signed workflow, audience and main ref", async () => {
+ const signed = (overrides: Record<string, unknown> = {}, audience = GITHUB_ACTIONS_FINDER_PUSH_AUDIENCE) => new SignJWT(claims({ workflow_ref: GITHUB_ACTIONS_FINDER_PUSH_WORKFLOW_REF, ...overrides }))
+  .setProtectedHeader({ alg: "RS256", kid: "test-key" }).setIssuer(GITHUB_ACTIONS_OIDC_ISSUER).setAudience(audience).setNotBefore("0s").setExpirationTime("10m").sign(privateKey);
+ await assert.doesNotReject(verifyFinderPushOidc(await signed(), localJwkSet));
+ for (const overrides of [{workflow_ref:GITHUB_ACTIONS_WORKFLOW_REF},{ref:"refs/heads/another"},{repository_id:"wrong"},{repository:"other/repository"}]) await assert.rejects(verifyFinderPushOidc(await signed(overrides),localJwkSet));
+ await assert.rejects(verifyFinderPushOidc(await signed({},GITHUB_ACTIONS_OIDC_AUDIENCE),localJwkSet));
+ assert.equal(await authorizeFinderPushRequest(new Request("https://manager.invalid/api/jobs/finder-top-push")),false);
+ const bearer = await signed();
+ assert.equal(await authorizeFinderPushRequest(new Request("https://manager.invalid/api/jobs/finder-top-push",{headers:{authorization:`Bearer ${bearer}`}}), value => verifyFinderPushOidc(value,localJwkSet)),true);
 });
