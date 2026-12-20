@@ -161,9 +161,12 @@ export const InlineFilterResults = memo(function InlineFilterResults({ filterId,
   }, [filterId]);
   useEffect(() => {
     if (!data || !viewLoaded || restoredPosition.current || deepLinkListingId) return;
-    if (new URLSearchParams(window.location.search).get("restoreFinder") !== "1") return;
     let position = 0;
-    try { position = Number(sessionStorage.getItem(`finder-position:${filterId}`)); } catch {}
+    try {
+      const saved = sessionStorage.getItem(`finder-position:${filterId}`);
+      if (saved === null) return;
+      position = Number(saved);
+    } catch { return; }
     if (!Number.isFinite(position) || position < 0) return;
     const frame = requestAnimationFrame(() => {
       window.scrollTo({ top: position, behavior: "instant" });

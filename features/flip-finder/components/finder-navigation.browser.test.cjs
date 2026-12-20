@@ -222,6 +222,8 @@ test("Finder navigation keeps context on phones and desktop", { timeout: 600_000
       await page.getByLabel("Sortowanie", { exact: false }).selectOption("price_asc");
       await page.getByTestId("finder-source-count-facebook").click();
       const card = page.locator("article").filter({ has: page.getByRole("button", { name: /Mieszkanie nawigacja 10/ }) }).first();
+      await card.getByRole("button", { name: /Mieszkanie nawigacja 10/ }).scrollIntoViewIfNeeded();
+      const previewPosition = await page.evaluate(() => window.scrollY);
       await card.getByRole("button", { name: /Mieszkanie nawigacja 10/ }).click();
       const dialog = page.getByRole("dialog");
       await dialog.waitFor();
@@ -231,6 +233,7 @@ test("Finder navigation keeps context on phones and desktop", { timeout: 600_000
       await page.evaluate(() => history.back());
       await dialog.waitFor({ state: "hidden" });
       assert.equal(page.url(), routeBeforeBack, "Back must leave the user in Finder");
+      await page.waitForFunction(position => Math.abs(window.scrollY - position) < 80, previewPosition);
       await card.getByRole("button", { name: /Mieszkanie nawigacja 10/ }).click();
       await dialog.waitFor();
       // Overlay must intercept bottom navigation coordinates, even while scrolling.
@@ -260,6 +263,13 @@ test("Finder navigation keeps context on phones and desktop", { timeout: 600_000
       assert.equal(await page.getByLabel("Sortowanie", { exact: false }).inputValue(), "price_asc");
       await page.waitForFunction(({ before }) => Math.abs(window.scrollY - before) < 80, { before });
       assert.equal(await page.getByTestId("finder-source-count-facebook").getAttribute("aria-pressed"), "true");
+      // Browser/Android Back from a full route must also restore after async data loads.
+      await card.getByRole("link", { name: "Otwórz Deal Room", exact: true }).click();
+      await page.waitForURL(/\/deals\//);
+      await page.getByRole("link", { name: "Wróć do Flip Findera" }).waitFor();
+      await page.goBack();
+      await query.waitFor();
+      await page.waitForFunction(({ before }) => Math.abs(window.scrollY - before) < 80, { before });
       assert.deepEqual(errors, [], "no client errors during round trip");
       await context.close();
     });
