@@ -2,9 +2,9 @@ import "server-only";
 import { requireOperator, OperatorAuthorizationError, operatorAuthorizationResponse } from "@/features/auth/operator";
 import { FinderPushError, finderPushStatus, saveFinderPush, disableFinderPush, testFinderPush } from "./finder-store";
 
-export async function handleFinderPush(request: Request, action: "status" | "save" | "disable" | "test") {
+export async function handleFinderPush(request: Request, action: "status" | "save" | "disable" | "test", authorize: typeof requireOperator = requireOperator) {
   try {
-    const identity = await requireOperator();
+    const identity = await authorize();
     if (Number(request.headers.get("content-length")) > 16384) throw new FinderPushError(413, "Żądanie jest zbyt duże.");
     const raw = await request.text();
     if (raw.length > 16384) throw new FinderPushError(413, "Żądanie jest zbyt duże.");

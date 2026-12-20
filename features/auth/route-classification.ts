@@ -62,6 +62,7 @@ export const CLASSIFIED_MUTATION_ROUTES: readonly ClassifiedMutationRoute[] = [
     ["POST", "/api/jobs/facebook-watch", /^\/api\/jobs\/facebook-watch$/],
     ["POST", "/api/jobs/finder-scan-continuation", /^\/api\/jobs\/finder-scan-continuation$/],
     ["POST", "/api/jobs/finder-scan-scheduler", /^\/api\/jobs\/finder-scan-scheduler$/],
+    ["POST", "/api/jobs/finder-top-push", /^\/api\/jobs\/finder-top-push$/],
     ["POST", "/api/jobs/listing-lifecycle", /^\/api\/jobs\/listing-lifecycle$/],
     // Radar-only secret (PRICE_RADAR_CRON_SECRET), never the shared CRON_SECRET.
     ["POST", "/api/jobs/price-radar-collect", /^\/api\/jobs\/price-radar-collect$/],
@@ -130,6 +131,10 @@ export const CLASSIFIED_MUTATION_ROUTES: readonly ClassifiedMutationRoute[] = [
     ["POST", "/api/push/subscribe", /^\/api\/push\/subscribe$/],
     ["DELETE", "/api/push/unsubscribe", /^\/api\/push\/unsubscribe$/],
     ["POST", "/api/push/test", /^\/api\/push\/test$/],
+    ["POST", "/api/push/finder", /^\/api\/push\/finder$/],
+    ["DELETE", "/api/push/finder", /^\/api\/push\/finder$/],
+    ["POST", "/api/push/finder/status", /^\/api\/push\/finder\/status$/],
+    ["POST", "/api/push/finder/test", /^\/api\/push\/finder\/test$/],
     ["POST", "/api/renovation-visualizer/generate", /^\/api\/renovation-visualizer\/generate$/],
     ["POST", "/api/renovation-visualizer", /^\/api\/renovation-visualizer$/],
     ["POST", "/api/price-radar/run", /^\/api\/price-radar\/run$/],

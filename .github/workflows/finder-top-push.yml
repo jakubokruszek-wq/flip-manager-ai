@@ -4,7 +4,7 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch:
   pull_request:
-    paths: ['features/push/**', 'features/auth/github-actions-oidc*', 'app/api/push/finder/**', 'app/api/jobs/finder-top-push/**', 'public/sw.js', 'features/flip-finder/server/filter-results.ts', 'supabase/migrations/*finder_top_push.sql', '.github/workflows/finder-top-push.yml']
+    paths: ['features/push/**', 'features/auth/github-actions-oidc*', 'features/auth/route-classification.ts', 'app/api/push/finder/**', 'app/api/jobs/finder-top-push/**', 'public/sw.js', 'features/flip-finder/server/filter-results.ts', 'supabase/migrations/*finder_top_push.sql', '.github/workflows/finder-top-push.yml']
 permissions:
   contents: read
 concurrency:
@@ -40,6 +40,7 @@ jobs:
         with: { node-version: '24', cache: npm }
       - run: npm ci --no-audit --no-fund
       - run: node --experimental-transform-types --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/push/finder-*.test.ts features/auth/github-actions-oidc.test.ts
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/auth/route-authorization.test.ts features/flip-finder/server/filter-results-finder-repair.test.ts
       - run: npx playwright install --with-deps chromium
       - run: node --test features/push/components/finder-push.browser.test.cjs
       - run: npx tsc --noEmit --incremental false
