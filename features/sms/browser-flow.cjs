@@ -12,7 +12,8 @@ module.exports=async function smsBrowserFlow(browser,baseUrl,width){
       let json=snapshot;
       if(body?.action==="refresh"&&diagnose){const old=snapshot.messages.find(m=>m.id==="old-failure");old.status="failed";old.failure_code="SMS_PERMISSION";old.status_checked_at=new Date().toISOString();diagnose=false;json={ok:true,checked:1,unavailable:0};}
       if(body?.action==="devices")json={devices:[{id:"phone-one",name:"Telefon testowy"}]};
-      if(body?.action==="connect"){snapshot.connection={id:"connection",device_id:"phone-one",device_name:"Telefon testowy",sim_number:1,enabled:true};json={ok:true};}
+      if(body?.action==="connect"){snapshot.connection={id:"connection",device_id:"phone-one",device_name:"Telefon testowy",sim_number:1,enabled:true,last_webhook_error:"SIGNATURE_OR_TIME_INVALID"};json={ok:true};}
+      if(body?.action==="updateSigningKey"){assert.equal(body.signingKey,"repaired-fixture-signing-key");snapshot.connection.last_webhook_error=null;snapshot.connection.signing_key_updated_at=new Date().toISOString();json={ok:true};}
       if(body?.action==="start"){snapshot.threads=[{id:"thread",listing_id:null,title:body.title,phone:body.phone,created_at:new Date().toISOString()}];json={threadId:"thread"};}
       if(body?.action==="send"){sends++;assert.equal(body.threadId,"thread");assert.match(body.commandId,/^[a-f\d-]{36}$/);snapshot.messages.push({id:body.commandId,thread_id:"thread",body:body.text,direction:"out",status:"queued",created_at:new Date().toISOString()});json={ok:true};}
       if(body?.action==="reconcile"){snapshot.messages[0].status="delivered";if(!snapshot.messages.some(m=>m.id==="reply"))snapshot.messages.push({id:"reply",thread_id:"thread",body:"Tak, oferta aktualna. Zapraszam jutro.",direction:"in",status:"received",created_at:new Date().toISOString()});json={ok:true};}
@@ -26,6 +27,12 @@ module.exports=async function smsBrowserFlow(browser,baseUrl,width){
     await page.getByLabel("Signing key z ustawień Webhooks").fill("fixture-signing-key");
     await page.getByRole("button",{name:"Połącz telefon",exact:true}).click();
     await page.getByText("Skonfigurowano: Telefon testowy · SIM 1",{exact:true}).waitFor();
+    await page.getByText(/Ostatnia próba dostarczenia zdarzenia miała nieprawidłowy podpis/).waitFor();
+    await page.getByLabel("Nowy Signing key",{exact:true}).fill("repaired-fixture-signing-key");
+    await page.getByRole("button",{name:"Zapisz klucz odbierania"}).click();
+    await page.getByText(/Klucz zapisany. Czekamy na podpisane zdarzenie/).waitFor();
+    assert.equal(await page.getByLabel("Nowy Signing key",{exact:true}).inputValue(),"");
+    assert.equal(sends,0,"repairing the callback key never sends a message");
     await page.getByLabel("Nazwa oferty / rozmowy").fill("Łódź, Polesie — test");
     await page.getByLabel("Telefon sprzedającego",{exact:true}).fill("+48600123456");
     await page.getByRole("checkbox",{name:/Sprawdziłem numer/}).check();
