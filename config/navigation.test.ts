@@ -20,6 +20,7 @@ const routeFiles = new Map([
   ["/facebook-watcher", "app/(app)/facebook-watcher/page.tsx"],
   ["/price-radar", "app/(app)/price-radar/page.tsx"],
   ["/calendar", "app/(app)/calendar/page.tsx"],
+  ["/sms", "app/(app)/sms/page.tsx"],
   ["/settings", "app/(app)/settings/page.tsx"],
 ]);
 

@@ -1,5 +1,6 @@
 import {
   Brain,
+  MessageSquare,
   Building2,
   CalendarDays,
   KeyRound,
@@ -17,6 +18,7 @@ import {
 import type { FeatureId, ModuleDefinition } from "@/types";
 
 export const modules: ModuleDefinition[] = [
+  {id:"sms",title:"Rozmowy SMS",href:"/sms",icon:MessageSquare},
   {id:"rentals",title:"Wynajem",href:"/rentals",icon:KeyRound},
   {
     id: "dashboard",

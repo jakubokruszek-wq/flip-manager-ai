@@ -1,0 +1,194 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { OperatorAuthorizationError, type OperatorIdentity } from "@/features/auth/operator";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { gateway, GatewayError, deliveryStatus, verifyWebhook, type GatewayCredentials, type GatewayDevice, type GatewayState } from "./gateway";
+import { normalizePhone, type SmsConnection } from "./model";
+
+type Db = ReturnType<typeof createAdminClient>;
+const uuid = (value: unknown) => typeof value === "string" && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(value);
+const fields = "id,device_id,device_name,sim_number,enabled";
+const messageFields = "id,thread_id,direction,body,status,created_at";
+class SmsError extends Error { readonly status: number; constructor(message: string, status = 400) { super(message); this.status=status; } }
+function checked<T>(result: { data: T; error: unknown }): T { if (result.error) throw new SmsError("Nie udało się zapisać danych SMS. Odśwież i spróbuj ponownie.", 503); return result.data; }
+async function credentials(db: Db, owner: string, connection: string): Promise<GatewayCredentials> {
+  const data = checked(await db.rpc("manager_sms_credentials", {p_owner:owner,p_connection:connection}));
+  if (!data) throw new SmsError("Połącz telefon w ustawieniach SMS.");
+  return data as GatewayCredentials;
+}
+async function connection(db: Db, owner: string) {
+  return checked(await db.from("manager_sms_connections").select(fields).eq("owner_id", owner).maybeSingle());
+}
+async function readJson(request: Request): Promise<Record<string, unknown>> {
+  if (!request.headers.get("content-type")?.includes("application/json")) throw new SmsError("Wymagany JSON.", 415);
+  return JSON.parse(await readBody(request)) as Record<string, unknown>;
+}
+async function readBody(request: Request): Promise<string> {
+  const reader = request.body?.getReader(); if (!reader) throw new SmsError("Brak danych.");
+  const chunks: Uint8Array[]=[]; let size=0;
+  try { for (;;) { const {done,value}=await reader.read(); if(done)break; size+=value.length; if(size>24_000) { await reader.cancel(); throw new SmsError("Za dużo danych.",413); } chunks.push(value); } }
+  finally { reader.releaseLock(); }
+  return Buffer.concat(chunks).toString("utf8");
+}
+function reply(body: unknown, status=200) { return Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}}); }
+function errorReply(error: unknown) {
+  if(error instanceof OperatorAuthorizationError)return reply({error:"Zaloguj się do Managera."},error.status);
+  if(error instanceof SmsError)return reply({error:error.message},error.status);
+  if(error instanceof GatewayError)return reply({error:error.status===401 ? "Telefon odrzucił login lub hasło. Sprawdź dane Cloud w SMSGate." : "Telefon lub usługa SMSGate nie odpowiada. Sprawdź połączenie."},502);
+  return reply({error:"Nie udało się wykonać operacji. Odśwież status przed ponowną wysyłką."},503);
+}
+
+async function submitPrepared(db:Db,owner:string,conn:SmsConnection,creds:GatewayCredentials,commandId:string) {
+  const claim=checked(await db.from("manager_sms_messages").update({status:"submitting"}).eq("owner_id",owner).eq("id",commandId).eq("connection_id",conn.id).eq("status","prepared").select("id,body,thread_id,created_at").maybeSingle());
+  if(!claim)return {ok:true,alreadySubmitted:true};
+  if(Date.parse(claim.created_at)<Date.now()-300_000) {
+    checked(await db.from("manager_sms_messages").update({status:"failed"}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
+    return {ok:true,expired:true};
+  }
+  const thread=checked(await db.from("manager_sms_threads").select("phone").eq("owner_id",owner).eq("id",claim.thread_id).single());
+  if(!thread)throw new SmsError("Nie znaleziono rozmowy.",404);
+  try {
+    const state=await gateway<GatewayState>(creds,"/messages","POST",{id:claim.id,phoneNumbers:[thread.phone],textMessage:{text:claim.body},deviceId:conn.device_id,simNumber:conn.sim_number,withDeliveryReport:true,ttl:300});
+    if(state.id!==claim.id) throw new Error("SMS_ID_MISMATCH");
+    checked(await db.from("manager_sms_messages").update({status:deliveryStatus(state)}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
+  } catch(error) {
+    const rejected=error instanceof GatewayError && [400,401,403,422].includes(error.status);
+    checked(await db.from("manager_sms_messages").update({status:rejected ? "failed" : "unknown"}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
+    return {ok:true,uncertain:!rejected};
+  }
+  return {ok:true};
+}
+
+export async function smsApi(request: Request, authorize: () => Promise<OperatorIdentity>): Promise<Response> {
+  try {
+    const owner=(await authorize()).id;
+    if(request.method!=="GET") {
+      const origin=request.headers.get("origin");
+      if(origin && origin!==new URL(request.url).origin) throw new SmsError("Nieprawidłowe źródło żądania.",403);
+    }
+    const db=createAdminClient();
+    if(request.method==="GET") {
+      const listingId=new URL(request.url).searchParams.get("listing");
+      if(listingId && !uuid(listingId))throw new SmsError("Nieprawidłowa oferta.");
+      const [conn,threads,messages,listing]=await Promise.all([
+        connection(db,owner),
+        db.from("manager_sms_threads").select("id,listing_id,title,phone,created_at").eq("owner_id",owner).order("created_at",{ascending:false}).limit(100),
+        db.from("manager_sms_messages").select(messageFields).eq("owner_id",owner).order("created_at",{ascending:false}).limit(300),
+        listingId ? db.from("listings").select("id,title,address,description,original_url").eq("id",listingId).maybeSingle() : Promise.resolve({data:null,error:null}),
+      ]);
+      return reply({connection:conn,threads:checked(threads),messages:(checked(messages)??[]).reverse(),listing:checked(listing)});
+    }
+    const body=await readJson(request);
+    if(body.action==="devices" || body.action==="connect") {
+      const login=typeof body.login==="string" ? body.login.trim() : "";
+      const password=typeof body.password==="string" ? body.password : "";
+      const signingKey=typeof body.signingKey==="string" ? body.signingKey.trim() : "";
+      if(!login || login.includes(":") || login.length>200 || password.length<1 || password.length>500)throw new SmsError("Wpisz login i hasło Cloud z aplikacji SMSGate.");
+      const creds={login,password,signingKey};
+      const devices=(await gateway<GatewayDevice[]>(creds,"/devices")).filter(x=>!x.deletedAt);
+      if(body.action==="devices") return reply({devices:devices.map(({id,name,lastSeen})=>({id,name,lastSeen}))});
+      if(await connection(db,owner)) throw new SmsError("Najpierw rozłącz obecny telefon.");
+      const device=devices.find(x=>x.id===body.deviceId);
+      if(!device || ![1,2,3].includes(Number(body.simNumber)) || signingKey.length<8 || signingKey.length>500)throw new SmsError("Wybierz telefon, kartę SIM i wpisz klucz podpisu Webhooks z SMSGate.");
+      const id=randomUUID();
+      checked(await db.rpc("manager_sms_connect",{p_owner:owner,p_id:id,p_credentials:creds,p_device:device.id,p_name:device.name.slice(0,100),p_sim:Number(body.simNumber)}));
+      const origin=process.env.VERCEL_ENV==="production" ? "https://flip-manager-ai.vercel.app" : new URL(request.url).origin;
+      const url=`${origin}/api/sms/webhook?connection=${id}`;
+      try {
+        for(const [suffix,event] of [["r","sms:received"],["s","sms:sent"],["d","sms:delivered"],["f","sms:failed"]]) {
+          await gateway(creds,"/webhooks","POST",{id:`${id.slice(0,34)}${suffix}`,deviceId:device.id,event,url});
+        }
+        checked(await db.from("manager_sms_connections").update({enabled:true}).eq("id",id).eq("owner_id",owner));
+      } catch(error) {
+        for(const suffix of ["r","s","d","f"]) await gateway(creds,`/webhooks/${id.slice(0,34)}${suffix}`,"DELETE").catch(()=>undefined);
+        checked(await db.rpc("manager_sms_disconnect",{p_owner:owner})); throw error;
+      }
+      return reply({ok:true});
+    }
+    if(body.action==="disconnect") {
+      const conn=await connection(db,owner);
+      if(conn) {
+        const creds=await credentials(db,owner,conn.id);
+        checked(await db.from("manager_sms_connections").update({enabled:false}).eq("owner_id",owner));
+        for(const suffix of ["r","s","d","f"])await gateway(creds,`/webhooks/${conn.id.slice(0,34)}${suffix}`,"DELETE").catch(()=>undefined);
+        checked(await db.rpc("manager_sms_disconnect",{p_owner:owner}));
+      }
+      return reply({ok:true});
+    }
+    if(body.action==="start") {
+      if(body.confirmed!==true)throw new SmsError("Potwierdź numer sprzedającego.");
+      let phone: string; try { phone=normalizePhone(String(body.phone??"")); } catch { throw new SmsError("Podaj prawidłowy numer telefonu z prefiksem kraju."); }
+      const existing=checked(await db.from("manager_sms_threads").select("id").eq("owner_id",owner).eq("phone",phone).maybeSingle());
+      if(existing)return reply({threadId:existing.id});
+      if(body.listingId && !uuid(body.listingId))throw new SmsError("Nieprawidłowa oferta.");
+      const listing=body.listingId ? checked(await db.from("listings").select("id,title,address").eq("id",body.listingId).maybeSingle()) : null;
+      if(body.listingId && !listing)throw new SmsError("Nie znaleziono oferty.",404);
+      const title=String(listing?.title || listing?.address || body.title || "Rozmowa SMS").trim().slice(0,200);
+      const thread=checked(await db.from("manager_sms_threads").insert({owner_id:owner,listing_id:listing?.id??null,title,phone}).select("id").single());
+      if(!thread)throw new SmsError("Nie udało się utworzyć rozmowy.",503);
+      return reply({threadId:thread.id});
+    }
+    if(body.action==="send") {
+      if(!uuid(body.threadId)||!uuid(body.commandId)||typeof body.text!=="string"||body.text.trim().length<1||body.text.length>1000)throw new SmsError("Sprawdź rozmowę i treść wiadomości (maksymalnie 1000 znaków).");
+      const conn=await connection(db,owner);
+      if(!conn?.enabled)throw new SmsError("Najpierw połącz telefon.");
+      const creds=await credentials(db,owner,conn.id);
+      const prepared=await db.rpc("manager_sms_prepare",{p_owner:owner,p_thread:body.threadId,p_id:body.commandId,p_body:body.text.trim()});
+      if(prepared.error) {
+        const code=prepared.error.message;
+        throw new SmsError(code.includes("SMS_DAILY_LIMIT") ? "Osiągnięto limit 20 wiadomości dziennie." : code.includes("SMS_COOLDOWN") ? "Odczekaj 30 sekund przed kolejną wiadomością." : "Najpierw odśwież status poprzedniej wiadomości.",409);
+      }
+      return reply(await submitPrepared(db,owner,conn,creds,String(body.commandId)));
+    }
+    if(body.action==="reconcile") {
+      const conn=await connection(db,owner); if(!conn?.enabled)throw new SmsError("Najpierw połącz telefon.");
+      const creds=await credentials(db,owner,conn.id);
+      const pending=checked(await db.from("manager_sms_messages").select("id,status").eq("owner_id",owner).eq("connection_id",conn.id).in("status",["prepared","submitting","unknown","queued","sent"]).order("created_at",{ascending:false}).limit(3));
+      for(const row of pending??[]) {
+        if(row.status==="prepared") { await submitPrepared(db,owner,conn,creds,row.id); continue; }
+        try {
+          const state=await gateway<GatewayState>(creds,`/messages/${row.id}`);
+          if(state.id!==row.id)continue;
+          const status=deliveryStatus(state);
+          if(row.status==="sent" && status==="queued")continue;
+          checked(await db.from("manager_sms_messages").update({status}).eq("id",row.id).eq("owner_id",owner).eq("status",row.status));
+        } catch { /* An uncertain send is never automatically resent, including after a provider 404. */ }
+      }
+      return reply({ok:true});
+    }
+    throw new SmsError("Nieznana operacja.");
+  } catch(error) { return errorReply(error); }
+}
+
+export async function smsWebhook(request: Request): Promise<Response> {
+  try {
+    const id=new URL(request.url).searchParams.get("connection");
+    if(!uuid(id))return reply({ok:false},401);
+    const raw=await readBody(request);
+    const db=createAdminClient();
+    const conn=checked(await db.from("manager_sms_connections").select("id,owner_id,device_id,sim_number,enabled").eq("id",id).maybeSingle());
+    if(!conn?.enabled)return reply({ok:true});
+    const creds=await credentials(db,conn.owner_id,conn.id);
+    if(!verifyWebhook(raw,request.headers.get("x-timestamp"),request.headers.get("x-signature"),creds.signingKey))return reply({ok:false},401);
+    const operator=await db.auth.admin.getUserById(conn.owner_id);
+    if(operator.error || operator.data.user?.app_metadata?.role!=="operator")return reply({ok:false},403);
+    const event=JSON.parse(raw);
+    if(event.deviceId!==conn.device_id || typeof event.webhookId!=="string" || !["r","s","d","f"].some(s=>event.webhookId===`${conn.id.slice(0,34)}${s}`))return reply({ok:false},403);
+    const payload=event.payload;
+    if(!payload || typeof event.id!=="string" || event.id.length>200)return reply({ok:false},400);
+    if(event.event==="sms:received") {
+      if(typeof payload.messageId!=="string" || payload.messageId.length>128 || payload.simNumber!==conn.sim_number || typeof payload.message!=="string" || !payload.message.trim() || payload.message.length>1000)return reply({ok:true});
+      let phone:string; try {phone=normalizePhone(payload.sender);}catch{return reply({ok:true});}
+      const received=Date.parse(payload.receivedAt);if(!Number.isFinite(received)||received>Date.now()+300_000)return reply({ok:true});
+      // Unknown senders are ignored inside the atomic RPC; their body is never persisted or logged.
+      checked(await db.rpc("manager_sms_receive",{p_owner:conn.owner_id,p_connection:conn.id,p_event:`received:${payload.messageId}`,p_phone:phone,p_body:payload.message,p_received:new Date(received).toISOString()}));
+    } else {
+      const status:Record<string,string>={"sms:sent":"sent","sms:delivered":"delivered","sms:failed":"failed"};
+      if(status[event.event] && uuid(payload.messageId)) {
+        const allowed=event.event==="sms:delivered" ? ["submitting","unknown","queued","sent"] : ["submitting","unknown","queued"];
+        checked(await db.from("manager_sms_messages").update({status:status[event.event]}).eq("owner_id",conn.owner_id).eq("connection_id",conn.id).eq("id",payload.messageId).eq("direction","out").in("status",allowed));
+      }
+    }
+    return reply({ok:true});
+  } catch {return reply({ok:false},503);}
+}

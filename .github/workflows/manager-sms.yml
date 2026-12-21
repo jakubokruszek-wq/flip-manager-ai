@@ -1,0 +1,26 @@
+name: Manager phone SMS
+on:
+  pull_request:
+    paths:
+      - 'features/sms/**'
+      - 'app/api/sms/**'
+      - 'app/(app)/sms/**'
+      - 'supabase/migrations/*manager_phone_sms*'
+      - 'features/auth/route-classification.ts'
+      - 'lib/supabase/auth-proxy.ts'
+      - '.github/workflows/manager-sms.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sms:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npx eslint features/sms app/api/sms 'app/(app)/sms/page.tsx'
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/sms/sms.test.ts features/sms/api.test.ts features/auth/route-authorization.test.ts features/auth/security-contract.test.ts
