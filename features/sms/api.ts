@@ -7,7 +7,7 @@ import { normalizePhone, type SmsConnection } from "./model";
 
 type Db = ReturnType<typeof createAdminClient>;
 const uuid = (value: unknown) => typeof value === "string" && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(value);
-const fields = "id,device_id,device_name,sim_number,enabled,last_webhook_at";
+const fields = "id,device_id,device_name,sim_number,enabled,last_webhook_at,last_webhook_attempt_at,last_webhook_error,signing_key_updated_at";
 const messageFields = "id,thread_id,direction,body,status,created_at,failure_code,status_checked_at";
 class SmsError extends Error { readonly status: number; constructor(message: string, status = 400) { super(message); this.status=status; } }
 function checked<T>(result: { data: T; error: unknown }): T { if (result.error) throw new SmsError("Nie udało się zapisać danych SMS. Odśwież i spróbuj ponownie.", 503); return result.data; }
@@ -105,6 +105,13 @@ export async function smsApi(request: Request, authorize: () => Promise<Operator
       }
       return reply({ok:true});
     }
+    if(body.action==="updateSigningKey") {
+      const conn=await connection(db,owner);if(!conn?.enabled)throw new SmsError("Najpierw połącz telefon.");
+      const key=typeof body.signingKey==="string"?body.signingKey.trim():"";
+      if(key.length<8 || key.length>500)throw new SmsError("Wklej Signing key z SMSGate → Settings → Webhooks.");
+      checked(await db.rpc("manager_sms_update_signing_key",{p_owner:owner,p_connection:conn.id,p_signing_key:key}));
+      return reply({ok:true});
+    }
     if(body.action==="disconnect") {
       const conn=await connection(db,owner);
       if(conn) {
@@ -173,14 +180,18 @@ export async function smsWebhook(request: Request): Promise<Response> {
     const conn=checked(await db.from("manager_sms_connections").select("id,owner_id,device_id,sim_number,enabled").eq("id",id).maybeSingle());
     if(!conn?.enabled)return reply({ok:true});
     const creds=await credentials(db,conn.owner_id,conn.id);
-    if(!verifyWebhook(raw,request.headers.get("x-timestamp"),request.headers.get("x-signature"),creds.signingKey))return reply({ok:false},401);
+    if(!verifyWebhook(raw,request.headers.get("x-timestamp"),request.headers.get("x-signature"),creds.signingKey)) {
+      // Record only a coarse failure; never persist the rejected body, signature or key.
+      await db.from("manager_sms_connections").update({last_webhook_attempt_at:new Date().toISOString(),last_webhook_error:"SIGNATURE_OR_TIME_INVALID"}).eq("id",conn.id).eq("owner_id",conn.owner_id).or(`last_webhook_attempt_at.is.null,last_webhook_attempt_at.lt.${new Date(Date.now()-30_000).toISOString()}`);
+      return reply({ok:false,code:"SMS_WEBHOOK_SIGNATURE_REJECTED"},401);
+    }
     const operator=await db.auth.admin.getUserById(conn.owner_id);
     if(operator.error || operator.data.user?.app_metadata?.role!=="operator")return reply({ok:false},403);
     const event=JSON.parse(raw);
     if(event.deviceId!==conn.device_id || typeof event.webhookId!=="string" || !["r","s","d","f"].some(s=>event.webhookId===`${conn.id.slice(0,34)}${s}`))return reply({ok:false},403);
     const payload=event.payload;
     if(!payload || typeof event.id!=="string" || event.id.length>200)return reply({ok:false},400);
-    checked(await db.from("manager_sms_connections").update({last_webhook_at:new Date().toISOString()}).eq("owner_id",conn.owner_id).eq("id",conn.id));
+    checked(await db.from("manager_sms_connections").update({last_webhook_at:new Date().toISOString(),last_webhook_attempt_at:new Date().toISOString(),last_webhook_error:null}).eq("owner_id",conn.owner_id).eq("id",conn.id));
     if(event.event==="sms:received") {
       if(typeof payload.messageId!=="string" || payload.messageId.length>128 || payload.simNumber!==conn.sim_number || typeof payload.message!=="string" || !payload.message.trim() || payload.message.length>1000)return reply({ok:true});
       let phone:string; try {phone=normalizePhone(payload.sender);}catch{return reply({ok:true});}

@@ -31,6 +31,7 @@ class Query implements PromiseLike<{data:unknown;error:null}> {
  }
 }
 mock.module("@/lib/supabase/admin",{namedExports:{createAdminClient:()=>{dbCalls++;return {auth:{admin:{getUserById:async()=>({data:{user:{app_metadata:{role:"operator"}}},error:null})}},from:(table:string)=>new Query(table),rpc:async(name:string,args:Record<string,unknown>)=>{
+ if(name==="manager_sms_update_signing_key"){records.push({rpc:name,...args});assert.equal(args.p_owner,owner);assert.equal(args.p_connection,conn);return {data:null,error:null};}
  if(name==="manager_sms_credentials")return {data:creds,error:null};
  if(name==="manager_sms_prepare")return {data:{id:command,status},error:null};
  if(name==="manager_sms_receive"){receiveCalls++;assert.equal(args.p_owner,owner);assert.equal(args.p_connection,conn);return {data:false,error:null};}
@@ -90,4 +91,12 @@ test("passive refresh reconciles permission failures without sending, hides raw 
  pendingFixture=[{id:command,status:"prepared"}];claimed=false;
  await smsApi(request({action:"refresh"}),auth);assert.equal(claimed,false);
  pendingFixture=null;
+});
+
+test("operator can repair only their selected connection key without sending or returning credentials",async(t)=>{
+ t.mock.method(globalThis,"fetch",async()=>{throw new Error("key repair must not send SMS or read inbox");});
+ const result=await smsApi(request({action:"updateSigningKey",signingKey:"new-fixture-signing-key",ownerId:"attacker"}),auth);
+ assert.equal(result.status,200);assert.deepEqual(await result.json(),{ok:true});
+ assert.ok(records.some(x=>x.rpc==="manager_sms_update_signing_key"&&x.p_owner===owner&&x.p_signing_key==="new-fixture-signing-key"));
+ assert.equal((await smsApi(request({action:"updateSigningKey",signingKey:"short"}),auth)).status,400);
 });
