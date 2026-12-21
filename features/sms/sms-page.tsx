@@ -53,7 +53,7 @@ export function SmsPage({listingId}:{listingId?:string}) {
     command.current={id,thread:selected,text};
     const result=await post({action:"send",threadId:selected,commandId:id,text});
     setText("");command.current=null;
-    setFeedback(result.uncertain?"Nie mamy jeszcze potwierdzenia. Sprawdź status; wiadomość nie zostanie wysłana ponownie automatycznie.":"Wiadomość zapisana. Status doręczenia pojawi się w rozmowie.");
+    setFeedback(result.expired?"Wiadomość wygasła przed wysłaniem. Sprawdź propozycję i wyślij ją ponownie, jeśli nadal jest aktualna.":result.uncertain?"Nie mamy jeszcze potwierdzenia. Sprawdź status; wiadomość nie zostanie wysłana ponownie automatycznie.":"Wiadomość zapisana. Status doręczenia pojawi się w rozmowie.");
     await refresh();
   });
   return <main className="mx-auto w-full max-w-6xl space-y-6 p-4 pb-24 sm:p-8">
@@ -78,7 +78,7 @@ export function SmsPage({listingId}:{listingId?:string}) {
           <label className="block space-y-2 font-semibold">Wiadomość<textarea className={`${input} min-h-36 font-normal`} maxLength={1000} value={text} onChange={e=>setText(e.target.value)} placeholder="Napisz wiadomość lub przygotuj propozycję powyżej."/></label>
           <p className="text-xs text-muted-foreground">{text.length}/1000 znaków. Dłuższy tekst może zostać podzielony na kilka SMS-ów. Przed wysyłką sprawdź treść i numer.</p>
           <button className={`${button} bg-gold text-black`} disabled={busy||!data?.connection?.enabled||!text.trim()||pending} onClick={send}><Send className="size-4"/>Wyślij z mojego telefonu</button>
-          {pending?<p className="text-sm text-muted-foreground">Czekamy na status poprzedniej wiadomości. Użyj „Sprawdź statusy”, jeśli telefon był bez internetu.</p>:null}
+          {pending?<p className="text-sm text-muted-foreground">Czekamy na status poprzedniej wiadomości. „Sprawdź statusy” sprawdzi doręczenie lub dokończy przekazywanie zapisanej wiadomości.</p>:null}
           <p className="text-xs text-muted-foreground">Odpowiedzi trafiają do tej rozmowy. Automatyczne negocjowanie ceny jest jeszcze wyłączone — treść każdej wysyłanej wiadomości wybierasz Ty.</p>
         </div>:null}
         <div className={card}><h2 className="flex items-center gap-2 text-xl font-semibold"><MessageSquare className="size-5"/>{data?.listing?"Rozmowa w sprawie oferty":"Nowa rozmowa"}</h2>

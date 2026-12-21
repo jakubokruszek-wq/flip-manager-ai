@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { OperatorAuthorizationError, type OperatorIdentity } from "@/features/auth/operator";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { gateway, GatewayError, deliveryStatus, verifyWebhook, type GatewayCredentials, type GatewayDevice, type GatewayState } from "./gateway";
-import { normalizePhone } from "./model";
+import { normalizePhone, type SmsConnection } from "./model";
 
 type Db = ReturnType<typeof createAdminClient>;
 const uuid = (value: unknown) => typeof value === "string" && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(value);
@@ -36,6 +36,27 @@ function errorReply(error: unknown) {
   if(error instanceof SmsError)return reply({error:error.message},error.status);
   if(error instanceof GatewayError)return reply({error:error.status===401 ? "Telefon odrzucił login lub hasło. Sprawdź dane Cloud w SMSGate." : "Telefon lub usługa SMSGate nie odpowiada. Sprawdź połączenie."},502);
   return reply({error:"Nie udało się wykonać operacji. Odśwież status przed ponowną wysyłką."},503);
+}
+
+async function submitPrepared(db:Db,owner:string,conn:SmsConnection,creds:GatewayCredentials,commandId:string) {
+  const claim=checked(await db.from("manager_sms_messages").update({status:"submitting"}).eq("owner_id",owner).eq("id",commandId).eq("connection_id",conn.id).eq("status","prepared").select("id,body,thread_id,created_at").maybeSingle());
+  if(!claim)return {ok:true,alreadySubmitted:true};
+  if(Date.parse(claim.created_at)<Date.now()-300_000) {
+    checked(await db.from("manager_sms_messages").update({status:"failed"}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
+    return {ok:true,expired:true};
+  }
+  const thread=checked(await db.from("manager_sms_threads").select("phone").eq("owner_id",owner).eq("id",claim.thread_id).single());
+  if(!thread)throw new SmsError("Nie znaleziono rozmowy.",404);
+  try {
+    const state=await gateway<GatewayState>(creds,"/messages","POST",{id:claim.id,phoneNumbers:[thread.phone],textMessage:{text:claim.body},deviceId:conn.device_id,simNumber:conn.sim_number,withDeliveryReport:true,ttl:300});
+    if(state.id!==claim.id) throw new Error("SMS_ID_MISMATCH");
+    checked(await db.from("manager_sms_messages").update({status:deliveryStatus(state)}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
+  } catch(error) {
+    const rejected=error instanceof GatewayError && [400,401,403,422].includes(error.status);
+    checked(await db.from("manager_sms_messages").update({status:rejected ? "failed" : "unknown"}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
+    return {ok:true,uncertain:!rejected};
+  }
+  return {ok:true};
 }
 
 export async function smsApi(request: Request, authorize: () => Promise<OperatorIdentity>): Promise<Response> {
@@ -117,26 +138,14 @@ export async function smsApi(request: Request, authorize: () => Promise<Operator
         const code=prepared.error.message;
         throw new SmsError(code.includes("SMS_DAILY_LIMIT") ? "Osiągnięto limit 20 wiadomości dziennie." : code.includes("SMS_COOLDOWN") ? "Odczekaj 30 sekund przed kolejną wiadomością." : "Najpierw odśwież status poprzedniej wiadomości.",409);
       }
-      const claim=checked(await db.from("manager_sms_messages").update({status:"submitting"}).eq("owner_id",owner).eq("id",body.commandId).eq("connection_id",conn.id).eq("status","prepared").select("id,body").maybeSingle());
-      if(!claim)return reply({ok:true,alreadySubmitted:true});
-      const thread=checked(await db.from("manager_sms_threads").select("phone").eq("owner_id",owner).eq("id",body.threadId).single());
-      if(!thread)throw new SmsError("Nie znaleziono rozmowy.",404);
-      try {
-        const state=await gateway<GatewayState>(creds,"/messages","POST",{id:claim.id,phoneNumbers:[thread.phone],textMessage:{text:claim.body},deviceId:conn.device_id,simNumber:conn.sim_number,withDeliveryReport:true,ttl:300});
-        if(state.id!==claim.id) throw new Error("SMS_ID_MISMATCH");
-        checked(await db.from("manager_sms_messages").update({status:deliveryStatus(state)}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
-      } catch(error) {
-        const rejected=error instanceof GatewayError && [400,401,403,422].includes(error.status);
-        checked(await db.from("manager_sms_messages").update({status:rejected ? "failed" : "unknown"}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
-        return reply({ok:true,uncertain:!rejected});
-      }
-      return reply({ok:true});
+      return reply(await submitPrepared(db,owner,conn,creds,String(body.commandId)));
     }
     if(body.action==="reconcile") {
       const conn=await connection(db,owner); if(!conn?.enabled)throw new SmsError("Najpierw połącz telefon.");
       const creds=await credentials(db,owner,conn.id);
-      const pending=checked(await db.from("manager_sms_messages").select("id,status").eq("owner_id",owner).eq("connection_id",conn.id).in("status",["submitting","unknown","queued","sent"]).order("created_at",{ascending:false}).limit(3));
+      const pending=checked(await db.from("manager_sms_messages").select("id,status").eq("owner_id",owner).eq("connection_id",conn.id).in("status",["prepared","submitting","unknown","queued","sent"]).order("created_at",{ascending:false}).limit(3));
       for(const row of pending??[]) {
+        if(row.status==="prepared") { await submitPrepared(db,owner,conn,creds,row.id); continue; }
         try {
           const state=await gateway<GatewayState>(creds,`/messages/${row.id}`);
           if(state.id!==row.id)continue;

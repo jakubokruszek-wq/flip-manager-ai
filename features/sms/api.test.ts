@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import test,{mock} from "node:test";
 const owner="11111111-1111-4111-8111-111111111111",conn="22222222-2222-4222-8222-222222222222",thread="33333333-3333-4333-8333-333333333333",command="44444444-4444-4444-8444-444444444444";
 const creds={login:"fixture",password:"fixture",signingKey:"fixture-signing-key"};
-let dbCalls=0,sendCalls=0,receiveCalls=0,claimed=false,failSend=false,status="prepared";
+let dbCalls=0,sendCalls=0,receiveCalls=0,claimed=false,failSend=false,resumePrepared=false,status="prepared";
 const records:Record<string,unknown>[]=[];
 class Query implements PromiseLike<{data:unknown;error:null}> {
  table:string;op="select";filters:Record<string,unknown>={};updateData:Record<string,unknown>={};singular=false;
@@ -19,8 +19,9 @@ class Query implements PromiseLike<{data:unknown;error:null}> {
   let data:unknown=null;
   if(this.table==="manager_sms_connections")data={id:conn,owner_id:owner,device_id:"phone-one",device_name:"Android",sim_number:1,enabled:true};
   if(this.table==="manager_sms_threads")data={id:thread,phone:"+48600123456"};
+  if(this.table==="manager_sms_messages" && this.op==="select" && resumePrepared)data=[{id:command,status:"prepared"}];
   if(this.table==="manager_sms_messages" && this.op==="update") {
-    if(this.filters.status==="prepared") {if(!claimed){claimed=true;status="submitting";data={id:command,body:"Hello"};}}
+    if(this.filters.status==="prepared") {if(!claimed){claimed=true;status="submitting";data={id:command,body:"Hello",thread_id:thread,created_at:new Date().toISOString()};}}
     else if(this.filters.status===status){status=String(this.updateData.status);}
   }
   return Promise.resolve({data,error:null}).then(resolve,reject);
@@ -57,6 +58,8 @@ test("double submit performs one provider send; accepted and timeout statuses ar
  claimed=false;status="prepared";failSend=true;
  const timeout=await smsApi(request(body),auth);assert.equal((await timeout.json()).uncertain,true);assert.equal(status,"unknown");
  await smsApi(request(body),auth);assert.equal(sendCalls,2,"timeout is never automatically resent");
+ claimed=false;status="prepared";failSend=false;resumePrepared=true;
+ const resumed=await smsApi(request({action:"reconcile"}),auth);assert.equal(resumed.status,200);assert.equal(status,"queued");assert.equal(sendCalls,3,"a saved but unsubmitted command is safely claimed and submitted once");resumePrepared=false;
  assert.ok(records.filter(r=>r.table==="manager_sms_messages").every(r=>(r.filters as Record<string,unknown>).owner_id===owner));
 });
 test("incoming requests require valid signature, matching device/SIM and known-sender persistence gate",async()=>{
