@@ -3,12 +3,14 @@ import { randomUUID } from "node:crypto";
 import { OperatorAuthorizationError, type OperatorIdentity } from "@/features/auth/operator";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { gateway, GatewayError, deliveryStatus, failureCode, verifyWebhook, type GatewayCredentials, type GatewayDevice, type GatewayState } from "./gateway";
-import { normalizePhone, type SmsConnection } from "./model";
+import { normalizePhone, stageLabel, type SmsConnection } from "./model";
+import { replyGoals, suggestReply, type ReplyGoal } from "./reply-assistant";
+import { parseSmsSubscription } from "./push-subscription";
 
 type Db = ReturnType<typeof createAdminClient>;
 const uuid = (value: unknown) => typeof value === "string" && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(value);
 const fields = "id,device_id,device_name,sim_number,enabled,last_webhook_at,last_webhook_attempt_at,last_webhook_error,signing_key_updated_at";
-const messageFields = "id,thread_id,direction,body,status,created_at,failure_code,status_checked_at";
+const messageFields = "id,thread_id,direction,body,status,created_at,failure_code,status_checked_at,read_at";
 class SmsError extends Error { readonly status: number; constructor(message: string, status = 400) { super(message); this.status=status; } }
 function checked<T>(result: { data: T; error: unknown }): T { if (result.error) throw new SmsError("Nie udało się zapisać danych SMS. Odśwież i spróbuj ponownie.", 503); return result.data; }
 async function credentials(db: Db, owner: string, connection: string): Promise<GatewayCredentials> {
@@ -72,7 +74,7 @@ export async function smsApi(request: Request, authorize: () => Promise<Operator
       if(listingId && !uuid(listingId))throw new SmsError("Nieprawidłowa oferta.");
       const [conn,threads,messages,listing,sent]=await Promise.all([
         connection(db,owner),
-        db.from("manager_sms_threads").select("id,listing_id,title,phone,created_at,is_inbox").eq("owner_id",owner).is("deleted_at",null).order("created_at",{ascending:false}).limit(100),
+        db.from("manager_sms_threads").select("id,listing_id,title,phone,created_at,is_inbox,stage").eq("owner_id",owner).is("deleted_at",null).order("created_at",{ascending:false}).limit(100),
         db.from("manager_sms_messages").select(messageFields).eq("owner_id",owner).is("hidden_at",null).order("created_at",{ascending:false}).limit(300),
         listingId ? db.from("listings").select("id,title,address,description,original_url").eq("id",listingId).maybeSingle() : Promise.resolve({data:null,error:null}),
         db.from("manager_sms_messages").select("id").eq("owner_id",owner).eq("direction","out").in("status",["sent","delivered"]).limit(1),
@@ -80,6 +82,38 @@ export async function smsApi(request: Request, authorize: () => Promise<Operator
       return reply({connection:conn?{...conn,sending_verified:(checked(sent)??[]).length>0}:null,threads:checked(threads),messages:(checked(messages)??[]).reverse(),listing:checked(listing)});
     }
     const body=await readJson(request);
+    if(body.action==="setStage") {
+      if(!uuid(body.threadId)||typeof body.stage!=="string"||!Object.hasOwn(stageLabel,body.stage))throw new SmsError("Wybierz prawidłowy status rozmowy.");
+      const changed=checked(await db.from("manager_sms_threads").update({stage:body.stage}).eq("owner_id",owner).eq("id",body.threadId).eq("is_inbox",false).is("deleted_at",null).select("id").maybeSingle());
+      if(!changed)throw new SmsError("Nie znaleziono rozmowy.",404);
+      return reply({ok:true});
+    }
+    if(body.action==="markRead") {
+      if(!uuid(body.threadId)||!Array.isArray(body.messageIds)||body.messageIds.length>300||!body.messageIds.every(uuid))throw new SmsError("Nieprawidłowe wiadomości.");
+      checked(await db.rpc("manager_sms_mark_read",{p_owner:owner,p_thread:body.threadId,p_messages:body.messageIds}));
+      return reply({ok:true});
+    }
+    if(body.action==="suggestReply") {
+      if(!uuid(body.threadId)||!replyGoals.includes(body.goal as ReplyGoal))throw new SmsError("Wybierz cel odpowiedzi.");
+      const price=body.price==null?undefined:Number(body.price);
+      if((body.goal==="price"&&price===undefined)||(price!==undefined&&(!Number.isFinite(price)||price<1||price>100_000_000)))throw new SmsError("Wpisz cenę swojej propozycji.");
+      const target=checked(await db.from("manager_sms_threads").select("id,title").eq("owner_id",owner).eq("id",body.threadId).eq("is_inbox",false).is("deleted_at",null).maybeSingle());
+      if(!target)throw new SmsError("Wybierz rozmowę o konkretnym mieszkaniu.",404);
+      const history=checked(await db.from("manager_sms_messages").select("direction,body").eq("owner_id",owner).eq("thread_id",body.threadId).is("hidden_at",null).order("created_at",{ascending:false}).limit(8))??[];
+      return reply(await suggestReply({title:target.title,goal:body.goal as ReplyGoal,price,messages:history.reverse()}));
+    }
+    if(body.action==="pushStatus"||body.action==="disablePush"||body.action==="savePush") {
+      if(body.action==="savePush") {
+        let sub;try{sub=parseSmsSubscription(body.subscription);}catch{throw new SmsError("Nieprawidłowa subskrypcja powiadomień.");}
+        const saved=await db.rpc("manager_sms_save_push",{p_owner:owner,p_endpoint:sub.endpoint,p_p256dh:sub.keys.p256dh,p_auth:sub.keys.auth});
+        if(saved.error?.message.includes("SMS_PUSH_OWNER_MISMATCH"))throw new SmsError("To urządzenie jest przypisane do innego konta.",403);
+        checked(saved);return reply({ok:true});
+      }
+      if(typeof body.endpoint!=="string"||body.endpoint.length>4096)throw new SmsError("Brak subskrypcji urządzenia.");
+      if(body.action==="disablePush") {checked(await db.from("manager_sms_push_subscriptions").update({enabled:false}).eq("owner_id",owner).eq("endpoint",body.endpoint));return reply({ok:true});}
+      const sub=checked(await db.from("manager_sms_push_subscriptions").select("enabled").eq("owner_id",owner).eq("endpoint",body.endpoint).maybeSingle());
+      return reply({enabled:sub?.enabled===true});
+    }
     if(body.action==="devices" || body.action==="connect") {
       const login=typeof body.login==="string" ? body.login.trim() : "";
       const password=typeof body.password==="string" ? body.password : "";
@@ -231,6 +265,6 @@ export async function smsWebhook(request: Request): Promise<Response> {
         checked(await db.from("manager_sms_messages").update({status:status[event.event],status_checked_at:new Date().toISOString(),failure_code:event.event==="sms:failed"?failureCode({id:payload.messageId,state:"Failed",recipients:[{state:"Failed",error:typeof payload.reason==="string"?payload.reason:""}]}):null}).eq("owner_id",conn.owner_id).eq("connection_id",conn.id).eq("id",payload.messageId).eq("direction","out").in("status",allowed));
       }
     }
-    return reply({ok:true});
+    const response=reply({ok:true});response.headers.set("X-SMS-Verified","1");return response;
   } catch {return reply({ok:false},503);}
 }

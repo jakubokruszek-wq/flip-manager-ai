@@ -1,6 +1,6 @@
 export type SmsConnection = { id: string; device_id: string; device_name: string; sim_number: number; enabled: boolean; last_webhook_at?: string | null; last_webhook_attempt_at?: string | null; last_webhook_error?: string | null; signing_key_updated_at?: string | null; sending_verified?: boolean };
-export type SmsThread = { id: string; listing_id: string | null; title: string; phone: string; created_at: string; is_inbox?: boolean };
-export type SmsMessage = { id: string; thread_id: string; direction: "out" | "in"; body: string; status: string; created_at: string; failure_code?: string | null; status_checked_at?: string | null };
+export type SmsThread = { id: string; listing_id: string | null; title: string; phone: string; created_at: string; stage?: keyof typeof stageLabel; is_inbox?: boolean };
+export type SmsMessage = { id: string; thread_id: string; direction: "out" | "in"; body: string; status: string; created_at: string; failure_code?: string | null; status_checked_at?: string | null; read_at?: string | null };
 export type SmsListing = { id: string; title: string | null; address: string | null; description: string | null; original_url: string };
 export type SmsSnapshot = { connection: SmsConnection | null; threads: SmsThread[]; messages: SmsMessage[]; listing: SmsListing | null };
 
@@ -35,3 +35,5 @@ export const failureAdvice: Record<string,string> = {
  DEVICE_FAILURE: "Telefon zgłosił błąd wysyłki. Szczegóły tej próby są w SMSGate → Messages. Przed kolejną próbą sprawdź kartę SIM i uprawnienia.",
  GATEWAY_REJECTED: "Usługa SMSGate odrzuciła zlecenie. Sprawdź dane połączenia i ustawienia telefonu.",
 };
+
+export const stageLabel = {new:"Nowa sprawa",waiting:"Czeka na odpowiedź",negotiating:"Negocjacja",viewing:"Umówione oglądanie",closed:"Zakończona"} as const;

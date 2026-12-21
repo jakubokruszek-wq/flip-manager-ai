@@ -36,6 +36,7 @@ class Query implements PromiseLike<{data:unknown;error:null}> {
 mock.module("@/lib/supabase/admin",{namedExports:{createAdminClient:()=>{dbCalls++;return {auth:{admin:{getUserById:async()=>({data:{user:{app_metadata:{role:"operator"}}},error:null})}},from:(table:string)=>new Query(table),rpc:async(name:string,args:Record<string,unknown>)=>{
  if(name==="manager_sms_update_signing_key"){records.push({rpc:name,...args});assert.equal(args.p_owner,owner);assert.equal(args.p_connection,conn);return {data:null,error:null};}
  if(name==="manager_sms_delete_thread"){records.push({rpc:name,...args});return threadDeletePending?{data:null,error:{message:"SMS_THREAD_PENDING"}}:{data:true,error:null};}
+ if(name==="manager_sms_mark_read"||name==="manager_sms_save_push"){records.push({rpc:name,...args});return {data:true,error:null};}
  if(name==="manager_sms_start_thread"||name==="manager_sms_assign_reply"){records.push({rpc:name,...args});return {data:name==="manager_sms_start_thread"?thread:true,error:null};}
  if(name==="manager_sms_credentials")return {data:creds,error:null};
  if(name==="manager_sms_prepare")return {data:{id:command,status},error:null};
@@ -132,4 +133,21 @@ test("new apartments retain their explicit subject and normalized recipient; rep
  assert.equal((await smsApi(request({action:"start",phone:"600123456",confirmed:true}),auth)).status,400);
  const a=await smsApi(request({action:"assignReply",messageId:command,threadId:thread,ownerId:"attacker"}),auth);assert.equal(a.status,200);
  assert.ok(records.some(x=>x.rpc==="manager_sms_assign_reply"&&x.p_owner===owner&&x.p_message===command&&x.p_target===thread));
+});
+
+
+test("status and unread mutations remain owner scoped; drafts cannot send an SMS",async(t)=>{
+ const before=sendCalls;
+ const oldKey=process.env.OPENAI_API_KEY;delete process.env.OPENAI_API_KEY;
+ t.mock.method(globalThis,"fetch",async()=>{throw new Error("must not send or contact a model without key");});
+ try {
+  const stage=await smsApi(request({action:"setStage",threadId:thread,stage:"viewing",ownerId:"attacker"}),auth);assert.equal(stage.status,200);
+  assert.ok(records.some(x=>x.table==="manager_sms_threads"&&x.stage==="viewing"&&(x.filters as Record<string,unknown>).owner_id===owner));
+  assert.equal((await smsApi(request({action:"setStage",threadId:thread,stage:"__proto__"}),auth)).status,400);
+  const read=await smsApi(request({action:"markRead",threadId:thread,messageIds:[command],ownerId:"attacker"}),auth);assert.equal(read.status,200);
+  assert.ok(records.some(x=>x.rpc==="manager_sms_mark_read"&&x.p_owner===owner));
+  assert.equal((await smsApi(request({action:"suggestReply",threadId:thread,goal:"price"}),auth)).status,400);
+  const draft=await smsApi(request({action:"suggestReply",threadId:thread,goal:"documents"}),auth);assert.equal(draft.status,200);assert.equal((await draft.json()).source,"template");
+  assert.equal(sendCalls,before);
+ }finally{if(oldKey!==undefined)process.env.OPENAI_API_KEY=oldKey;}
 });
