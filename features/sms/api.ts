@@ -70,13 +70,14 @@ export async function smsApi(request: Request, authorize: () => Promise<Operator
     if(request.method==="GET") {
       const listingId=new URL(request.url).searchParams.get("listing");
       if(listingId && !uuid(listingId))throw new SmsError("Nieprawidłowa oferta.");
-      const [conn,threads,messages,listing]=await Promise.all([
+      const [conn,threads,messages,listing,sent]=await Promise.all([
         connection(db,owner),
         db.from("manager_sms_threads").select("id,listing_id,title,phone,created_at").eq("owner_id",owner).order("created_at",{ascending:false}).limit(100),
-        db.from("manager_sms_messages").select(messageFields).eq("owner_id",owner).order("created_at",{ascending:false}).limit(300),
+        db.from("manager_sms_messages").select(messageFields).eq("owner_id",owner).is("hidden_at",null).order("created_at",{ascending:false}).limit(300),
         listingId ? db.from("listings").select("id,title,address,description,original_url").eq("id",listingId).maybeSingle() : Promise.resolve({data:null,error:null}),
+        db.from("manager_sms_messages").select("id").eq("owner_id",owner).eq("direction","out").in("status",["sent","delivered"]).limit(1),
       ]);
-      return reply({connection:conn,threads:checked(threads),messages:(checked(messages)??[]).reverse(),listing:checked(listing)});
+      return reply({connection:conn?{...conn,sending_verified:(checked(sent)??[]).length>0}:null,threads:checked(threads),messages:(checked(messages)??[]).reverse(),listing:checked(listing)});
     }
     const body=await readJson(request);
     if(body.action==="devices" || body.action==="connect") {
@@ -135,6 +136,16 @@ export async function smsApi(request: Request, authorize: () => Promise<Operator
       if(!thread)throw new SmsError("Nie udało się utworzyć rozmowy.",503);
       return reply({threadId:thread.id});
     }
+    if(body.action==="deleteMessage" || body.action==="clearFailed") {
+      if(!uuid(body.threadId) || (body.action==="deleteMessage"&&!uuid(body.messageId)))throw new SmsError("Nieprawidłowa wiadomość.");
+      // Retain a content-free command/event tombstone so delayed retries cannot resend or restore it.
+      let query=db.from("manager_sms_messages").update({body:"[Usunięto]",hidden_at:new Date().toISOString()}).eq("owner_id",owner).eq("thread_id",body.threadId).is("hidden_at",null);
+      if(body.action==="deleteMessage")query=query.eq("id",body.messageId).in("status",["failed","sent","delivered","received"]);
+      else query=query.eq("status","failed");
+      const removed=checked(await query.select("id"))??[];
+      if(body.action==="deleteMessage"&&!removed.length)throw new SmsError("Ta wiadomość oczekuje na potwierdzenie statusu albo została już usunięta. Odśwież rozmowę.",409);
+      return reply({ok:true,removed:removed.length});
+    }
     if(body.action==="send") {
       if(!uuid(body.threadId)||!uuid(body.commandId)||typeof body.text!=="string"||body.text.trim().length<1||body.text.length>1000)throw new SmsError("Sprawdź rozmowę i treść wiadomości (maksymalnie 1000 znaków).");
       const conn=await connection(db,owner);
@@ -152,7 +163,7 @@ export async function smsApi(request: Request, authorize: () => Promise<Operator
       if(!conn?.enabled)return reply({ok:true,checked:0,unavailable:0});
       const creds=await credentials(db,owner,conn.id);
       const statuses=body.action==="reconcile" ? ["prepared","submitting","unknown","queued","sent","failed"] : ["submitting","unknown","queued","sent","failed"];
-      const pending=checked(await db.from("manager_sms_messages").select("id,status").eq("owner_id",owner).eq("connection_id",conn.id).eq("direction","out").in("status",statuses).or("status.neq.failed,failure_code.is.null").order("status_checked_at",{ascending:true,nullsFirst:true}).limit(3));
+      const pending=checked(await db.from("manager_sms_messages").select("id,status").eq("owner_id",owner).eq("connection_id",conn.id).eq("direction","out").is("hidden_at",null).in("status",statuses).or("status.neq.failed,failure_code.is.null").order("status_checked_at",{ascending:true,nullsFirst:true}).limit(3));
       let verified=0,unavailable=0;
       for(const row of pending??[]) {
         if(row.status==="prepared") { if(body.action==="reconcile")await submitPrepared(db,owner,conn,creds,row.id); continue; }

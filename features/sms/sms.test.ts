@@ -55,6 +55,7 @@ test("database isolates owners, deduplicates sends/replies, excludes unknown SMS
     await db.exec(readFileSync(new URL("../../supabase/migrations/20261221072849_manager_phone_sms.sql",import.meta.url),"utf8"));
     await db.exec(readFileSync(new URL("../../supabase/migrations/20261221082635_manager_sms_diagnostics.sql",import.meta.url),"utf8"));
     await db.exec(readFileSync(new URL("../../supabase/migrations/20261221115115_manager_sms_webhook_repair.sql",import.meta.url),"utf8"));
+    await db.exec(readFileSync(new URL("../../supabase/migrations/20261221115651_manager_sms_history_cleanup.sql",import.meta.url),"utf8"));
     const owner="11111111-1111-4111-8111-111111111111",other="22222222-2222-4222-8222-222222222222",conn="33333333-3333-4333-8333-333333333333",thread="44444444-4444-4444-8444-444444444444",msg="55555555-5555-4555-8555-555555555555";
     await db.query("insert into auth.users values($1),($2)",[owner,other]);
     await db.exec("set role service_role");
@@ -82,6 +83,12 @@ test("database isolates owners, deduplicates sends/replies, excludes unknown SMS
     await db.query("update manager_sms_messages set status='sent',created_at=now()-interval '31 seconds' where direction='out'");
     for(let i=0;i<19;i++)await db.query("insert into manager_sms_messages(id,owner_id,thread_id,direction,body,status,created_at) values(gen_random_uuid(),$1,$2,'out','fixture','sent',now()-interval '31 seconds')",[owner,thread]);
     await assert.rejects(db.query("select manager_sms_prepare($1,$2,gen_random_uuid(),'over limit')",[owner,thread]),/SMS_DAILY_LIMIT/);
+    const unauthorizedHide=await db.query("update manager_sms_messages set body='[Usunięto]',hidden_at=now() where owner_id=$1 and id=$2 and status in ('sent','delivered','failed','received') returning id",[other,msg]);assert.equal(unauthorizedHide.rows.length,0);
+    await db.query("update manager_sms_messages set body='[Usunięto]',hidden_at=now() where owner_id=$1 and id=$2 and status in ('sent','delivered','failed','received')",[owner,msg]);
+    await assert.rejects(db.query("select manager_sms_prepare($1,$2,$3,'hello')",[owner,thread,msg]),/SMS_COMMAND_CONFLICT/);
+    await db.query("update manager_sms_messages set body='[Usunięto]',hidden_at=now() where owner_id=$1 and event_id='evt-known'",[owner]);
+    await db.query("select manager_sms_receive($1,$2,'evt-known','+48600123456','reply',now())",[owner,conn]);
+    assert.equal((await db.query<{body:string}>("select body from manager_sms_messages where owner_id=$1 and event_id='evt-known'",[owner])).rows[0].body,"[Usunięto]","delayed webhook cannot restore deleted text");
     await db.exec("set role authenticated");
     await assert.rejects(db.query("select * from manager_sms_messages"),/permission denied/);
     await assert.rejects(db.query<{c:unknown}>("select manager_sms_credentials($1,$2)",[owner,conn]),/permission denied/);

@@ -1,4 +1,4 @@
-export type SmsConnection = { id: string; device_id: string; device_name: string; sim_number: number; enabled: boolean; last_webhook_at?: string | null; last_webhook_attempt_at?: string | null; last_webhook_error?: string | null; signing_key_updated_at?: string | null };
+export type SmsConnection = { id: string; device_id: string; device_name: string; sim_number: number; enabled: boolean; last_webhook_at?: string | null; last_webhook_attempt_at?: string | null; last_webhook_error?: string | null; signing_key_updated_at?: string | null; sending_verified?: boolean };
 export type SmsThread = { id: string; listing_id: string | null; title: string; phone: string; created_at: string };
 export type SmsMessage = { id: string; thread_id: string; direction: "out" | "in"; body: string; status: string; created_at: string; failure_code?: string | null; status_checked_at?: string | null };
 export type SmsListing = { id: string; title: string | null; address: string | null; description: string | null; original_url: string };

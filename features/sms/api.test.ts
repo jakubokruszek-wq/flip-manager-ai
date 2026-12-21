@@ -11,6 +11,7 @@ class Query implements PromiseLike<{data:unknown;error:null}> {
  constructor(table:string){this.table=table;}
  select(){return this;}
  eq(key:string,value:unknown){this.filters[key]=value;return this;}
+ is(){return this;}
  or(){return this;}
  in(key:string,value:unknown){this.filters[key]=value;return this;}
  update(data:Record<string,unknown>){this.op="update";this.updateData=data;return this;}
@@ -24,8 +25,9 @@ class Query implements PromiseLike<{data:unknown;error:null}> {
   if(this.table==="manager_sms_messages" && this.op==="select" && pendingFixture)data=pendingFixture;
   if(this.table==="manager_sms_messages" && this.op==="select" && resumePrepared)data=[{id:command,status:"prepared"}];
   if(this.table==="manager_sms_messages" && this.op==="update") {
+    if(this.updateData.body==="[Usunięto]")data=[{id:command}];
     if(this.filters.status==="prepared") {if(!claimed){claimed=true;status="submitting";data={id:command,body:"Hello",thread_id:thread,created_at:new Date().toISOString()};}}
-    else if(this.filters.status===status){status=String(this.updateData.status);}
+    else if(this.updateData.status&&this.filters.status===status){status=String(this.updateData.status);}
   }
   return Promise.resolve({data,error:null}).then(resolve,reject);
  }
@@ -99,4 +101,14 @@ test("operator can repair only their selected connection key without sending or 
  assert.equal(result.status,200);assert.deepEqual(await result.json(),{ok:true});
  assert.ok(records.some(x=>x.rpc==="manager_sms_update_signing_key"&&x.p_owner===owner&&x.p_signing_key==="new-fixture-signing-key"));
  assert.equal((await smsApi(request({action:"updateSigningKey",signingKey:"short"}),auth)).status,400);
+});
+
+test("deleting message text is owner/thread scoped, permits only terminal states and performs no phone action",async(t)=>{
+ t.mock.method(globalThis,"fetch",async()=>{throw new Error("history deletion must not contact the phone or cancel an SMS");});
+ const r=await smsApi(request({action:"deleteMessage",threadId:thread,messageId:command,ownerId:"attacker"}),auth);assert.equal(r.status,200);assert.equal((await r.json()).removed,1);
+ const write=[...records].reverse().find(x=>x.body==="[Usunięto]");assert.ok(write);
+ const filters=write.filters as Record<string,unknown>;assert.equal(filters.owner_id,owner);assert.equal(filters.thread_id,thread);assert.equal(filters.id,command);
+ assert.deepEqual(filters.status,["failed","sent","delivered","received"]);
+ const clear=await smsApi(request({action:"clearFailed",threadId:thread}),auth);assert.equal(clear.status,200);
+ const clearWrite=[...records].reverse().find(x=>x.body==="[Usunięto]");assert.equal((clearWrite?.filters as Record<string,unknown>).status,"failed");
 });

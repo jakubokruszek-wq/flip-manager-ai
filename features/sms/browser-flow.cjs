@@ -11,6 +11,8 @@ module.exports=async function smsBrowserFlow(browser,baseUrl,width){
       const request=route.request();const body=request.method()==="POST"?request.postDataJSON():null;
       let json=snapshot;
       if(body?.action==="refresh"&&diagnose){const old=snapshot.messages.find(m=>m.id==="old-failure");old.status="failed";old.failure_code="SMS_PERMISSION";old.status_checked_at=new Date().toISOString();diagnose=false;json={ok:true,checked:1,unavailable:0};}
+      if(body?.action==="deleteMessage"){const index=snapshot.messages.findIndex(m=>m.id===body.messageId);assert.ok(index>=0);snapshot.messages.splice(index,1);json={ok:true,removed:1};}
+      if(body?.action==="clearFailed"){const before=snapshot.messages.length;snapshot.messages=snapshot.messages.filter(m=>m.status!=="failed");json={ok:true,removed:before-snapshot.messages.length};}
       if(body?.action==="devices")json={devices:[{id:"phone-one",name:"Telefon testowy"}]};
       if(body?.action==="connect"){snapshot.connection={id:"connection",device_id:"phone-one",device_name:"Telefon testowy",sim_number:1,enabled:true,last_webhook_error:"SIGNATURE_OR_TIME_INVALID"};json={ok:true};}
       if(body?.action==="updateSigningKey"){assert.equal(body.signingKey,"repaired-fixture-signing-key");snapshot.connection.last_webhook_error=null;snapshot.connection.signing_key_updated_at=new Date().toISOString();json={ok:true};}
@@ -58,6 +60,15 @@ module.exports=async function smsBrowserFlow(browser,baseUrl,width){
     assert.equal(sends,1,"passive refresh does not retry the old proposal");
     await page.getByRole("button",{name:"Przygotuj krótki test telefonu"}).click();
     assert.equal(await message.inputValue(),"Test połączenia Flip Manager.");
+    page.once("dialog",dialog=>dialog.accept());
+    await page.getByLabel("Historia rozmowy").locator("article").filter({hasText:"Stary test"}).getByRole("button",{name:"Usuń z historii"}).click();
+    await page.getByText("Stary test",{exact:true}).waitFor({state:"hidden"});
+    snapshot.messages.push({id:"another-failed",thread_id:"thread",body:"Nieudany test do usunięcia",direction:"out",status:"failed",failure_code:"EXPIRED",created_at:new Date().toISOString()});
+    await page.getByRole("button",{name:"Sprawdź statusy"}).click();
+    page.once("dialog",dialog=>dialog.accept());
+    await page.getByRole("button",{name:"Usuń nieudane próby w tej rozmowie"}).click();
+    await page.getByText("Nieudany test do usunięcia",{exact:true}).waitFor({state:"hidden"});
+    assert.equal(sends,1,"history cleanup never resends messages");
     const size=await page.evaluate(()=>({w:document.documentElement.scrollWidth,i:innerWidth,storage:JSON.stringify({...localStorage,...sessionStorage})}));
     assert.ok(size.w<=size.i+1,`SMS screen overflows at ${width}px`);
     assert.doesNotMatch(size.storage,/fixture-password|fixture-signing-key/);
