@@ -5,6 +5,7 @@ const owner="11111111-1111-4111-8111-111111111111",conn="22222222-2222-4222-8222
 const creds={login:"fixture",password:"fixture",signingKey:"fixture-signing-key"};
 let dbCalls=0,sendCalls=0,receiveCalls=0,claimed=false,failSend=false,resumePrepared=false,status="prepared";
 let pendingFixture:Record<string,unknown>[]|null=null;
+let threadDeletePending=false;
 const records:Record<string,unknown>[]=[];
 class Query implements PromiseLike<{data:unknown;error:null}> {
  table:string;op="select";filters:Record<string,unknown>={};updateData:Record<string,unknown>={};singular=false;
@@ -34,6 +35,8 @@ class Query implements PromiseLike<{data:unknown;error:null}> {
 }
 mock.module("@/lib/supabase/admin",{namedExports:{createAdminClient:()=>{dbCalls++;return {auth:{admin:{getUserById:async()=>({data:{user:{app_metadata:{role:"operator"}}},error:null})}},from:(table:string)=>new Query(table),rpc:async(name:string,args:Record<string,unknown>)=>{
  if(name==="manager_sms_update_signing_key"){records.push({rpc:name,...args});assert.equal(args.p_owner,owner);assert.equal(args.p_connection,conn);return {data:null,error:null};}
+ if(name==="manager_sms_delete_thread"){records.push({rpc:name,...args});return threadDeletePending?{data:null,error:{message:"SMS_THREAD_PENDING"}}:{data:true,error:null};}
+ if(name==="manager_sms_start_thread"||name==="manager_sms_assign_reply"){records.push({rpc:name,...args});return {data:name==="manager_sms_start_thread"?thread:true,error:null};}
  if(name==="manager_sms_credentials")return {data:creds,error:null};
  if(name==="manager_sms_prepare")return {data:{id:command,status},error:null};
  if(name==="manager_sms_receive"){receiveCalls++;assert.equal(args.p_owner,owner);assert.equal(args.p_connection,conn);return {data:false,error:null};}
@@ -111,4 +114,22 @@ test("deleting message text is owner/thread scoped, permits only terminal states
  assert.deepEqual(filters.status,["failed","sent","delivered","received"]);
  const clear=await smsApi(request({action:"clearFailed",threadId:thread}),auth);assert.equal(clear.status,200);
  const clearWrite=[...records].reverse().find(x=>x.body==="[Usunięto]");assert.equal((clearWrite?.filters as Record<string,unknown>).status,"failed");
+});
+
+test("deleting a number uses an owner-scoped atomic RPC and preserves unresolved sends",async(t)=>{
+ t.mock.method(globalThis,"fetch",async()=>{throw new Error("number deletion must not contact the phone");});
+ const r=await smsApi(request({action:"deleteThread",threadId:thread,ownerId:"attacker"}),auth);assert.equal(r.status,200);
+ assert.ok(records.some(x=>x.rpc==="manager_sms_delete_thread"&&x.p_owner===owner&&x.p_thread===thread));
+ threadDeletePending=true;
+ const blocked=await smsApi(request({action:"deleteThread",threadId:thread}),auth);assert.equal(blocked.status,409);threadDeletePending=false;
+});
+
+test("new apartments retain their explicit subject and normalized recipient; reply assignment is owner scoped",async()=>{
+ for(const [title,phone]of [["Miarki","600123456"],["Bracka","600222333"]]){
+  const r=await smsApi(request({action:"start",title,phone,confirmed:true}),auth);assert.equal(r.status,200);
+  assert.ok(records.some(x=>x.rpc==="manager_sms_start_thread"&&x.p_title===title&&x.p_phone===`+48${phone}`&&x.p_owner===owner));
+ }
+ assert.equal((await smsApi(request({action:"start",phone:"600123456",confirmed:true}),auth)).status,400);
+ const a=await smsApi(request({action:"assignReply",messageId:command,threadId:thread,ownerId:"attacker"}),auth);assert.equal(a.status,200);
+ assert.ok(records.some(x=>x.rpc==="manager_sms_assign_reply"&&x.p_owner===owner&&x.p_message===command&&x.p_target===thread));
 });

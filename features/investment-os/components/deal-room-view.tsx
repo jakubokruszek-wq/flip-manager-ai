@@ -54,7 +54,7 @@ export function DealRoomView({ deal, images = [], returnHref = "/flip-finder", s
           <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold">{sourceLabel(deal.facts.source.effectiveValue)}</p><h1 className="type-page-title mt-1 break-words">{title}</h1><p className="mt-1 text-xs text-muted-foreground sm:text-sm">{location || "Lokalizacja nieustalona"} <span className="px-1.5 text-white/30">|</span> {factsSummary(deal)}</p></div>
         </div>
         <div className="flex flex-wrap gap-2 xl:justify-end">
-          <Link className="inline-flex min-h-10 items-center rounded-xl border border-gold/35 px-3 text-sm font-semibold text-gold" href={`/sms?listing=${encodeURIComponent(deal.listingId)}`}>Rozmowa SMS</Link>
+          <Link className="inline-flex min-h-10 items-center rounded-xl border border-gold/35 px-3 text-sm font-semibold text-gold" href={`/sms?listing=${encodeURIComponent(deal.listingId)}&new=1`}>Napisz SMS / złóż propozycję</Link>
           {sourceUrl ? <a className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-gold/35 bg-gold/[0.06] px-3 text-sm font-semibold text-gold outline-none transition hover:bg-gold/[0.12] focus-visible:ring-2 focus-visible:ring-gold" href={sourceUrl} rel="noreferrer" target="_blank">Zobacz ogłoszenie <ExternalLink className="size-4" /></a> : null}
         </div>
       </div>

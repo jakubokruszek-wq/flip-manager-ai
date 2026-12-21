@@ -6,6 +6,7 @@ on:
       - 'app/api/sms/**'
       - 'app/(app)/sms/**'
       - 'supabase/migrations/*manager_phone_sms*'
+      - 'supabase/migrations/*manager_sms*'
       - 'features/auth/route-classification.ts'
       - 'lib/supabase/auth-proxy.ts'
       - '.github/workflows/manager-sms.yml'

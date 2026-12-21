@@ -56,6 +56,7 @@ test("database isolates owners, deduplicates sends/replies, excludes unknown SMS
     await db.exec(readFileSync(new URL("../../supabase/migrations/20261221082635_manager_sms_diagnostics.sql",import.meta.url),"utf8"));
     await db.exec(readFileSync(new URL("../../supabase/migrations/20261221115115_manager_sms_webhook_repair.sql",import.meta.url),"utf8"));
     await db.exec(readFileSync(new URL("../../supabase/migrations/20261221115651_manager_sms_history_cleanup.sql",import.meta.url),"utf8"));
+    await db.exec(readFileSync(new URL("../../supabase/migrations/20261221122108_manager_sms_property_conversations.sql",import.meta.url),"utf8"));
     const owner="11111111-1111-4111-8111-111111111111",other="22222222-2222-4222-8222-222222222222",conn="33333333-3333-4333-8333-333333333333",thread="44444444-4444-4444-8444-444444444444",msg="55555555-5555-4555-8555-555555555555";
     await db.query("insert into auth.users values($1),($2)",[owner,other]);
     await db.exec("set role service_role");
@@ -89,12 +90,37 @@ test("database isolates owners, deduplicates sends/replies, excludes unknown SMS
     await db.query("update manager_sms_messages set body='[Usunięto]',hidden_at=now() where owner_id=$1 and event_id='evt-known'",[owner]);
     await db.query("select manager_sms_receive($1,$2,'evt-known','+48600123456','reply',now())",[owner,conn]);
     assert.equal((await db.query<{body:string}>("select body from manager_sms_messages where owner_id=$1 and event_id='evt-known'",[owner])).rows[0].body,"[Usunięto]","delayed webhook cannot restore deleted text");
+    assert.equal((await db.query<{deleted:boolean}>("select manager_sms_delete_thread($1,$2) as deleted",[other,thread])).rows[0].deleted,false);
+    const pendingThread="66666666-6666-4666-8666-666666666666";
+    await db.query("insert into manager_sms_threads(id,owner_id,title,phone) values($1,$2,'pending fixture','+48600111111')",[pendingThread,owner]);
+    await db.query("insert into manager_sms_messages(id,owner_id,thread_id,connection_id,direction,body,status) values(gen_random_uuid(),$1,$2,$3,'out','pending fixture','prepared')",[owner,pendingThread,conn]);
+    await assert.rejects(db.query("select manager_sms_delete_thread($1,$2)",[owner,pendingThread]),/SMS_THREAD_PENDING/);
+    assert.equal((await db.query<{phone:string}>("select phone from manager_sms_threads where id=$1",[pendingThread])).rows[0].phone,"+48600111111");
+    await db.query("update manager_sms_messages set status='failed' where thread_id=$1",[pendingThread]);
+    await db.query("select manager_sms_delete_thread($1,$2)",[owner,pendingThread]);
+    assert.equal((await db.query<{deleted:boolean}>("select manager_sms_delete_thread($1,$2) as deleted",[owner,thread])).rows[0].deleted,true);
+    const removed=(await db.query<{phone:null;title:string;deleted_at:string}>("select phone,title,deleted_at from manager_sms_threads where id=$1",[thread])).rows[0];assert.equal(removed.phone,null);assert.equal(removed.title,"[Usunięto]");assert.ok(removed.deleted_at);
+    assert.equal((await db.query<{n:number}>("select count(*)::int as n from manager_sms_messages where thread_id=$1 and (body<>'[Usunięto]' or hidden_at is null)",[thread])).rows[0].n,0);
+    assert.equal((await db.query<{saved:boolean}>("select manager_sms_receive($1,$2,'after-deletion','+48600123456','later reply',now()) as saved",[owner,conn])).rows[0].saved,false);
+    await assert.rejects(db.query("select manager_sms_prepare($1,$2,gen_random_uuid(),'new')",[owner,thread]),/SMS_THREAD_NOT_FOUND/);
+    const miarki=(await db.query<{id:string}>("select manager_sms_start_thread($1,'+48600123456','Miarki',null) as id",[owner])).rows[0].id;
+    const bracka=(await db.query<{id:string}>("select manager_sms_start_thread($1,'+48600123456','Bracka',null) as id",[owner])).rows[0].id;
+    assert.notEqual(miarki,bracka);assert.equal((await db.query<{id:string}>("select manager_sms_start_thread($1,'+48600123456','MIARKI',null) as id",[owner])).rows[0].id,miarki);
+    for(const id of [miarki,bracka])await db.query("insert into manager_sms_messages(id,owner_id,thread_id,connection_id,direction,body,status) values(gen_random_uuid(),$1,$2,$3,'out','topic fixture','sent')",[owner,id,conn]);
+    await db.query("select manager_sms_receive($1,$2,'ambiguous-reply','+48600123456','which property?',now())",[owner,conn]);
+    const ambiguous=(await db.query<{id:string;is_inbox:boolean}>("select m.id,t.is_inbox from manager_sms_messages m join manager_sms_threads t on t.id=m.thread_id where m.event_id='ambiguous-reply' and m.owner_id=$1",[owner])).rows[0];assert.equal(ambiguous.is_inbox,true);
+    assert.equal((await db.query<{ok:boolean}>("select manager_sms_assign_reply($1,$2,$3) as ok",[other,ambiguous.id,miarki])).rows[0].ok,false);
+    assert.equal((await db.query<{ok:boolean}>("select manager_sms_assign_reply($1,$2,$3) as ok",[owner,ambiguous.id,miarki])).rows[0].ok,true);
+    assert.equal((await db.query<{thread_id:string}>("select thread_id from manager_sms_messages where id=$1",[ambiguous.id])).rows[0].thread_id,miarki);
+    await db.query("select manager_sms_delete_thread($1,$2)",[owner,miarki]);
+    await db.query("select manager_sms_receive($1,$2,'unique-reply','+48600123456','Bracka reply',now())",[owner,conn]);
+    assert.equal((await db.query<{thread_id:string}>("select thread_id from manager_sms_messages where event_id='unique-reply'")).rows[0].thread_id,bracka);
     await db.exec("set role authenticated");
     await assert.rejects(db.query("select * from manager_sms_messages"),/permission denied/);
     await assert.rejects(db.query<{c:unknown}>("select manager_sms_credentials($1,$2)",[owner,conn]),/permission denied/);
     await db.exec("set role service_role");await db.query("select manager_sms_disconnect($1)",[owner]);
     assert.equal((await db.query<{c:number}>("select count(*)::int as c from vault.secrets")).rows[0].c,0);
-    assert.equal((await db.query<{c:number}>("select count(*)::int as c from manager_sms_messages")).rows[0].c,21);
+    assert.equal((await db.query<{c:number}>("select count(*)::int as c from manager_sms_messages")).rows[0].c,26);
   }finally{await db.close();}
 });
 
