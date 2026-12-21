@@ -95,12 +95,14 @@ export async function smsApi(request: Request, authorize: () => Promise<Operator
     }
     if(body.action==="suggestReply") {
       if(!uuid(body.threadId)||!replyGoals.includes(body.goal as ReplyGoal))throw new SmsError("Wybierz cel odpowiedzi.");
+      const notes=body.notes===undefined?"":body.notes;
+      if(typeof notes!=="string"||notes.length>600)throw new SmsError("Wskazówki mogą mieć maksymalnie 600 znaków.");
       const price=body.price==null?undefined:Number(body.price);
       if((body.goal==="price"&&price===undefined)||(price!==undefined&&(!Number.isFinite(price)||price<1||price>100_000_000)))throw new SmsError("Wpisz cenę swojej propozycji.");
       const target=checked(await db.from("manager_sms_threads").select("id,title").eq("owner_id",owner).eq("id",body.threadId).eq("is_inbox",false).is("deleted_at",null).maybeSingle());
       if(!target)throw new SmsError("Wybierz rozmowę o konkretnym mieszkaniu.",404);
-      const history=checked(await db.from("manager_sms_messages").select("direction,body").eq("owner_id",owner).eq("thread_id",body.threadId).is("hidden_at",null).order("created_at",{ascending:false}).limit(8))??[];
-      return reply(await suggestReply({title:target.title,goal:body.goal as ReplyGoal,price,messages:history.reverse()}));
+      const history=checked(await db.from("manager_sms_messages").select("direction,body").eq("owner_id",owner).eq("thread_id",body.threadId).is("hidden_at",null).order("created_at",{ascending:false}).limit(40))??[];
+      return reply(await suggestReply({title:target.title,goal:body.goal as ReplyGoal,price,notes:notes.trim(),messages:history.reverse()}));
     }
     if(body.action==="pushStatus"||body.action==="disablePush"||body.action==="savePush") {
       if(body.action==="savePush") {
