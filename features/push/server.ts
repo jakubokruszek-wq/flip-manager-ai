@@ -26,7 +26,7 @@ export async function sendPushToAll(payload: PushPayload) {
   for (const subscription of subscriptions) { try { await webpush.sendNotification(subscription, JSON.stringify(payload), { TTL: 300, urgency: "high" }); sent += 1; } catch (error) { failed += 1; const status = statusCode(error); if (status === 404 || status === 410) await disablePushSubscription(subscription.endpoint); else console.error("WEB PUSH ERROR", { endpointHost: safeHost(subscription.endpoint), status, message: error instanceof Error ? error.message : String(error) }); } }
   return { attempted: subscriptions.length, sent, failed };
 }
-export function testPayload(): PushPayload { return { title: "🔥 Test Flip Manager", body: "Powiadomienia działają na tym urządzeniu.", icon: "/icons/flip-manager-192.png", badge: "/icons/flip-manager-192.png", data: { url: "/alerts", eventType: "test" } }; }
+export function testPayload(): PushPayload { return { title: "🔥 Test Flip Manager", body: "Powiadomienia działają na tym urządzeniu.", icon: "/icons/flip-manager-192.png", badge: "/icons/notification-badge.png", data: { url: "/alerts", eventType: "test" } }; }
 
 /** Scoped transport for Finder TOP: no subscription enumeration or broadcast. */
 export async function sendDevicePush(subscription: BrowserPushSubscription, payload: PushPayload) {
