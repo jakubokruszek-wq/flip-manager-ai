@@ -1,5 +1,5 @@
 {
-  "importedAt": "2026-12-20T12:23:25.372Z",
+  "importedAt": "2026-12-21T15:29:26.717Z",
   "sourceUrl": "https://nowa.mapa.lodz.pl/dla-profesjonalistow/",
   "addresses": [
     {
@@ -145,12 +145,6 @@
       "building": "77",
       "latitude": 51.77054309357403,
       "longitude": 19.435931950801585
-    },
-    {
-      "street": "1 Maja",
-      "building": "84/86",
-      "latitude": 51.7693216852316,
-      "longitude": 19.433201798380313
     },
     {
       "street": "1 Maja",
@@ -958,12 +952,6 @@
     },
     {
       "street": "Andrzeja Sacharowa",
-      "building": "19",
-      "latitude": 51.75801213247308,
-      "longitude": 19.539337346223476
-    },
-    {
-      "street": "Andrzeja Sacharowa",
       "building": "1A",
       "latitude": 51.75708341313037,
       "longitude": 19.538565766404577
@@ -1138,12 +1126,6 @@
     },
     {
       "street": "Andrzeja Sacharowa",
-      "building": "97",
-      "latitude": 51.75485026244785,
-      "longitude": 19.549688858753616
-    },
-    {
-      "street": "Andrzeja Sacharowa",
       "building": "99",
       "latitude": 51.754828914368595,
       "longitude": 19.54902014668199
@@ -1273,12 +1255,6 @@
       "building": "12",
       "latitude": 51.7241447415378,
       "longitude": 19.478980079287847
-    },
-    {
-      "street": "Antenowa",
-      "building": "16",
-      "latitude": 51.723897904154995,
-      "longitude": 19.478497125564772
     },
     {
       "street": "Antenowa",
@@ -1810,12 +1786,6 @@
     },
     {
       "street": "Batalionów Chłopskich",
-      "building": "11",
-      "latitude": 51.74333893931751,
-      "longitude": 19.40322556903971
-    },
-    {
-      "street": "Batalionów Chłopskich",
       "building": "12",
       "latitude": 51.7450455957638,
       "longitude": 19.40143878281873
@@ -1891,18 +1861,6 @@
       "building": "19",
       "latitude": 51.72111548789701,
       "longitude": 19.447618198987723
-    },
-    {
-      "street": "Beczkowa",
-      "building": "25",
-      "latitude": 51.720824512236554,
-      "longitude": 19.4483363484152
-    },
-    {
-      "street": "Beczkowa",
-      "building": "42",
-      "latitude": 51.721069615641696,
-      "longitude": 19.448820238383068
     },
     {
       "street": "Bednarska",
@@ -2122,12 +2080,6 @@
     },
     {
       "street": "Beli Bartoka",
-      "building": "7",
-      "latitude": 51.75916148802598,
-      "longitude": 19.52449774417508
-    },
-    {
-      "street": "Beli Bartoka",
       "building": "9",
       "latitude": 51.760437409268846,
       "longitude": 19.52243727329806
@@ -2175,18 +2127,6 @@
       "longitude": 19.45236247633419
     },
     {
-      "street": "Białostocka",
-      "building": "23",
-      "latitude": 51.71960698463857,
-      "longitude": 19.48184150557382
-    },
-    {
-      "street": "Białostocka",
-      "building": "37",
-      "latitude": 51.71928362511141,
-      "longitude": 19.480495677922207
-    },
-    {
       "street": "Biedronkowa",
       "building": "11",
       "latitude": 51.81693907502083,
@@ -2218,12 +2158,6 @@
     },
     {
       "street": "Biedronkowa",
-      "building": "22",
-      "latitude": 51.81668304646709,
-      "longitude": 19.42951739583987
-    },
-    {
-      "street": "Biedronkowa",
       "building": "28",
       "latitude": 51.81730325110258,
       "longitude": 19.42905977258403
@@ -2245,12 +2179,6 @@
       "building": "15",
       "latitude": 51.773764947554724,
       "longitude": 19.39097158472243
-    },
-    {
-      "street": "Biegunowa",
-      "building": "17",
-      "latitude": 51.77392036358665,
-      "longitude": 19.390971107289275
     },
     {
       "street": "Biegunowa",
@@ -2404,12 +2332,6 @@
     },
     {
       "street": "Bł. Wincentego Kadłubka",
-      "building": "31/33",
-      "latitude": 51.73131881183472,
-      "longitude": 19.500678781392434
-    },
-    {
-      "street": "Bł. Wincentego Kadłubka",
       "building": "32",
       "latitude": 51.73281800329026,
       "longitude": 19.50137846764079
@@ -2445,12 +2367,6 @@
       "longitude": 19.437132979943073
     },
     {
-      "street": "Bohaterów Monte Cassino",
-      "building": "60",
-      "latitude": 51.78307979277647,
-      "longitude": 19.382385179041503
-    },
-    {
       "street": "Bojowników Getta Warszawskiego",
       "building": "11",
       "latitude": 51.782913440076506,
@@ -2461,12 +2377,6 @@
       "building": "12",
       "latitude": 51.78292906677916,
       "longitude": 19.4586185717607
-    },
-    {
-      "street": "Bojowników Getta Warszawskiego",
-      "building": "14",
-      "latitude": 51.78306750970781,
-      "longitude": 19.459173352661384
     },
     {
       "street": "Bojowników Getta Warszawskiego",
@@ -2482,6 +2392,12 @@
     },
     {
       "street": "Bojowników Getta Warszawskiego",
+      "building": "3A",
+      "latitude": 51.78220504939457,
+      "longitude": 19.45795569068638
+    },
+    {
+      "street": "Bojowników Getta Warszawskiego",
       "building": "4",
       "latitude": 51.78224881413879,
       "longitude": 19.45555615627022
@@ -2493,22 +2409,10 @@
       "longitude": 19.458324935143462
     },
     {
-      "street": "Bojowników Getta Warszawskiego",
-      "building": "6",
-      "latitude": 51.782417776769144,
-      "longitude": 19.455770144103354
-    },
-    {
       "street": "Bolesława Leśmiana",
       "building": "1",
       "latitude": 51.73143162266835,
       "longitude": 19.49874061595154
-    },
-    {
-      "street": "Bolesława Leśmiana",
-      "building": "1/3",
-      "latitude": 51.731835364576725,
-      "longitude": 19.498913069557123
     },
     {
       "street": "Bolesława Leśmiana",
@@ -2533,12 +2437,6 @@
       "building": "102",
       "latitude": 51.78872142169282,
       "longitude": 19.435997272208578
-    },
-    {
-      "street": "Bolesława Limanowskiego",
-      "building": "125",
-      "latitude": 51.790726884996126,
-      "longitude": 19.429462138464757
     },
     {
       "street": "Bolesława Limanowskiego",
@@ -2659,6 +2557,12 @@
       "building": "218",
       "latitude": 51.79398974332944,
       "longitude": 19.410539540881146
+    },
+    {
+      "street": "Bolesława Limanowskiego",
+      "building": "24",
+      "latitude": 51.78662310892394,
+      "longitude": 19.448421586045313
     },
     {
       "street": "Bolesława Limanowskiego",
@@ -2803,12 +2707,6 @@
       "building": "26",
       "latitude": 51.73680732365367,
       "longitude": 19.56046574288906
-    },
-    {
-      "street": "Bolesława Szczodrego",
-      "building": "6",
-      "latitude": 51.73920649444379,
-      "longitude": 19.564408585888476
     },
     {
       "street": "Bolka Świdnickiego",
@@ -3250,21 +3148,9 @@
     },
     {
       "street": "Chóralna",
-      "building": "10",
-      "latitude": 51.71956688294448,
-      "longitude": 19.489017166805322
-    },
-    {
-      "street": "Chóralna",
       "building": "11",
       "latitude": 51.719980079899635,
       "longitude": 19.487528934246946
-    },
-    {
-      "street": "Chóralna",
-      "building": "12",
-      "latitude": 51.71943612641059,
-      "longitude": 19.488009660506638
     },
     {
       "street": "Chóralna",
@@ -3483,6 +3369,12 @@
       "longitude": 19.442867380088984
     },
     {
+      "street": "Cmentarna",
+      "building": "4/6",
+      "latitude": 51.77478882596755,
+      "longitude": 19.440559859265562
+    },
+    {
       "street": "Codzienna",
       "building": "2",
       "latitude": 51.72028857149356,
@@ -3523,12 +3415,6 @@
       "building": "43/45",
       "latitude": 51.72672913519875,
       "longitude": 19.422155949204036
-    },
-    {
-      "street": "Czahary",
-      "building": "44",
-      "latitude": 51.72669371143682,
-      "longitude": 19.423661848597312
     },
     {
       "street": "Czahary",
@@ -3604,12 +3490,6 @@
     },
     {
       "street": "Częstochowska",
-      "building": "2A",
-      "latitude": 51.750264844795275,
-      "longitude": 19.4872945213718
-    },
-    {
-      "street": "Częstochowska",
       "building": "57",
       "latitude": 51.75099902891151,
       "longitude": 19.497443951047476
@@ -3625,12 +3505,6 @@
       "building": "9",
       "latitude": 51.750145128033004,
       "longitude": 19.488678986558394
-    },
-    {
-      "street": "Dachowa",
-      "building": "4",
-      "latitude": 51.724988392027825,
-      "longitude": 19.479466565263625
     },
     {
       "street": "Daleka",
@@ -3655,12 +3529,6 @@
       "building": "12",
       "latitude": 51.743756581588364,
       "longitude": 19.56714559473833
-    },
-    {
-      "street": "Dąbrówki",
-      "building": "13",
-      "latitude": 51.74276893236582,
-      "longitude": 19.56758690300522
     },
     {
       "street": "Dąbrówki",
@@ -3709,12 +3577,6 @@
       "building": "8",
       "latitude": 51.74389579774218,
       "longitude": 19.564999864157542
-    },
-    {
-      "street": "Demokratyczna",
-      "building": "54",
-      "latitude": 51.710957747768404,
-      "longitude": 19.445292494478682
     },
     {
       "street": "Deotymy",
@@ -4138,12 +4000,6 @@
     },
     {
       "street": "Drewnowska",
-      "building": "11",
-      "latitude": 51.782302279297376,
-      "longitude": 19.451720892143975
-    },
-    {
-      "street": "Drewnowska",
       "building": "13",
       "latitude": 51.782043370575664,
       "longitude": 19.451605569234353
@@ -4228,18 +4084,6 @@
     },
     {
       "street": "Drewnowska",
-      "building": "47",
-      "latitude": 51.78230818703613,
-      "longitude": 19.446693423198983
-    },
-    {
-      "street": "Drewnowska",
-      "building": "47A",
-      "latitude": 51.782365303243,
-      "longitude": 19.447007691845126
-    },
-    {
-      "street": "Drewnowska",
       "building": "49",
       "latitude": 51.78241980501533,
       "longitude": 19.447323522750068
@@ -4309,6 +4153,12 @@
       "building": "77D",
       "latitude": 51.78248925730861,
       "longitude": 19.440973155387507
+    },
+    {
+      "street": "Drewnowska",
+      "building": "9",
+      "latitude": 51.7820693972406,
+      "longitude": 19.452101836852513
     },
     {
       "street": "Drewnowska",
@@ -4411,18 +4261,6 @@
       "building": "8A",
       "latitude": 51.780164188188486,
       "longitude": 19.392864180634067
-    },
-    {
-      "street": "Drwęcka",
-      "building": "2",
-      "latitude": 51.78337646608906,
-      "longitude": 19.492456381788234
-    },
-    {
-      "street": "Drwęcka",
-      "building": "2A",
-      "latitude": 51.78340338685468,
-      "longitude": 19.492160313431476
     },
     {
       "street": "Dzwonowa",
@@ -4612,12 +4450,6 @@
     },
     {
       "street": "Elżbiety Łokietkówny",
-      "building": "5",
-      "latitude": 51.73803632385604,
-      "longitude": 19.574532565977577
-    },
-    {
-      "street": "Elżbiety Łokietkówny",
       "building": "7",
       "latitude": 51.73744352773411,
       "longitude": 19.57428873933198
@@ -4705,12 +4537,6 @@
       "building": "15",
       "latitude": 51.7047312663613,
       "longitude": 19.47474650795501
-    },
-    {
-      "street": "Emilii Sczanieckiej",
-      "building": "23",
-      "latitude": 51.703675955782906,
-      "longitude": 19.476699156576
     },
     {
       "street": "Emilii Sczanieckiej",
@@ -4900,21 +4726,9 @@
     },
     {
       "street": "Familijna",
-      "building": "36",
-      "latitude": 51.72008081914422,
-      "longitude": 19.438295673598653
-    },
-    {
-      "street": "Familijna",
       "building": "38",
       "latitude": 51.720027435134895,
       "longitude": 19.438231575978456
-    },
-    {
-      "street": "Familijna",
-      "building": "40",
-      "latitude": 51.71997075951514,
-      "longitude": 19.438163137126335
     },
     {
       "street": "Feliksa Perla",
@@ -4977,12 +4791,6 @@
       "longitude": 19.538538835430046
     },
     {
-      "street": "Fiodora Dostojewskiego",
-      "building": "8",
-      "latitude": 51.753346212308536,
-      "longitude": 19.537721788662747
-    },
-    {
       "street": "Fiołkowa",
       "building": "10",
       "latitude": 51.809062170211796,
@@ -5029,12 +4837,6 @@
       "building": "5",
       "latitude": 51.74342607995019,
       "longitude": 19.41100747834455
-    },
-    {
-      "street": "Florecistów",
-      "building": "5A",
-      "latitude": 51.743607732070316,
-      "longitude": 19.410030336076822
     },
     {
       "street": "Franciszka Helińskiego",
@@ -5129,8 +4931,8 @@
     {
       "street": "Franciszkańska",
       "building": "18/20",
-      "latitude": 51.782788771715744,
-      "longitude": 19.460457960500964
+      "latitude": 51.78278487394073,
+      "longitude": 19.460457451259998
     },
     {
       "street": "Franciszkańska",
@@ -5275,12 +5077,6 @@
       "building": "72A",
       "latitude": 51.72863237965509,
       "longitude": 19.495573466400955
-    },
-    {
-      "street": "Gabrieli Zapolskiej",
-      "building": "85",
-      "latitude": 51.72858840215045,
-      "longitude": 19.494536301350415
     },
     {
       "street": "Garnizonowa",
@@ -5650,12 +5446,6 @@
     },
     {
       "street": "Gen. Jarosława Dąbrowskiego",
-      "building": "46",
-      "latitude": 51.738116838466176,
-      "longitude": 19.493610447906605
-    },
-    {
-      "street": "Gen. Jarosława Dąbrowskiego",
       "building": "46A",
       "latitude": 51.73802314893062,
       "longitude": 19.494158475665916
@@ -5731,12 +5521,6 @@
       "building": "87",
       "latitude": 51.73666857099818,
       "longitude": 19.49344846934576
-    },
-    {
-      "street": "Gen. Jarosława Dąbrowskiego",
-      "building": "91C",
-      "latitude": 51.735749400233914,
-      "longitude": 19.494900170346543
     },
     {
       "street": "Gen. Jarosława Dąbrowskiego",
@@ -5969,12 +5753,6 @@
     {
       "street": "Gen. Michała Tokarzewskiego",
       "building": "33",
-      "latitude": 51.79062643070415,
-      "longitude": 19.46106216571415
-    },
-    {
-      "street": "Gen. Michała Tokarzewskiego",
-      "building": "35",
       "latitude": 51.79062643070415,
       "longitude": 19.46106216571415
     },
@@ -6355,12 +6133,6 @@
       "building": "11",
       "latitude": 51.78500000005434,
       "longitude": 19.427598238437437
-    },
-    {
-      "street": "Generała Tadeusza Kutrzeby",
-      "building": "2",
-      "latitude": 51.78528585271172,
-      "longitude": 19.43429062930869
     },
     {
       "street": "Generała Tadeusza Kutrzeby",
@@ -6928,12 +6700,6 @@
     },
     {
       "street": "Graniczna",
-      "building": "59E",
-      "latitude": 51.70245540166239,
-      "longitude": 19.460791039678956
-    },
-    {
-      "street": "Graniczna",
       "building": "63A",
       "latitude": 51.70207920836122,
       "longitude": 19.46201799952416
@@ -7006,12 +6772,6 @@
     },
     {
       "street": "Granitowa",
-      "building": "4",
-      "latitude": 51.73218435631007,
-      "longitude": 19.465121573207743
-    },
-    {
-      "street": "Granitowa",
       "building": "6",
       "latitude": 51.731997125137696,
       "longitude": 19.46571764243637
@@ -7021,18 +6781,6 @@
       "building": "10",
       "latitude": 51.72172547828347,
       "longitude": 19.481870429849565
-    },
-    {
-      "street": "Grażyny",
-      "building": "20",
-      "latitude": 51.72123855911174,
-      "longitude": 19.48058102931843
-    },
-    {
-      "street": "Grochowa",
-      "building": "8",
-      "latitude": 51.78027816878614,
-      "longitude": 19.411702012955782
     },
     {
       "street": "Grodzieńska",
@@ -7246,12 +6994,6 @@
     },
     {
       "street": "Harcerska",
-      "building": "3",
-      "latitude": 51.790704856440705,
-      "longitude": 19.48197420706672
-    },
-    {
-      "street": "Harcerska",
       "building": "4",
       "latitude": 51.79071220183887,
       "longitude": 19.480891752188267
@@ -7405,12 +7147,6 @@
       "building": "10",
       "latitude": 51.73930471415064,
       "longitude": 19.490124944039177
-    },
-    {
-      "street": "Henryka Rodakowskiego",
-      "building": "14",
-      "latitude": 51.73966338524413,
-      "longitude": 19.49010099784941
     },
     {
       "street": "Henryka Rodakowskiego",
@@ -7623,12 +7359,6 @@
       "longitude": 19.458041939792906
     },
     {
-      "street": "Hersza Berlińskiego",
-      "building": "8/12",
-      "latitude": 51.78505920292363,
-      "longitude": 19.455766790096217
-    },
-    {
       "street": "Hipoteczna",
       "building": "13",
       "latitude": 51.79432175199721,
@@ -7657,12 +7387,6 @@
       "building": "25",
       "latitude": 51.79702020505902,
       "longitude": 19.43316388659743
-    },
-    {
-      "street": "Hipoteczna",
-      "building": "27",
-      "latitude": 51.79765556277274,
-      "longitude": 19.433357282073196
     },
     {
       "street": "Hipoteczna",
@@ -7749,18 +7473,6 @@
       "longitude": 19.405175226649426
     },
     {
-      "street": "Hufcowa",
-      "building": "22B",
-      "latitude": 51.74957643513097,
-      "longitude": 19.405661276642682
-    },
-    {
-      "street": "Hufcowa",
-      "building": "24",
-      "latitude": 51.74876014803585,
-      "longitude": 19.404967083452
-    },
-    {
       "street": "Hyrna",
       "building": "19",
       "latitude": 51.77875914511467,
@@ -7819,12 +7531,6 @@
       "building": "1",
       "latitude": 51.73044102907669,
       "longitude": 19.45351776907416
-    },
-    {
-      "street": "Ignacego Paderewskiego",
-      "building": "10",
-      "latitude": 51.72810946974658,
-      "longitude": 19.460704903626752
     },
     {
       "street": "Ignacego Paderewskiego",
@@ -8038,12 +7744,6 @@
     },
     {
       "street": "Inowrocławska",
-      "building": "3",
-      "latitude": 51.78866829107922,
-      "longitude": 19.4189392460099
-    },
-    {
-      "street": "Inowrocławska",
       "building": "5",
       "latitude": 51.7878820379503,
       "longitude": 19.41850010310975
@@ -8223,22 +7923,10 @@
       "longitude": 19.439335842465194
     },
     {
-      "street": "Jana Kiepury",
-      "building": "34",
-      "latitude": 51.790732425731,
-      "longitude": 19.543629589767058
-    },
-    {
       "street": "Jana Kochanowskiego",
       "building": "1/3",
       "latitude": 51.79804316462432,
       "longitude": 19.450233281725865
-    },
-    {
-      "street": "Jana Kochanowskiego",
-      "building": "10",
-      "latitude": 51.79641120640347,
-      "longitude": 19.449862562503682
     },
     {
       "street": "Jana Kochanowskiego",
@@ -8263,12 +7951,6 @@
       "building": "6/8",
       "latitude": 51.79615818894875,
       "longitude": 19.450044467993763
-    },
-    {
-      "street": "Jana Matejki",
-      "building": "10",
-      "latitude": 51.78044922111533,
-      "longitude": 19.486378285258102
     },
     {
       "street": "Jana Matejki",
@@ -8301,12 +7983,6 @@
       "longitude": 19.485846714577136
     },
     {
-      "street": "Jana Pawła II",
-      "building": "30",
-      "latitude": 51.74982737635478,
-      "longitude": 19.440720750231883
-    },
-    {
       "street": "Jana Pietrusińskiego",
       "building": "10",
       "latitude": 51.7755861147412,
@@ -8329,12 +8005,6 @@
       "building": "24/28",
       "latitude": 51.77764971795807,
       "longitude": 19.43078462505288
-    },
-    {
-      "street": "Jana Pietrusińskiego",
-      "building": "30",
-      "latitude": 51.77802827648486,
-      "longitude": 19.430731991057755
     },
     {
       "street": "Jana Pietrusińskiego",
@@ -8446,12 +8116,6 @@
     },
     {
       "street": "Janusza Kusocińskiego",
-      "building": "126",
-      "latitude": 51.74690669505704,
-      "longitude": 19.386116745308254
-    },
-    {
-      "street": "Janusza Kusocińskiego",
       "building": "126A",
       "latitude": 51.746575497510534,
       "longitude": 19.386362090105145
@@ -8461,12 +8125,6 @@
       "building": "126B",
       "latitude": 51.74625720899264,
       "longitude": 19.386599755845246
-    },
-    {
-      "street": "Janusza Kusocińskiego",
-      "building": "130",
-      "latitude": 51.74655157066578,
-      "longitude": 19.385399560369027
     },
     {
       "street": "Janusza Kusocińskiego",
@@ -8497,18 +8155,6 @@
       "building": "144",
       "latitude": 51.74650194642855,
       "longitude": 19.383659442179656
-    },
-    {
-      "street": "Janusza Kusocińskiego",
-      "building": "146",
-      "latitude": 51.746183940506704,
-      "longitude": 19.38381802543026
-    },
-    {
-      "street": "Janusza Kusocińskiego",
-      "building": "150",
-      "latitude": 51.74668953471376,
-      "longitude": 19.382726434229845
     },
     {
       "street": "Janusza Kusocińskiego",
@@ -8632,12 +8278,6 @@
     },
     {
       "street": "Jarosława Haśka",
-      "building": "4",
-      "latitude": 51.75563131059832,
-      "longitude": 19.52489587293238
-    },
-    {
-      "street": "Jarosława Haśka",
       "building": "8",
       "latitude": 51.75516823563618,
       "longitude": 19.525861406720765
@@ -8683,12 +8323,6 @@
       "building": "7",
       "latitude": 51.739575745175955,
       "longitude": 19.40948679985046
-    },
-    {
-      "street": "Jasia I Małgosi",
-      "building": "9",
-      "latitude": 51.739648656597645,
-      "longitude": 19.409489053851424
     },
     {
       "street": "Jasień",
@@ -8743,12 +8377,6 @@
       "building": "28",
       "latitude": 51.7208344433729,
       "longitude": 19.429329059402672
-    },
-    {
-      "street": "Jastarnia",
-      "building": "32",
-      "latitude": 51.72011216229143,
-      "longitude": 19.42829636556826
     },
     {
       "street": "Jesionowa",
@@ -8911,12 +8539,6 @@
       "building": "10",
       "latitude": 51.75058802717479,
       "longitude": 19.400367395004412
-    },
-    {
-      "street": "Józefa Babickiego",
-      "building": "12",
-      "latitude": 51.75139565028161,
-      "longitude": 19.399864350144437
     },
     {
       "street": "Józefa Babickiego",
@@ -9202,12 +8824,6 @@
     },
     {
       "street": "Juliana Tuwima",
-      "building": "37",
-      "latitude": 51.766672488524875,
-      "longitude": 19.471881170746606
-    },
-    {
-      "street": "Juliana Tuwima",
       "building": "40",
       "latitude": 51.76648457609893,
       "longitude": 19.466173481341656
@@ -9295,6 +8911,12 @@
       "building": "18",
       "latitude": 51.73115318801845,
       "longitude": 19.472759274701705
+    },
+    {
+      "street": "Juliana Ursyna Niemcewicza",
+      "building": "24",
+      "latitude": 51.73053627993209,
+      "longitude": 19.47388849891645
     },
     {
       "street": "Juliana Ursyna Niemcewicza",
@@ -9424,12 +9046,6 @@
     },
     {
       "street": "Juliusza Kossaka",
-      "building": "25",
-      "latitude": 51.73769899227786,
-      "longitude": 19.499700947434214
-    },
-    {
-      "street": "Juliusza Kossaka",
       "building": "4",
       "latitude": 51.73973451644652,
       "longitude": 19.50125368596607
@@ -9454,12 +9070,6 @@
     },
     {
       "street": "Juliusza Kossaka",
-      "building": "8",
-      "latitude": 51.739733053280794,
-      "longitude": 19.502274127589825
-    },
-    {
-      "street": "Juliusza Kossaka",
       "building": "9",
       "latitude": 51.73879043315859,
       "longitude": 19.499743484714568
@@ -9475,12 +9085,6 @@
       "building": "19/21",
       "latitude": 51.73521178653085,
       "longitude": 19.475662521807333
-    },
-    {
-      "street": "Juliusza Słowackiego",
-      "building": "22",
-      "latitude": 51.73539791799737,
-      "longitude": 19.47673081735023
     },
     {
       "street": "Juliusza Słowackiego",
@@ -9535,6 +9139,12 @@
       "building": "2C",
       "latitude": 51.78845953730191,
       "longitude": 19.382343400935905
+    },
+    {
+      "street": "Kaczeńcowa",
+      "building": "2D",
+      "latitude": 51.78828994254468,
+      "longitude": 19.3817229191482
     },
     {
       "street": "Kaczeńcowa",
@@ -9597,12 +9207,6 @@
       "longitude": 19.4763171821848
     },
     {
-      "street": "Kaliska",
-      "building": "8",
-      "latitude": 51.742805489405875,
-      "longitude": 19.47653816043458
-    },
-    {
       "street": "Karla Dedeciusa",
       "building": "1",
       "latitude": 51.74253778442627,
@@ -9637,12 +9241,6 @@
       "building": "14",
       "latitude": 51.7616266580063,
       "longitude": 19.53947001378428
-    },
-    {
-      "street": "Karola Adamieckiego",
-      "building": "2",
-      "latitude": 51.762187207657654,
-      "longitude": 19.54053165650774
     },
     {
       "street": "Karola Adamieckiego",
@@ -9889,12 +9487,6 @@
       "building": "20",
       "latitude": 51.727141839751425,
       "longitude": 19.4530705826899
-    },
-    {
-      "street": "Karpacka",
-      "building": "8",
-      "latitude": 51.728329583362786,
-      "longitude": 19.45108470865782
     },
     {
       "street": "Karpia",
@@ -10168,12 +9760,6 @@
     },
     {
       "street": "Klonowa",
-      "building": "28/30",
-      "latitude": 51.78718893428319,
-      "longitude": 19.428337324328986
-    },
-    {
-      "street": "Klonowa",
       "building": "3",
       "latitude": 51.790010114438296,
       "longitude": 19.429103330863693
@@ -10216,12 +9802,6 @@
     },
     {
       "street": "Kolarska",
-      "building": "34",
-      "latitude": 51.738274276972284,
-      "longitude": 19.374586956111063
-    },
-    {
-      "street": "Kolarska",
       "building": "56",
       "latitude": 51.739641060728744,
       "longitude": 19.37407369821695
@@ -10243,12 +9823,6 @@
       "building": "5",
       "latitude": 51.78673067519166,
       "longitude": 19.466187829594826
-    },
-    {
-      "street": "Kolumny",
-      "building": "145",
-      "latitude": 51.70816548901209,
-      "longitude": 19.511292705520784
     },
     {
       "street": "Kolumny",
@@ -10363,12 +9937,6 @@
       "building": "242K",
       "latitude": 51.712019277850004,
       "longitude": 19.530254766445395
-    },
-    {
-      "street": "Kolumny",
-      "building": "38",
-      "latitude": 51.71053920199361,
-      "longitude": 19.493788221013087
     },
     {
       "street": "Kolumny",
@@ -10543,42 +10111,6 @@
       "building": "572S",
       "latitude": 51.71247515637477,
       "longitude": 19.597315761429734
-    },
-    {
-      "street": "Kolumny",
-      "building": "572T",
-      "latitude": 51.71277029358911,
-      "longitude": 19.597546450805027
-    },
-    {
-      "street": "Kolumny",
-      "building": "572U",
-      "latitude": 51.71285486072126,
-      "longitude": 19.59761286471314
-    },
-    {
-      "street": "Kolumny",
-      "building": "572W",
-      "latitude": 51.71314844214947,
-      "longitude": 19.59784289832844
-    },
-    {
-      "street": "Kolumny",
-      "building": "572X",
-      "latitude": 51.713233065314554,
-      "longitude": 19.597909144640067
-    },
-    {
-      "street": "Kolumny",
-      "building": "572Y",
-      "latitude": 51.713527635572376,
-      "longitude": 19.598140452753352
-    },
-    {
-      "street": "Kolumny",
-      "building": "572Z",
-      "latitude": 51.71361247213195,
-      "longitude": 19.598206730943232
     },
     {
       "street": "Kołobrzeska",
@@ -11260,12 +10792,6 @@
     },
     {
       "street": "Kpt Pilota Franciszka Żwirki",
-      "building": "23A",
-      "latitude": 51.75599407889408,
-      "longitude": 19.44951493097027
-    },
-    {
-      "street": "Kpt Pilota Franciszka Żwirki",
       "building": "23B",
       "latitude": 51.756503143187004,
       "longitude": 19.449414267773847
@@ -11290,12 +10816,6 @@
     },
     {
       "street": "Kpt. Stanisława Sojczyńskiego \"Warszyca\"",
-      "building": "12",
-      "latitude": 51.787305125097475,
-      "longitude": 19.46565535870983
-    },
-    {
-      "street": "Kpt. Stanisława Sojczyńskiego \"Warszyca\"",
       "building": "14",
       "latitude": 51.787305125097475,
       "longitude": 19.46565535870983
@@ -11305,12 +10825,6 @@
       "building": "2",
       "latitude": 51.787305125097475,
       "longitude": 19.46565535870983
-    },
-    {
-      "street": "Kpt. Stanisława Sojczyńskiego \"Warszyca\"",
-      "building": "5",
-      "latitude": 51.786945370593415,
-      "longitude": 19.46673119669553
     },
     {
       "street": "Kpt. Stanisława Sojczyńskiego \"Warszyca\"",
@@ -11341,12 +10855,6 @@
       "building": "23",
       "latitude": 51.77109483981179,
       "longitude": 19.44191040019247
-    },
-    {
-      "street": "Kpt. Stefana Pogonowskiego",
-      "building": "24",
-      "latitude": 51.770926282181655,
-      "longitude": 19.4424339827747
     },
     {
       "street": "Kpt. Stefana Pogonowskiego",
@@ -11395,12 +10903,6 @@
       "building": "6",
       "latitude": 51.77403793236037,
       "longitude": 19.44259019943895
-    },
-    {
-      "street": "Kpt. Stefana Pogonowskiego",
-      "building": "61/63",
-      "latitude": 51.765776604332785,
-      "longitude": 19.44244849117922
     },
     {
       "street": "Kpt. Stefana Pogonowskiego",
@@ -11488,12 +10990,6 @@
     },
     {
       "street": "Krawiecka",
-      "building": "12",
-      "latitude": 51.78781306972673,
-      "longitude": 19.460807075048454
-    },
-    {
-      "street": "Krawiecka",
       "building": "12A",
       "latitude": 51.78781306972673,
       "longitude": 19.460807075048454
@@ -11501,12 +10997,6 @@
     {
       "street": "Krawiecka",
       "building": "14A",
-      "latitude": 51.788057273326416,
-      "longitude": 19.46087400223668
-    },
-    {
-      "street": "Krawiecka",
-      "building": "16",
       "latitude": 51.788057273326416,
       "longitude": 19.46087400223668
     },
@@ -11584,18 +11074,6 @@
     },
     {
       "street": "Krucza",
-      "building": "11",
-      "latitude": 51.74242910888403,
-      "longitude": 19.467386445023525
-    },
-    {
-      "street": "Krucza",
-      "building": "2",
-      "latitude": 51.743475833256674,
-      "longitude": 19.467414149053518
-    },
-    {
-      "street": "Krucza",
       "building": "24",
       "latitude": 51.74138433402924,
       "longitude": 19.468567732932026
@@ -11617,12 +11095,6 @@
       "building": "18A",
       "latitude": 51.75580395178984,
       "longitude": 19.418138479241367
-    },
-    {
-      "street": "Krzemieniecka",
-      "building": "20",
-      "latitude": 51.75650008295605,
-      "longitude": 19.418074387799848
     },
     {
       "street": "Krzemieniecka",
@@ -11725,12 +11197,6 @@
       "building": "5B",
       "latitude": 51.790708954708855,
       "longitude": 19.408953471281336
-    },
-    {
-      "street": "Ks. Abp Jana Pawła Woronicza",
-      "building": "5C",
-      "latitude": 51.790905978576454,
-      "longitude": 19.4088669151453
     },
     {
       "street": "Ks. Abp Jana Pawła Woronicza",
@@ -12238,12 +11704,6 @@
     },
     {
       "street": "Ks. Kardynała Stefana Wyszyńskiego",
-      "building": "61",
-      "latitude": 51.74456907833671,
-      "longitude": 19.39054566302363
-    },
-    {
-      "street": "Ks. Kardynała Stefana Wyszyńskiego",
       "building": "63",
       "latitude": 51.74457165218281,
       "longitude": 19.389566909915327
@@ -12259,12 +11719,6 @@
       "building": "68",
       "latitude": 51.74410163476449,
       "longitude": 19.39319055688339
-    },
-    {
-      "street": "Ks. Kardynała Stefana Wyszyńskiego",
-      "building": "69",
-      "latitude": 51.74496060803974,
-      "longitude": 19.38805995168555
     },
     {
       "street": "Ks. Kardynała Stefana Wyszyńskiego",
@@ -12724,12 +12178,6 @@
     },
     {
       "street": "Lechicka",
-      "building": "24",
-      "latitude": 51.806948027541736,
-      "longitude": 19.36439214346729
-    },
-    {
-      "street": "Lechicka",
       "building": "27",
       "latitude": 51.80731763347495,
       "longitude": 19.366167957271657
@@ -13120,12 +12568,6 @@
     },
     {
       "street": "Lipowa",
-      "building": "64",
-      "latitude": 51.76490870522352,
-      "longitude": 19.44546047715119
-    },
-    {
-      "street": "Lipowa",
       "building": "71",
       "latitude": 51.76406089176639,
       "longitude": 19.444820188990548
@@ -13177,12 +12619,6 @@
       "building": "121A",
       "latitude": 51.77729057097,
       "longitude": 19.53832610988939
-    },
-    {
-      "street": "Listopadowa",
-      "building": "121B",
-      "latitude": 51.777388681716126,
-      "longitude": 19.537448795616235
     },
     {
       "street": "Listopadowa",
@@ -13276,12 +12712,6 @@
     },
     {
       "street": "Liściasta",
-      "building": "48",
-      "latitude": 51.80709744395243,
-      "longitude": 19.432468231444837
-    },
-    {
-      "street": "Liściasta",
       "building": "50A",
       "latitude": 51.80743180681066,
       "longitude": 19.430808990533155
@@ -13348,12 +12778,6 @@
     },
     {
       "street": "Liściasta",
-      "building": "74A",
-      "latitude": 51.807835226180885,
-      "longitude": 19.428045007441504
-    },
-    {
-      "street": "Liściasta",
       "building": "74B",
       "latitude": 51.80771429186266,
       "longitude": 19.42851738845798
@@ -13369,12 +12793,6 @@
       "building": "74D/74F",
       "latitude": 51.80720231578886,
       "longitude": 19.428251621089505
-    },
-    {
-      "street": "Liściasta",
-      "building": "74F",
-      "latitude": 51.807061818739356,
-      "longitude": 19.428174498700113
     },
     {
       "street": "Lniana",
@@ -13417,12 +12835,6 @@
       "building": "15",
       "latitude": 51.79834351130645,
       "longitude": 19.379323277565977
-    },
-    {
-      "street": "Lniana",
-      "building": "16",
-      "latitude": 51.79532167937115,
-      "longitude": 19.380770815817748
     },
     {
       "street": "Lniana",
@@ -13522,18 +12934,6 @@
     },
     {
       "street": "Lniana",
-      "building": "4",
-      "latitude": 51.7954938392289,
-      "longitude": 19.38336261616745
-    },
-    {
-      "street": "Lniana",
-      "building": "5",
-      "latitude": 51.79739980667762,
-      "longitude": 19.38254570040909
-    },
-    {
-      "street": "Lniana",
       "building": "6",
       "latitude": 51.795251213082025,
       "longitude": 19.382568270454556
@@ -13585,12 +12985,6 @@
       "building": "17",
       "latitude": 51.729978960750564,
       "longitude": 19.46932235462384
-    },
-    {
-      "street": "Lokatorska",
-      "building": "4",
-      "latitude": 51.73090219815158,
-      "longitude": 19.47343255703359
     },
     {
       "street": "Lokatorska",
@@ -13669,12 +13063,6 @@
       "building": "32",
       "latitude": 51.7415278486862,
       "longitude": 19.475615918600166
-    },
-    {
-      "street": "Lubelska",
-      "building": "4/6",
-      "latitude": 51.74438836360181,
-      "longitude": 19.474068002273807
     },
     {
       "street": "Lucjana Rydla",
@@ -13807,12 +13195,6 @@
       "building": "17",
       "latitude": 51.76205065257549,
       "longitude": 19.451664562960566
-    },
-    {
-      "street": "Ludwika Zamenhofa",
-      "building": "18",
-      "latitude": 51.76163409747475,
-      "longitude": 19.451744903244567
     },
     {
       "street": "Ludwika Zamenhofa",
@@ -13966,12 +13348,6 @@
     },
     {
       "street": "Lutomierska",
-      "building": "2",
-      "latitude": 51.7828042969146,
-      "longitude": 19.452394419440047
-    },
-    {
-      "street": "Lutomierska",
       "building": "2/6",
       "latitude": 51.7828042969146,
       "longitude": 19.452394419440047
@@ -14122,6 +13498,12 @@
     },
     {
       "street": "Łagiewnicka",
+      "building": "45A",
+      "latitude": 51.79015366521848,
+      "longitude": 19.455081003170655
+    },
+    {
+      "street": "Łagiewnicka",
       "building": "59",
       "latitude": 51.79263643332469,
       "longitude": 19.45539094481719
@@ -14215,12 +13597,6 @@
       "building": "20B",
       "latitude": 51.79258132768739,
       "longitude": 19.396884181783022
-    },
-    {
-      "street": "Łanowa",
-      "building": "24",
-      "latitude": 51.79389081051427,
-      "longitude": 19.397267872762043
     },
     {
       "street": "Łanowa",
@@ -14357,8 +13733,8 @@
     {
       "street": "Łąkowa",
       "building": "13",
-      "latitude": 51.76099829325085,
-      "longitude": 19.440803518294096
+      "latitude": 51.7608898273493,
+      "longitude": 19.44043359239666
     },
     {
       "street": "Łąkowa",
@@ -14425,12 +13801,6 @@
       "building": "26",
       "latitude": 51.74760011112628,
       "longitude": 19.484487602717707
-    },
-    {
-      "street": "Łęczycka",
-      "building": "4",
-      "latitude": 51.750187291181824,
-      "longitude": 19.48376714489156
     },
     {
       "street": "Łęczycka",
@@ -14824,12 +14194,6 @@
     },
     {
       "street": "Mahatmy Gandhiego",
-      "building": "18",
-      "latitude": 51.78333377304592,
-      "longitude": 19.430051306377546
-    },
-    {
-      "street": "Mahatmy Gandhiego",
       "building": "19",
       "latitude": 51.78402557463052,
       "longitude": 19.428570635585782
@@ -14854,12 +14218,6 @@
     },
     {
       "street": "Mahatmy Gandhiego",
-      "building": "2",
-      "latitude": 51.78353218468145,
-      "longitude": 19.436898866906837
-    },
-    {
-      "street": "Mahatmy Gandhiego",
       "building": "20",
       "latitude": 51.78334835592803,
       "longitude": 19.42944519175044
@@ -14881,12 +14239,6 @@
       "building": "24",
       "latitude": 51.783378333606244,
       "longitude": 19.428234943360998
-    },
-    {
-      "street": "Mahatmy Gandhiego",
-      "building": "25A",
-      "latitude": 51.7845710046671,
-      "longitude": 19.424569691142516
     },
     {
       "street": "Mahatmy Gandhiego",
@@ -14989,18 +14341,6 @@
       "building": "33",
       "latitude": 51.74176447987802,
       "longitude": 19.398143418012346
-    },
-    {
-      "street": "Maratońska",
-      "building": "35",
-      "latitude": 51.739907463664714,
-      "longitude": 19.397527521442424
-    },
-    {
-      "street": "Maratońska",
-      "building": "37",
-      "latitude": 51.7406115107991,
-      "longitude": 19.39696414685786
     },
     {
       "street": "Maratońska",
@@ -15178,12 +14518,6 @@
     },
     {
       "street": "Marcina Kasprzaka",
-      "building": "19/21",
-      "latitude": 51.775487700298214,
-      "longitude": 19.4276183451004
-    },
-    {
-      "street": "Marcina Kasprzaka",
       "building": "20",
       "latitude": 51.775593161984446,
       "longitude": 19.42708809901593
@@ -15310,12 +14644,6 @@
     },
     {
       "street": "Mariana Cynarskiego",
-      "building": "8",
-      "latitude": 51.74103790866483,
-      "longitude": 19.57476901244711
-    },
-    {
-      "street": "Mariana Cynarskiego",
       "building": "8A",
       "latitude": 51.74114221943763,
       "longitude": 19.57418427456406
@@ -15385,12 +14713,6 @@
       "building": "30",
       "latitude": 51.76144991693557,
       "longitude": 19.443207436053928
-    },
-    {
-      "street": "Marii Skłodowskiej-Curie",
-      "building": "36",
-      "latitude": 51.761440813804974,
-      "longitude": 19.442106492959798
     },
     {
       "street": "Marii Skłodowskiej-Curie",
@@ -15604,12 +14926,6 @@
     },
     {
       "street": "Marynarska",
-      "building": "17",
-      "latitude": 51.78777901599173,
-      "longitude": 19.464633430505625
-    },
-    {
-      "street": "Marynarska",
       "building": "17A",
       "latitude": 51.78777901599173,
       "longitude": 19.464633430505625
@@ -15655,18 +14971,6 @@
       "building": "44A",
       "latitude": 51.789973181561685,
       "longitude": 19.46420481671346
-    },
-    {
-      "street": "Marynarska",
-      "building": "46",
-      "latitude": 51.79045415842724,
-      "longitude": 19.46419685453982
-    },
-    {
-      "street": "Marynarska",
-      "building": "48",
-      "latitude": 51.79045415842724,
-      "longitude": 19.46419685453982
     },
     {
       "street": "Marynarska",
@@ -15727,12 +15031,6 @@
       "building": "102D",
       "latitude": 51.799106252505815,
       "longitude": 19.462994515818647
-    },
-    {
-      "street": "Marysińska",
-      "building": "104B",
-      "latitude": 51.79953429459892,
-      "longitude": 19.46427410467116
     },
     {
       "street": "Marysińska",
@@ -15861,12 +15159,6 @@
       "longitude": 19.46422857090576
     },
     {
-      "street": "Marysińska",
-      "building": "99",
-      "latitude": 51.79553643779708,
-      "longitude": 19.465815685366877
-    },
-    {
       "street": "Maszynowa",
       "building": "10",
       "latitude": 51.7630650820162,
@@ -15963,12 +15255,6 @@
       "longitude": 19.487455646731977
     },
     {
-      "street": "Michała",
-      "building": "8",
-      "latitude": 51.71684622168012,
-      "longitude": 19.4835419833471
-    },
-    {
       "street": "Michała Bałuckiego",
       "building": "10/12",
       "latitude": 51.73623207402164,
@@ -15985,12 +15271,6 @@
       "building": "6/8",
       "latitude": 51.736416698180776,
       "longitude": 19.490799835851302
-    },
-    {
-      "street": "Michała Drzymały",
-      "building": "34",
-      "latitude": 51.72421969793346,
-      "longitude": 19.427959565649118
     },
     {
       "street": "Michała Lermontowa",
@@ -16096,12 +15376,6 @@
     },
     {
       "street": "Mieczysławy Ćwiklińskiej",
-      "building": "1",
-      "latitude": 51.75334320022277,
-      "longitude": 19.536603659478423
-    },
-    {
-      "street": "Mieczysławy Ćwiklińskiej",
       "building": "10",
       "latitude": 51.754190383239084,
       "longitude": 19.5347540015818
@@ -16174,12 +15448,6 @@
     },
     {
       "street": "Miedziana",
-      "building": "10",
-      "latitude": 51.762320116257136,
-      "longitude": 19.478440361302795
-    },
-    {
-      "street": "Miedziana",
       "building": "11",
       "latitude": 51.762072425016754,
       "longitude": 19.480031744193905
@@ -16225,12 +15493,6 @@
       "building": "9",
       "latitude": 51.71565804112608,
       "longitude": 19.489107349404787
-    },
-    {
-      "street": "Mieszkalna",
-      "building": "53",
-      "latitude": 51.71825042706734,
-      "longitude": 19.47400224297717
     },
     {
       "street": "Mikołaja Gogola",
@@ -16336,12 +15598,6 @@
     },
     {
       "street": "Mikołaja Kopernika",
-      "building": "35",
-      "latitude": 51.76139166903083,
-      "longitude": 19.44526506826325
-    },
-    {
-      "street": "Mikołaja Kopernika",
       "building": "4",
       "latitude": 51.7632275777294,
       "longitude": 19.452091331692703
@@ -16438,12 +15694,6 @@
     },
     {
       "street": "Milionowa",
-      "building": "1",
-      "latitude": 51.74615951003327,
-      "longitude": 19.46323993111695
-    },
-    {
-      "street": "Milionowa",
       "building": "100",
       "latitude": 51.75684864268964,
       "longitude": 19.522262694232694
@@ -16459,12 +15709,6 @@
       "building": "261",
       "latitude": 51.75439748878043,
       "longitude": 19.5240425540269
-    },
-    {
-      "street": "Milionowa",
-      "building": "27A",
-      "latitude": 51.75014883430282,
-      "longitude": 19.48122483018285
     },
     {
       "street": "Milionowa",
@@ -16654,18 +15898,6 @@
     },
     {
       "street": "Młynarska",
-      "building": "42B",
-      "latitude": 51.789651509894206,
-      "longitude": 19.457458771651478
-    },
-    {
-      "street": "Młynarska",
-      "building": "45",
-      "latitude": 51.789358660955244,
-      "longitude": 19.458695096819284
-    },
-    {
-      "street": "Młynarska",
       "building": "47",
       "latitude": 51.789617229740784,
       "longitude": 19.458691848157095
@@ -16687,12 +15919,6 @@
       "building": "8",
       "latitude": 51.78528865366042,
       "longitude": 19.45808314715759
-    },
-    {
-      "street": "Młynarska",
-      "building": "9",
-      "latitude": 51.785399442704225,
-      "longitude": 19.45843975230335
     },
     {
       "street": "Modra",
@@ -16765,12 +15991,6 @@
       "building": "8A",
       "latitude": 51.79002462904628,
       "longitude": 19.42587203123179
-    },
-    {
-      "street": "Morska",
-      "building": "6",
-      "latitude": 51.71721107527137,
-      "longitude": 19.448361657774228
     },
     {
       "street": "Moryca Welta",
@@ -16882,12 +16102,6 @@
     },
     {
       "street": "Mulinowicza",
-      "building": "15",
-      "latitude": 51.71416004064455,
-      "longitude": 19.495793523457397
-    },
-    {
-      "street": "Mulinowicza",
       "building": "19",
       "latitude": 51.714320901896386,
       "longitude": 19.496272078964733
@@ -16903,12 +16117,6 @@
       "building": "11",
       "latitude": 51.79646094107729,
       "longitude": 19.44729446985225
-    },
-    {
-      "street": "Murarska",
-      "building": "17",
-      "latitude": 51.79696944631553,
-      "longitude": 19.448805242720937
     },
     {
       "street": "Murarska",
@@ -16987,12 +16195,6 @@
       "building": "19/21",
       "latitude": 51.73067554524221,
       "longitude": 19.462994280176865
-    },
-    {
-      "street": "Myśliwska",
-      "building": "23",
-      "latitude": 51.73014255737382,
-      "longitude": 19.463199035561974
     },
     {
       "street": "Myśliwska",
@@ -17512,12 +16714,6 @@
     },
     {
       "street": "Nowe Sady",
-      "building": "53",
-      "latitude": 51.73999425986516,
-      "longitude": 19.4339588563976
-    },
-    {
-      "street": "Nowe Sady",
       "building": "53A",
       "latitude": 51.73994979800363,
       "longitude": 19.43362594903362
@@ -17530,27 +16726,9 @@
     },
     {
       "street": "Nowe Sady",
-      "building": "86",
-      "latitude": 51.735137869623074,
-      "longitude": 19.434339004476282
-    },
-    {
-      "street": "Nowe Sady",
       "building": "87",
       "latitude": 51.735126144702,
       "longitude": 19.433332165692946
-    },
-    {
-      "street": "Nowogrodzka",
-      "building": "23B",
-      "latitude": 51.76704683634695,
-      "longitude": 19.514879321726877
-    },
-    {
-      "street": "Nowogrodzka",
-      "building": "23C",
-      "latitude": 51.766900729284544,
-      "longitude": 19.514920208310517
     },
     {
       "street": "Nowogrodzka",
@@ -17575,12 +16753,6 @@
       "building": "2/10",
       "latitude": 51.79104157489677,
       "longitude": 19.482625736251244
-    },
-    {
-      "street": "Nowopolska",
-      "building": "20",
-      "latitude": 51.79233799328084,
-      "longitude": 19.482145671027986
     },
     {
       "street": "Nowopolska",
@@ -17824,12 +16996,6 @@
     },
     {
       "street": "Obywatelska",
-      "building": "27",
-      "latitude": 51.73660039105795,
-      "longitude": 19.451812170509797
-    },
-    {
-      "street": "Obywatelska",
       "building": "31-43",
       "latitude": 51.73661191647271,
       "longitude": 19.450328344199868
@@ -17998,12 +17164,6 @@
     },
     {
       "street": "Ogniskowa",
-      "building": "18",
-      "latitude": 51.72149781484129,
-      "longitude": 19.495828261957126
-    },
-    {
-      "street": "Ogniskowa",
       "building": "5",
       "latitude": 51.7209080864576,
       "longitude": 19.498130875127316
@@ -18097,6 +17257,12 @@
       "building": "7",
       "latitude": 51.82115429178558,
       "longitude": 19.435156529761432
+    },
+    {
+      "street": "Okoniowa",
+      "building": "7A",
+      "latitude": 51.82088811860921,
+      "longitude": 19.435216652090478
     },
     {
       "street": "Okoniowa",
@@ -18226,12 +17392,6 @@
     },
     {
       "street": "Olimpijska",
-      "building": "5",
-      "latitude": 51.74637012163649,
-      "longitude": 19.413740054294113
-    },
-    {
-      "street": "Olimpijska",
       "building": "7",
       "latitude": 51.74538917563734,
       "longitude": 19.41289708446818
@@ -18346,18 +17506,6 @@
     },
     {
       "street": "Organizacji \"Wolność I Niezawisłość\"",
-      "building": "4",
-      "latitude": 51.787718482590705,
-      "longitude": 19.455295775467096
-    },
-    {
-      "street": "Organizacji \"Wolność I Niezawisłość\"",
-      "building": "41",
-      "latitude": 51.78787697575737,
-      "longitude": 19.463756546216803
-    },
-    {
-      "street": "Organizacji \"Wolność I Niezawisłość\"",
       "building": "43",
       "latitude": 51.78787697575737,
       "longitude": 19.463756546216803
@@ -18376,12 +17524,6 @@
     },
     {
       "street": "Organizacji \"Wolność I Niezawisłość\"",
-      "building": "52",
-      "latitude": 51.78876145733212,
-      "longitude": 19.46495273044927
-    },
-    {
-      "street": "Organizacji \"Wolność I Niezawisłość\"",
       "building": "52A",
       "latitude": 51.788906219946426,
       "longitude": 19.46469368722043
@@ -18389,12 +17531,6 @@
     {
       "street": "Organizacji \"Wolność I Niezawisłość\"",
       "building": "54",
-      "latitude": 51.78879480902942,
-      "longitude": 19.465830683422194
-    },
-    {
-      "street": "Organizacji \"Wolność I Niezawisłość\"",
-      "building": "54A",
       "latitude": 51.78879480902942,
       "longitude": 19.465830683422194
     },
@@ -18511,12 +17647,6 @@
       "building": "5",
       "latitude": 51.7733174186186,
       "longitude": 19.40646695658595
-    },
-    {
-      "street": "Osiedlowa",
-      "building": "2",
-      "latitude": 51.78628217138231,
-      "longitude": 19.44597837573744
     },
     {
       "street": "Osiedlowa",
@@ -18910,12 +18040,6 @@
     },
     {
       "street": "Pasjonistów",
-      "building": "12",
-      "latitude": 51.79403450561852,
-      "longitude": 19.388024208809135
-    },
-    {
-      "street": "Pasjonistów",
       "building": "14",
       "latitude": 51.79407732451157,
       "longitude": 19.387513416286296
@@ -19030,12 +18154,6 @@
     },
     {
       "street": "Piasta",
-      "building": "46A",
-      "latitude": 51.737185200033295,
-      "longitude": 19.44364635694597
-    },
-    {
-      "street": "Piasta",
       "building": "56/66",
       "latitude": 51.73846620317238,
       "longitude": 19.443739656607097
@@ -19045,12 +18163,6 @@
       "building": "25",
       "latitude": 51.743216302600025,
       "longitude": 19.569210702783497
-    },
-    {
-      "street": "Piasta Kołodzieja",
-      "building": "27",
-      "latitude": 51.742358736973124,
-      "longitude": 19.56882678455139
     },
     {
       "street": "Pieniny",
@@ -19384,12 +18496,6 @@
     },
     {
       "street": "Pierwszej Dywizji",
-      "building": "12",
-      "latitude": 51.7889754164666,
-      "longitude": 19.46076076962287
-    },
-    {
-      "street": "Pierwszej Dywizji",
       "building": "2",
       "latitude": 51.7889754164666,
       "longitude": 19.46076076962287
@@ -19497,16 +18603,10 @@
       "longitude": 19.445554062351427
     },
     {
-      "street": "Piękna",
-      "building": "72",
-      "latitude": 51.73740943490996,
-      "longitude": 19.44523376878718
-    },
-    {
       "street": "Piotra Bardowskiego",
       "building": "16/20",
-      "latitude": 51.778130677682235,
-      "longitude": 19.425216840177796
+      "latitude": 51.77808962044536,
+      "longitude": 19.42553982449211
     },
     {
       "street": "Piotra Bardowskiego",
@@ -19531,12 +18631,6 @@
       "building": "7",
       "latitude": 51.77955705912667,
       "longitude": 19.425847616059656
-    },
-    {
-      "street": "Piotra Czajkowskiego",
-      "building": "12",
-      "latitude": 51.75372754720909,
-      "longitude": 19.54033638924653
     },
     {
       "street": "Piotra Czajkowskiego",
@@ -19567,12 +18661,6 @@
       "building": "7",
       "latitude": 51.753669714271325,
       "longitude": 19.541750374244543
-    },
-    {
-      "street": "Piotra Czajkowskiego",
-      "building": "8",
-      "latitude": 51.75331683220573,
-      "longitude": 19.539986267290335
     },
     {
       "street": "Piotrkowska",
@@ -19894,12 +18982,6 @@
     },
     {
       "street": "Plantowa",
-      "building": "13",
-      "latitude": 51.79153941388828,
-      "longitude": 19.404596867742892
-    },
-    {
-      "street": "Plantowa",
       "building": "15",
       "latitude": 51.791315151256946,
       "longitude": 19.40373278468939
@@ -19957,12 +19039,6 @@
       "building": "7",
       "latitude": 51.79215975303884,
       "longitude": 19.404118390480345
-    },
-    {
-      "street": "Plantowa",
-      "building": "9",
-      "latitude": 51.79219718446465,
-      "longitude": 19.405431374461546
     },
     {
       "street": "Platanowa",
@@ -20260,12 +19336,6 @@
     },
     {
       "street": "Płk Jana Kilińskiego",
-      "building": "219",
-      "latitude": 51.74397253101993,
-      "longitude": 19.476531040068192
-    },
-    {
-      "street": "Płk Jana Kilińskiego",
       "building": "225",
       "latitude": 51.742951762923056,
       "longitude": 19.477093862649916
@@ -20506,12 +19576,6 @@
     },
     {
       "street": "płk. dr. St. Więckowskiego",
-      "building": "75",
-      "latitude": 51.770223206198295,
-      "longitude": 19.437453445749874
-    },
-    {
-      "street": "płk. dr. St. Więckowskiego",
       "building": "78",
       "latitude": 51.77031505279951,
       "longitude": 19.43943770882589
@@ -20530,15 +19594,9 @@
     },
     {
       "street": "płk. dr. St. Więckowskiego",
-      "building": "86/96",
-      "latitude": 51.769540076424725,
-      "longitude": 19.43716089278461
-    },
-    {
-      "street": "płk. dr. St. Więckowskiego",
-      "building": "97",
-      "latitude": 51.7692295874586,
-      "longitude": 19.434004607562297
+      "building": "91",
+      "latitude": 51.769448239305156,
+      "longitude": 19.43499933490874
     },
     {
       "street": "Płocka",
@@ -20811,12 +19869,6 @@
       "longitude": 19.5042815113881
     },
     {
-      "street": "Podhalańska",
-      "building": "8",
-      "latitude": 51.739414053792125,
-      "longitude": 19.504793797586572
-    },
-    {
       "street": "Podmiejska",
       "building": "16",
       "latitude": 51.736398835207694,
@@ -20866,45 +19918,15 @@
     },
     {
       "street": "Podrzeczna",
-      "building": "25",
-      "latitude": 51.78122871462023,
-      "longitude": 19.451855161380962
-    },
-    {
-      "street": "Podrzeczna",
-      "building": "25/14",
-      "latitude": 51.78145971198927,
-      "longitude": 19.451823027580595
-    },
-    {
-      "street": "Podrzeczna",
       "building": "4",
       "latitude": 51.780991302245816,
       "longitude": 19.453158658536147
     },
     {
       "street": "Podrzeczna",
-      "building": "6",
-      "latitude": 51.78084174945848,
-      "longitude": 19.45235076750299
-    },
-    {
-      "street": "Podrzeczna",
-      "building": "8",
-      "latitude": 51.78084174945848,
-      "longitude": 19.45235076750299
-    },
-    {
-      "street": "Podrzeczna",
       "building": "9",
       "latitude": 51.78150012873456,
       "longitude": 19.45598127594931
-    },
-    {
-      "street": "Poetycka",
-      "building": "6F",
-      "latitude": 51.73078591282548,
-      "longitude": 19.533124753832457
     },
     {
       "street": "Poetycka",
@@ -20941,12 +19963,6 @@
       "building": "20",
       "latitude": 51.79751407892307,
       "longitude": 19.4378205448872
-    },
-    {
-      "street": "Pojezierska",
-      "building": "20A",
-      "latitude": 51.796966043573235,
-      "longitude": 19.437652729726427
     },
     {
       "street": "Pojezierska",
@@ -21346,12 +20362,6 @@
     },
     {
       "street": "Pomorska",
-      "building": "84A",
-      "latitude": 51.77879560643896,
-      "longitude": 19.475546842915993
-    },
-    {
-      "street": "Pomorska",
       "building": "84B",
       "latitude": 51.77893566890279,
       "longitude": 19.47563179722705
@@ -21409,18 +20419,6 @@
       "building": "13",
       "latitude": 51.78645480956905,
       "longitude": 19.463914320446197
-    },
-    {
-      "street": "Potokowa",
-      "building": "17",
-      "latitude": 51.777179986067786,
-      "longitude": 19.533723555702633
-    },
-    {
-      "street": "Potokowa",
-      "building": "19",
-      "latitude": 51.777179986067786,
-      "longitude": 19.533723555702633
     },
     {
       "street": "Potokowa",
@@ -21493,12 +20491,6 @@
       "building": "5",
       "latitude": 51.78649295258258,
       "longitude": 19.428839912450115
-    },
-    {
-      "street": "Powstańców Wielkopolskich",
-      "building": "8",
-      "latitude": 51.785725148967856,
-      "longitude": 19.429464908049297
     },
     {
       "street": "Poznańska",
@@ -21999,22 +20991,10 @@
       "longitude": 19.471261859229106
     },
     {
-      "street": "Przednia",
-      "building": "74",
-      "latitude": 51.701655882180205,
-      "longitude": 19.476968677560848
-    },
-    {
       "street": "Przedświt",
       "building": "56",
       "latitude": 51.71673648364434,
       "longitude": 19.475309838648013
-    },
-    {
-      "street": "Przedświt",
-      "building": "6",
-      "latitude": 51.72182193759265,
-      "longitude": 19.470660442152713
     },
     {
       "street": "Przedświt",
@@ -22087,12 +21067,6 @@
       "building": "2",
       "latitude": 51.781991850469545,
       "longitude": 19.52615888824823
-    },
-    {
-      "street": "Przełęcz",
-      "building": "4",
-      "latitude": 51.78204766453406,
-      "longitude": 19.526455957631438
     },
     {
       "street": "Przełęcz",
@@ -22185,12 +21159,6 @@
       "longitude": 19.476420280550492
     },
     {
-      "street": "Przemysłowa",
-      "building": "6",
-      "latitude": 51.78899244034718,
-      "longitude": 19.475810643122557
-    },
-    {
       "street": "Przepiórcza",
       "building": "1",
       "latitude": 51.82384031157597,
@@ -22269,12 +21237,6 @@
       "longitude": 19.438037471437696
     },
     {
-      "street": "Przewodnia",
-      "building": "22",
-      "latitude": 51.71194382731567,
-      "longitude": 19.43941437442714
-    },
-    {
       "street": "Przędzalniana",
       "building": "102/104",
       "latitude": 51.746514387603476,
@@ -22300,12 +21262,6 @@
     },
     {
       "street": "Przędzalniana",
-      "building": "133",
-      "latitude": 51.743766267806855,
-      "longitude": 19.487611984198516
-    },
-    {
-      "street": "Przędzalniana",
       "building": "149/155",
       "latitude": 51.74158817676378,
       "longitude": 19.487938034398766
@@ -22313,8 +21269,8 @@
     {
       "street": "Przędzalniana",
       "building": "21",
-      "latitude": 51.76487224203236,
-      "longitude": 19.479882058758854
+      "latitude": 51.76495582858094,
+      "longitude": 19.47969278721468
     },
     {
       "street": "Przędzalniana",
@@ -22345,12 +21301,6 @@
       "building": "52",
       "latitude": 51.759464668827064,
       "longitude": 19.48188077017799
-    },
-    {
-      "street": "Przędzalniana",
-      "building": "53",
-      "latitude": 51.75663039041578,
-      "longitude": 19.482270055853235
     },
     {
       "street": "Przędzalniana",
@@ -22396,12 +21346,6 @@
     },
     {
       "street": "Przędzalniana",
-      "building": "80B",
-      "latitude": 51.75052294337888,
-      "longitude": 19.486756856768196
-    },
-    {
-      "street": "Przędzalniana",
       "building": "82",
       "latitude": 51.75020701909597,
       "longitude": 19.486689210683984
@@ -22411,12 +21355,6 @@
       "building": "90",
       "latitude": 51.74881205327626,
       "longitude": 19.486872853736934
-    },
-    {
-      "street": "Przystań",
-      "building": "19",
-      "latitude": 51.714717399175385,
-      "longitude": 19.424554963866594
     },
     {
       "street": "Przyszkole",
@@ -22522,12 +21460,6 @@
     },
     {
       "street": "Pstrągowa",
-      "building": "43",
-      "latitude": 51.82061057130461,
-      "longitude": 19.440206416472545
-    },
-    {
-      "street": "Pstrągowa",
       "building": "45",
       "latitude": 51.820828910592844,
       "longitude": 19.440638500092177
@@ -22621,12 +21553,6 @@
       "building": "2",
       "latitude": 51.79006598006954,
       "longitude": 19.460759749114523
-    },
-    {
-      "street": "Racjonalizatorów",
-      "building": "3",
-      "latitude": 51.789478159697026,
-      "longitude": 19.461016057046702
     },
     {
       "street": "Racjonalizatorów",
@@ -22834,12 +21760,6 @@
     },
     {
       "street": "Rajdowa",
-      "building": "22",
-      "latitude": 51.75170089815844,
-      "longitude": 19.413864348053906
-    },
-    {
-      "street": "Rajdowa",
       "building": "5",
       "latitude": 51.74901423691278,
       "longitude": 19.41673209603541
@@ -22918,12 +21838,6 @@
     },
     {
       "street": "Rawska",
-      "building": "12",
-      "latitude": 51.74959582142393,
-      "longitude": 19.4841858794294
-    },
-    {
-      "street": "Rawska",
       "building": "3",
       "latitude": 51.75040660003393,
       "longitude": 19.485403963148794
@@ -22945,12 +21859,6 @@
       "building": "7",
       "latitude": 51.750267610598826,
       "longitude": 19.484296915754623
-    },
-    {
-      "street": "Rąbieńska",
-      "building": "43A",
-      "latitude": 51.78485228522373,
-      "longitude": 19.383814100752243
     },
     {
       "street": "Rąbieńska",
@@ -23155,12 +22063,6 @@
       "building": "108/110",
       "latitude": 51.7448753349099,
       "longitude": 19.406032303987207
-    },
-    {
-      "street": "Retkińska",
-      "building": "114",
-      "latitude": 51.742580266126,
-      "longitude": 19.405920959414342
     },
     {
       "street": "Retkińska",
@@ -23464,18 +22366,6 @@
     },
     {
       "street": "Rojna",
-      "building": "32",
-      "latitude": 51.792325653866726,
-      "longitude": 19.38565073437588
-    },
-    {
-      "street": "Rojna",
-      "building": "37",
-      "latitude": 51.79523510027741,
-      "longitude": 19.376905196665117
-    },
-    {
-      "street": "Rojna",
       "building": "39",
       "latitude": 51.79473957346266,
       "longitude": 19.37645533035735
@@ -23489,8 +22379,8 @@
     {
       "street": "Rojna",
       "building": "41",
-      "latitude": 51.79500052306344,
-      "longitude": 19.37537348438376
+      "latitude": 51.79476793323364,
+      "longitude": 19.375459385631903
     },
     {
       "street": "Rojna",
@@ -23806,12 +22696,6 @@
     },
     {
       "street": "Romskich Ofiar Getta Łódzkiego",
-      "building": "4",
-      "latitude": 51.79006598006954,
-      "longitude": 19.460759749114523
-    },
-    {
-      "street": "Romskich Ofiar Getta Łódzkiego",
       "building": "5",
       "latitude": 51.79006794148343,
       "longitude": 19.461259362192198
@@ -23869,12 +22753,6 @@
       "building": "9",
       "latitude": 51.777007493488696,
       "longitude": 19.445324206537506
-    },
-    {
-      "street": "Rudzka",
-      "building": "105B",
-      "latitude": 51.69437185267406,
-      "longitude": 19.441633274120626
     },
     {
       "street": "Rudzka",
@@ -23991,18 +22869,6 @@
       "longitude": 19.447579945317916
     },
     {
-      "street": "Rybna",
-      "building": "9C",
-      "latitude": 51.78555121614313,
-      "longitude": 19.447579945317916
-    },
-    {
-      "street": "Rydzowa",
-      "building": "13",
-      "latitude": 51.79719677431435,
-      "longitude": 19.374296818780707
-    },
-    {
       "street": "Rydzowa",
       "building": "17",
       "latitude": 51.79660090113346,
@@ -24013,12 +22879,6 @@
       "building": "22/24",
       "latitude": 51.79607338662997,
       "longitude": 19.375282385644127
-    },
-    {
-      "street": "Rydzowa",
-      "building": "23",
-      "latitude": 51.7955966924282,
-      "longitude": 19.373952204762336
     },
     {
       "street": "Rydzowa",
@@ -24124,12 +22984,6 @@
     },
     {
       "street": "Rzgowska",
-      "building": "303",
-      "latitude": 51.70303188659087,
-      "longitude": 19.479108602519347
-    },
-    {
-      "street": "Rzgowska",
       "building": "307",
       "latitude": 51.702656326370104,
       "longitude": 19.47875430513483
@@ -24172,12 +23026,6 @@
     },
     {
       "street": "Rzgowska",
-      "building": "65",
-      "latitude": 51.732085117842345,
-      "longitude": 19.473121872135682
-    },
-    {
-      "street": "Rzgowska",
       "building": "73",
       "latitude": 51.73147075990108,
       "longitude": 19.473765919057694
@@ -24201,22 +23049,10 @@
       "longitude": 19.448868801568132
     },
     {
-      "street": "Saharyjska",
-      "building": "4",
-      "latitude": 51.73167410896217,
-      "longitude": 19.428000821417644
-    },
-    {
       "street": "Sandomierska",
       "building": "1/9",
       "latitude": 51.75312428713053,
       "longitude": 19.418460116072314
-    },
-    {
-      "street": "Sandomierska",
-      "building": "15/17",
-      "latitude": 51.752348705734725,
-      "longitude": 19.41780992252054
     },
     {
       "street": "Saneczkowa",
@@ -24283,12 +23119,6 @@
       "building": "6",
       "latitude": 51.71379465187356,
       "longitude": 19.48500657389187
-    },
-    {
-      "street": "Sarnia",
-      "building": "1",
-      "latitude": 51.761483384615715,
-      "longitude": 19.49301738726942
     },
     {
       "street": "Sarnia",
@@ -24490,12 +23320,6 @@
     },
     {
       "street": "Sebastiana Felsztyńskiego",
-      "building": "19",
-      "latitude": 51.73985597491397,
-      "longitude": 19.44859721277436
-    },
-    {
-      "street": "Sebastiana Felsztyńskiego",
       "building": "31",
       "latitude": 51.73978615344136,
       "longitude": 19.446655180750447
@@ -24646,12 +23470,6 @@
     },
     {
       "street": "Siedlecka",
-      "building": "32",
-      "latitude": 51.74204153086648,
-      "longitude": 19.483631753318488
-    },
-    {
-      "street": "Siedlecka",
       "building": "8",
       "latitude": 51.741544282524586,
       "longitude": 19.480501881045175
@@ -24751,12 +23569,6 @@
       "building": "3",
       "latitude": 51.77842037911492,
       "longitude": 19.530329239794412
-    },
-    {
-      "street": "Skalna",
-      "building": "30",
-      "latitude": 51.77674391000466,
-      "longitude": 19.532974692476525
     },
     {
       "street": "Skalna",
@@ -24862,15 +23674,9 @@
     },
     {
       "street": "Składowa",
-      "building": "16/18",
-      "latitude": 51.770590082996065,
-      "longitude": 19.46823251412397
-    },
-    {
-      "street": "Składowa",
-      "building": "26/28",
-      "latitude": 51.770932886370005,
-      "longitude": 19.469851045797398
+      "building": "20/24",
+      "latitude": 51.7708703754064,
+      "longitude": 19.46970591329892
     },
     {
       "street": "Skrzydlata",
@@ -24945,12 +23751,6 @@
       "longitude": 19.42884497273011
     },
     {
-      "street": "Słupska",
-      "building": "14A",
-      "latitude": 51.707634022115684,
-      "longitude": 19.42884497273011
-    },
-    {
       "street": "Służbowa",
       "building": "15",
       "latitude": 51.76067908763286,
@@ -25012,12 +23812,6 @@
     },
     {
       "street": "Smocza",
-      "building": "19/21",
-      "latitude": 51.73083161798327,
-      "longitude": 19.464222688356237
-    },
-    {
-      "street": "Smocza",
       "building": "25/27",
       "latitude": 51.730417280851455,
       "longitude": 19.464979099226273
@@ -25069,12 +23863,6 @@
       "building": "4",
       "latitude": 51.762680573641944,
       "longitude": 19.5134281454543
-    },
-    {
-      "street": "Sobótki",
-      "building": "3",
-      "latitude": 51.81784771553347,
-      "longitude": 19.441266852602027
     },
     {
       "street": "Sobótki",
@@ -25141,12 +23929,6 @@
       "building": "2",
       "latitude": 51.77799533739361,
       "longitude": 19.411170222295482
-    },
-    {
-      "street": "Solec",
-      "building": "6",
-      "latitude": 51.77771113568731,
-      "longitude": 19.410422565676658
     },
     {
       "street": "Solidarności Walczącej",
@@ -25246,12 +24028,6 @@
     },
     {
       "street": "Spadochroniarzy",
-      "building": "24",
-      "latitude": 51.77394120944249,
-      "longitude": 19.38921781686305
-    },
-    {
-      "street": "Spadochroniarzy",
       "building": "26",
       "latitude": 51.77394666847914,
       "longitude": 19.388759622061375
@@ -25285,12 +24061,6 @@
       "building": "50",
       "latitude": 51.77312732063479,
       "longitude": 19.38830127708879
-    },
-    {
-      "street": "Społeczna",
-      "building": "1",
-      "latitude": 51.72112224444528,
-      "longitude": 19.49263705599162
     },
     {
       "street": "Społeczna",
@@ -25366,12 +24136,6 @@
     },
     {
       "street": "Sporna",
-      "building": "85",
-      "latitude": 51.79096020245036,
-      "longitude": 19.479127340583386
-    },
-    {
-      "street": "Sporna",
       "building": "85A",
       "latitude": 51.79094973240267,
       "longitude": 19.479707405688746
@@ -25423,12 +24187,6 @@
       "building": "7",
       "latitude": 51.74886703837699,
       "longitude": 19.409859227138895
-    },
-    {
-      "street": "Sprinterów",
-      "building": "9",
-      "latitude": 51.74892872311996,
-      "longitude": 19.4109158422579
     },
     {
       "street": "Srebrna",
@@ -25798,12 +24556,6 @@
     },
     {
       "street": "Stanisława Przybyszewskiego",
-      "building": "18",
-      "latitude": 51.74421068125697,
-      "longitude": 19.46793322334222
-    },
-    {
-      "street": "Stanisława Przybyszewskiego",
       "building": "19",
       "latitude": 51.743356682149205,
       "longitude": 19.46576264334215
@@ -25864,12 +24616,6 @@
     },
     {
       "street": "Stanisława Przybyszewskiego",
-      "building": "22",
-      "latitude": 51.744329970244195,
-      "longitude": 19.468749478393352
-    },
-    {
-      "street": "Stanisława Przybyszewskiego",
       "building": "256",
       "latitude": 51.753287588677196,
       "longitude": 19.52260838825348
@@ -25897,12 +24643,6 @@
       "building": "36",
       "latitude": 51.745113417137325,
       "longitude": 19.47221170375475
-    },
-    {
-      "street": "Stanisława Przybyszewskiego",
-      "building": "39",
-      "latitude": 51.743931234162694,
-      "longitude": 19.468794890611715
     },
     {
       "street": "Stanisława Przybyszewskiego",
@@ -25948,6 +24688,12 @@
     },
     {
       "street": "Stanisława Przybyszewskiego",
+      "building": "84",
+      "latitude": 51.747763977447924,
+      "longitude": 19.484778774359395
+    },
+    {
+      "street": "Stanisława Przybyszewskiego",
       "building": "86",
       "latitude": 51.74734570430265,
       "longitude": 19.485621884764143
@@ -25979,8 +24725,8 @@
     {
       "street": "Stanisława Wigury",
       "building": "16",
-      "latitude": 51.756712983437765,
-      "longitude": 19.46481857778369
+      "latitude": 51.75688998640767,
+      "longitude": 19.46459505737018
     },
     {
       "street": "Stanisława Wigury",
@@ -26035,12 +24781,6 @@
       "building": "7A",
       "latitude": 51.75244802585412,
       "longitude": 19.42213871229229
-    },
-    {
-      "street": "Stanisławy Leszczyńskiej",
-      "building": "10/12",
-      "latitude": 51.703629857927716,
-      "longitude": 19.47523187979377
     },
     {
       "street": "Stanisławy Leszczyńskiej",
@@ -26117,8 +24857,8 @@
     {
       "street": "Starosikawska",
       "building": "11",
-      "latitude": 51.78708241231127,
-      "longitude": 19.46835368877808
+      "latitude": 51.7872147619984,
+      "longitude": 19.46845149417752
     },
     {
       "street": "Stary Rynek",
@@ -26179,12 +24919,6 @@
       "building": "8",
       "latitude": 51.79376792131704,
       "longitude": 19.46142500826807
-    },
-    {
-      "street": "Stefana Jaracza",
-      "building": "100",
-      "latitude": 51.77509136200709,
-      "longitude": 19.480334428813812
     },
     {
       "street": "Stefana Jaracza",
@@ -26291,8 +25025,8 @@
     {
       "street": "Stefana Jaracza",
       "building": "82",
-      "latitude": 51.77469566640882,
-      "longitude": 19.476735556143275
+      "latitude": 51.774704955429335,
+      "longitude": 19.47639848905903
     },
     {
       "street": "Stefana Jaracza",
@@ -26524,12 +25258,6 @@
     },
     {
       "street": "Stefana Żeromskiego",
-      "building": "27",
-      "latitude": 51.77068911122618,
-      "longitude": 19.445309370009834
-    },
-    {
-      "street": "Stefana Żeromskiego",
       "building": "29",
       "latitude": 51.77041811259871,
       "longitude": 19.445144944105632
@@ -26554,6 +25282,12 @@
     },
     {
       "street": "Stefana Żeromskiego",
+      "building": "46",
+      "latitude": 51.76696798650577,
+      "longitude": 19.447573797751197
+    },
+    {
+      "street": "Stefana Żeromskiego",
       "building": "51",
       "latitude": 51.76766936773966,
       "longitude": 19.44609260987931
@@ -26563,12 +25297,6 @@
       "building": "6",
       "latitude": 51.77464464921625,
       "longitude": 19.44480087089583
-    },
-    {
-      "street": "Stefana Żeromskiego",
-      "building": "60",
-      "latitude": 51.765133772619535,
-      "longitude": 19.447204711023584
     },
     {
       "street": "Stefana Żeromskiego",
@@ -26609,8 +25337,8 @@
     {
       "street": "Stefana Żeromskiego",
       "building": "9",
-      "latitude": 51.773614846534485,
-      "longitude": 19.44490007330528
+      "latitude": 51.77364952518055,
+      "longitude": 19.444543762020118
     },
     {
       "street": "Stefana Żeromskiego",
@@ -26626,21 +25354,9 @@
     },
     {
       "street": "Stepowa",
-      "building": "16A",
-      "latitude": 51.73018878484993,
-      "longitude": 19.435718007424086
-    },
-    {
-      "street": "Stepowa",
       "building": "9",
       "latitude": 51.72981032780287,
       "longitude": 19.43632869777854
-    },
-    {
-      "street": "Stocka",
-      "building": "11",
-      "latitude": 51.74446136547898,
-      "longitude": 19.466595219975975
     },
     {
       "street": "Stocka",
@@ -26710,12 +25426,6 @@
     },
     {
       "street": "Strzelecka",
-      "building": "14",
-      "latitude": 51.71546775253883,
-      "longitude": 19.494524549181765
-    },
-    {
-      "street": "Strzelecka",
       "building": "16",
       "latitude": 51.7155903767028,
       "longitude": 19.494920366828392
@@ -26755,12 +25465,6 @@
       "building": "1",
       "latitude": 51.78014778516506,
       "longitude": 19.49021294992679
-    },
-    {
-      "street": "Styrska",
-      "building": "1/3",
-      "latitude": 51.779920522778106,
-      "longitude": 19.48980021607881
     },
     {
       "street": "Styrska",
@@ -26811,22 +25515,10 @@
       "longitude": 19.459599106381223
     },
     {
-      "street": "Suwalska",
-      "building": "9",
-      "latitude": 51.74297339015635,
-      "longitude": 19.46936517536588
-    },
-    {
       "street": "Sympatyczna",
       "building": "1",
       "latitude": 51.74405853647879,
       "longitude": 19.404841200191978
-    },
-    {
-      "street": "Sympatyczna",
-      "building": "2",
-      "latitude": 51.74365034747525,
-      "longitude": 19.4049450834644
     },
     {
       "street": "Sympatyczna",
@@ -26839,12 +25531,6 @@
       "building": "1",
       "latitude": 51.82275042260984,
       "longitude": 19.446499513673935
-    },
-    {
-      "street": "Syrenki",
-      "building": "10",
-      "latitude": 51.82147632237196,
-      "longitude": 19.446455248111533
     },
     {
       "street": "Syrenki",
@@ -26956,12 +25642,6 @@
     },
     {
       "street": "Szczytowa",
-      "building": "14",
-      "latitude": 51.780871622034276,
-      "longitude": 19.528878735533592
-    },
-    {
-      "street": "Szczytowa",
       "building": "15",
       "latitude": 51.782130569670755,
       "longitude": 19.528647933241924
@@ -26971,12 +25651,6 @@
       "building": "1A",
       "latitude": 51.780347491712234,
       "longitude": 19.530128420145346
-    },
-    {
-      "street": "Szczytowa",
-      "building": "8",
-      "latitude": 51.78038192994898,
-      "longitude": 19.529124125273462
     },
     {
       "street": "Szczytowa",
@@ -26995,12 +25669,6 @@
       "building": "2",
       "latitude": 51.797209035876655,
       "longitude": 19.45741185900757
-    },
-    {
-      "street": "Szewska",
-      "building": "3",
-      "latitude": 51.79676378712188,
-      "longitude": 19.457222660015738
     },
     {
       "street": "Szklana",
@@ -27043,30 +25711,6 @@
       "building": "14/18",
       "latitude": 51.731127229360204,
       "longitude": 19.469118469871713
-    },
-    {
-      "street": "Śląska",
-      "building": "101",
-      "latitude": 51.726654265337125,
-      "longitude": 19.51374910974227
-    },
-    {
-      "street": "Śląska",
-      "building": "101A",
-      "latitude": 51.72667025110455,
-      "longitude": 19.513636727818888
-    },
-    {
-      "street": "Śląska",
-      "building": "101B",
-      "latitude": 51.72668643362797,
-      "longitude": 19.513523240251452
-    },
-    {
-      "street": "Śląska",
-      "building": "101C",
-      "latitude": 51.72670271861546,
-      "longitude": 19.513410708551287
     },
     {
       "street": "Śląska",
@@ -27172,12 +25816,6 @@
     },
     {
       "street": "Św. Teresy Od Dzieciątka Jezus",
-      "building": "21A",
-      "latitude": 51.80286390264157,
-      "longitude": 19.436700163924744
-    },
-    {
-      "street": "Św. Teresy Od Dzieciątka Jezus",
       "building": "23",
       "latitude": 51.80253793219855,
       "longitude": 19.43597764076161
@@ -27219,18 +25857,6 @@
       "longitude": 19.37543537975265
     },
     {
-      "street": "Świetlana",
-      "building": "21",
-      "latitude": 51.81373585421967,
-      "longitude": 19.441106043635315
-    },
-    {
-      "street": "Świetlana",
-      "building": "23",
-      "latitude": 51.81373585421967,
-      "longitude": 19.441106043635315
-    },
-    {
       "street": "Świętojańska",
       "building": "23D",
       "latitude": 51.71994782309438,
@@ -27259,12 +25885,6 @@
       "building": "23J",
       "latitude": 51.71994122234971,
       "longitude": 19.42953621836895
-    },
-    {
-      "street": "Świętojańska",
-      "building": "23K",
-      "latitude": 51.719955876409266,
-      "longitude": 19.428745887608265
     },
     {
       "street": "Świętojańska",
@@ -27307,12 +25927,6 @@
       "building": "25",
       "latitude": 51.823601239137005,
       "longitude": 19.437246216380878
-    },
-    {
-      "street": "Świtezianki",
-      "building": "29",
-      "latitude": 51.82394380704142,
-      "longitude": 19.438465557615935
     },
     {
       "street": "Świtezianki",
@@ -27418,12 +26032,6 @@
     },
     {
       "street": "Tadeusza Boya-Żeleńskiego",
-      "building": "10",
-      "latitude": 51.79052828985965,
-      "longitude": 19.475804907973746
-    },
-    {
-      "street": "Tadeusza Boya-Żeleńskiego",
       "building": "11",
       "latitude": 51.79001147449806,
       "longitude": 19.476888438135198
@@ -27433,18 +26041,6 @@
       "building": "13",
       "latitude": 51.79006539454362,
       "longitude": 19.477422530004393
-    },
-    {
-      "street": "Tadeusza Boya-Żeleńskiego",
-      "building": "2",
-      "latitude": 51.79079848867609,
-      "longitude": 19.4720108573712
-    },
-    {
-      "street": "Tadeusza Boya-Żeleńskiego",
-      "building": "3",
-      "latitude": 51.79034272515105,
-      "longitude": 19.47280610254551
     },
     {
       "street": "Tadeusza Boya-Żeleńskiego",
@@ -27484,12 +26080,6 @@
     },
     {
       "street": "Tadeusza Czackiego",
-      "building": "13",
-      "latitude": 51.73505695926102,
-      "longitude": 19.45535718765386
-    },
-    {
-      "street": "Tadeusza Czackiego",
       "building": "14",
       "latitude": 51.73518350065764,
       "longitude": 19.456066866131962
@@ -27497,12 +26087,6 @@
     {
       "street": "Tadeusza Czackiego",
       "building": "2-10",
-      "latitude": 51.73577821683186,
-      "longitude": 19.45697811324352
-    },
-    {
-      "street": "Tadeusza Czackiego",
-      "building": "2/10",
       "latitude": 51.73577821683186,
       "longitude": 19.45697811324352
     },
@@ -27718,12 +26302,6 @@
     },
     {
       "street": "Tamka",
-      "building": "5/7",
-      "latitude": 51.77986049843323,
-      "longitude": 19.489785241965183
-    },
-    {
-      "street": "Tamka",
       "building": "6",
       "latitude": 51.77920478871039,
       "longitude": 19.488274175640946
@@ -27745,12 +26323,6 @@
       "building": "15",
       "latitude": 51.76449166158232,
       "longitude": 19.47083807737781
-    },
-    {
-      "street": "Targowa",
-      "building": "19",
-      "latitude": 51.764046888515345,
-      "longitude": 19.47165248700681
     },
     {
       "street": "Targowa",
@@ -27970,12 +26542,6 @@
     },
     {
       "street": "Tatrzańska",
-      "building": "74/76",
-      "latitude": 51.74415825710767,
-      "longitude": 19.49502898660351
-    },
-    {
-      "street": "Tatrzańska",
       "building": "75",
       "latitude": 51.74255382003666,
       "longitude": 19.494446356104156
@@ -28039,12 +26605,6 @@
       "building": "94",
       "latitude": 51.74052696062852,
       "longitude": 19.497439988383753
-    },
-    {
-      "street": "Tatrzańska",
-      "building": "96",
-      "latitude": 51.74044381870117,
-      "longitude": 19.4979603777149
     },
     {
       "street": "Tatrzańska",
@@ -28167,12 +26727,6 @@
       "longitude": 19.4358950411059
     },
     {
-      "street": "Telimeny",
-      "building": "14",
-      "latitude": 51.81872671099141,
-      "longitude": 19.435554722323634
-    },
-    {
       "street": "Teodora",
       "building": "1",
       "latitude": 51.76370052671147,
@@ -28231,12 +26785,6 @@
       "building": "13",
       "latitude": 51.79132388930437,
       "longitude": 19.385543174453346
-    },
-    {
-      "street": "Tomasza Judyma",
-      "building": "15",
-      "latitude": 51.79142760197871,
-      "longitude": 19.38495491301535
     },
     {
       "street": "Tomasza Judyma",
@@ -28537,12 +27085,6 @@
       "building": "7",
       "latitude": 51.7151740127993,
       "longitude": 19.46610587958458
-    },
-    {
-      "street": "Trzcinowa",
-      "building": "10",
-      "latitude": 51.82553797908026,
-      "longitude": 19.433618517880923
     },
     {
       "street": "Trzcinowa",
@@ -28954,12 +27496,6 @@
     },
     {
       "street": "Uniwersytecka",
-      "building": "25",
-      "latitude": 51.77719734375184,
-      "longitude": 19.47942665617017
-    },
-    {
-      "street": "Uniwersytecka",
       "building": "27",
       "latitude": 51.77719734375184,
       "longitude": 19.47942665617017
@@ -29101,12 +27637,6 @@
       "building": "41",
       "latitude": 51.79342693506054,
       "longitude": 19.44391679159379
-    },
-    {
-      "street": "Urzędnicza",
-      "building": "41D",
-      "latitude": 51.79322726942737,
-      "longitude": 19.444416103620462
     },
     {
       "street": "Urzędnicza",
@@ -29470,12 +28000,6 @@
     },
     {
       "street": "Walerego Wróblewskiego",
-      "building": "83",
-      "latitude": 51.75021758981828,
-      "longitude": 19.419574601964882
-    },
-    {
-      "street": "Walerego Wróblewskiego",
       "building": "8A",
       "latitude": 51.74358851578033,
       "longitude": 19.455260340406443
@@ -29584,12 +28108,6 @@
     },
     {
       "street": "Warszawska",
-      "building": "101",
-      "latitude": 51.810516907458705,
-      "longitude": 19.480482672084296
-    },
-    {
-      "street": "Warszawska",
       "building": "101A",
       "latitude": 51.810459822409435,
       "longitude": 19.480547052099666
@@ -29650,12 +28168,6 @@
     },
     {
       "street": "Wawelska",
-      "building": "13/15A",
-      "latitude": 51.7906390841106,
-      "longitude": 19.45743038502971
-    },
-    {
-      "street": "Wawelska",
       "building": "14",
       "latitude": 51.789847708218,
       "longitude": 19.455639075557073
@@ -29713,12 +28225,6 @@
       "building": "8",
       "latitude": 51.71616363445301,
       "longitude": 19.493871403712422
-    },
-    {
-      "street": "Wiankowa",
-      "building": "11",
-      "latitude": 51.81941820997856,
-      "longitude": 19.447418794643166
     },
     {
       "street": "Wiankowa",
@@ -29785,12 +28291,6 @@
       "building": "38",
       "latitude": 51.79917334520456,
       "longitude": 19.374332103521535
-    },
-    {
-      "street": "Wici",
-      "building": "4",
-      "latitude": 51.79745866768718,
-      "longitude": 19.38324783929336
     },
     {
       "street": "Wici",
@@ -30166,12 +28666,6 @@
     },
     {
       "street": "Wiklinowa",
-      "building": "13",
-      "latitude": 51.82581733396738,
-      "longitude": 19.43162816403694
-    },
-    {
-      "street": "Wiklinowa",
       "building": "15",
       "latitude": 51.825455467394576,
       "longitude": 19.431318160476287
@@ -30205,12 +28699,6 @@
       "building": "11",
       "latitude": 51.75685728896868,
       "longitude": 19.485054271109508
-    },
-    {
-      "street": "Wilcza",
-      "building": "2",
-      "latitude": 51.75538050735087,
-      "longitude": 19.48525345586786
     },
     {
       "street": "Wilcza",
@@ -30295,12 +28783,6 @@
       "building": "44D",
       "latitude": 51.75360180139163,
       "longitude": 19.41652289605524
-    },
-    {
-      "street": "Wileńska",
-      "building": "52",
-      "latitude": 51.75453924396749,
-      "longitude": 19.415231600373755
     },
     {
       "street": "Wileńska",
@@ -30445,12 +28927,6 @@
       "building": "20/22",
       "latitude": 51.74747811827193,
       "longitude": 19.423232095390233
-    },
-    {
-      "street": "Wioślarska",
-      "building": "3",
-      "latitude": 51.74800902988478,
-      "longitude": 19.426713414223144
     },
     {
       "street": "Wioślarska",
@@ -31018,18 +29494,6 @@
     },
     {
       "street": "Wojska Polskiego",
-      "building": "122/124",
-      "latitude": 51.78908298219305,
-      "longitude": 19.476827775756732
-    },
-    {
-      "street": "Wojska Polskiego",
-      "building": "124",
-      "latitude": 51.78890858179427,
-      "longitude": 19.47710535103208
-    },
-    {
-      "street": "Wojska Polskiego",
       "building": "136/138",
       "latitude": 51.7897338539757,
       "longitude": 19.479967967380983
@@ -31051,18 +29515,6 @@
       "building": "148",
       "latitude": 51.790438852576976,
       "longitude": 19.482660686169766
-    },
-    {
-      "street": "Wojska Polskiego",
-      "building": "158",
-      "latitude": 51.79107906752582,
-      "longitude": 19.485352097849976
-    },
-    {
-      "street": "Wojska Polskiego",
-      "building": "162",
-      "latitude": 51.79128240318752,
-      "longitude": 19.48588137034527
     },
     {
       "street": "Wojska Polskiego",
@@ -31103,18 +29555,6 @@
     {
       "street": "Wojska Polskiego",
       "building": "66A",
-      "latitude": 51.78595625784345,
-      "longitude": 19.46564049737785
-    },
-    {
-      "street": "Wojska Polskiego",
-      "building": "68",
-      "latitude": 51.78595625784345,
-      "longitude": 19.46564049737785
-    },
-    {
-      "street": "Wojska Polskiego",
-      "building": "68A",
       "latitude": 51.78595625784345,
       "longitude": 19.46564049737785
     },
@@ -31432,12 +29872,6 @@
     },
     {
       "street": "Wólczańska",
-      "building": "63",
-      "latitude": 51.765619035947594,
-      "longitude": 19.451655294567217
-    },
-    {
-      "street": "Wólczańska",
       "building": "72",
       "latitude": 51.763455163795754,
       "longitude": 19.45370079557037
@@ -31599,12 +30033,6 @@
       "longitude": 19.43598975167811
     },
     {
-      "street": "Wrześnieńska",
-      "building": "83",
-      "latitude": 51.78772174407969,
-      "longitude": 19.43391565977348
-    },
-    {
       "street": "Wschodnia",
       "building": "14",
       "latitude": 51.77867014935759,
@@ -31691,8 +30119,8 @@
     {
       "street": "Wschodnia",
       "building": "51",
-      "latitude": 51.77345102419592,
-      "longitude": 19.457309506564524
+      "latitude": 51.77331152592344,
+      "longitude": 19.457336834402778
     },
     {
       "street": "Wschodnia",
@@ -31996,12 +30424,6 @@
     },
     {
       "street": "Zachodnia",
-      "building": "23I",
-      "latitude": 51.78588157776865,
-      "longitude": 19.44860271680887
-    },
-    {
-      "street": "Zachodnia",
       "building": "25",
       "latitude": 51.785221159728245,
       "longitude": 19.449228585121997
@@ -32101,12 +30523,6 @@
       "building": "3",
       "latitude": 51.71971982449021,
       "longitude": 19.475240226403063
-    },
-    {
-      "street": "Zagraniczna",
-      "building": "6",
-      "latitude": 51.719777818378255,
-      "longitude": 19.476091480994288
     },
     {
       "street": "Zagraniczna",
@@ -32428,12 +30844,6 @@
     },
     {
       "street": "Zbaraska",
-      "building": "10",
-      "latitude": 51.74151458131063,
-      "longitude": 19.501646558973288
-    },
-    {
-      "street": "Zbaraska",
       "building": "12",
       "latitude": 51.74164657926702,
       "longitude": 19.502113836013645
@@ -32443,12 +30853,6 @@
       "building": "14",
       "latitude": 51.74177921589737,
       "longitude": 19.502586465687912
-    },
-    {
-      "street": "Zbaraska",
-      "building": "16",
-      "latitude": 51.741939431689566,
-      "longitude": 19.50321883915617
     },
     {
       "street": "Zbaraska",
@@ -32503,12 +30907,6 @@
       "building": "27",
       "latitude": 51.741208930082344,
       "longitude": 19.50492327320842
-    },
-    {
-      "street": "Zbaraska",
-      "building": "2B",
-      "latitude": 51.741150597197326,
-      "longitude": 19.497846724315178
     },
     {
       "street": "Zbaraska",
@@ -32644,12 +31042,6 @@
     },
     {
       "street": "Zbocze",
-      "building": "19",
-      "latitude": 51.77681252030365,
-      "longitude": 19.53014407766585
-    },
-    {
-      "street": "Zbocze",
       "building": "19A",
       "latitude": 51.77681252030365,
       "longitude": 19.53014407766585
@@ -32728,12 +31120,6 @@
     },
     {
       "street": "Zbocze",
-      "building": "37/41",
-      "latitude": 51.77495881927665,
-      "longitude": 19.533771599003234
-    },
-    {
-      "street": "Zbocze",
       "building": "4",
       "latitude": 51.77777892767717,
       "longitude": 19.52963221202368
@@ -32749,12 +31135,6 @@
       "building": "5",
       "latitude": 51.77753562133455,
       "longitude": 19.52929428649903
-    },
-    {
-      "street": "Zbocze",
-      "building": "8",
-      "latitude": 51.77777892767717,
-      "longitude": 19.52963221202368
     },
     {
       "street": "Zbożowa",
@@ -32962,21 +31342,9 @@
     },
     {
       "street": "Zielna",
-      "building": "17A",
-      "latitude": 51.78755620367949,
-      "longitude": 19.4635666214894
-    },
-    {
-      "street": "Zielna",
       "building": "19",
       "latitude": 51.78771302878538,
       "longitude": 19.46314797116025
-    },
-    {
-      "street": "Zielna",
-      "building": "4",
-      "latitude": 51.78594696531224,
-      "longitude": 19.46270569160898
     },
     {
       "street": "Zielna",
@@ -33181,12 +31549,6 @@
       "building": "26",
       "latitude": 51.7106217086552,
       "longitude": 19.434525870181275
-    },
-    {
-      "street": "Złota",
-      "building": "10",
-      "latitude": 51.76571142641706,
-      "longitude": 19.47731923442681
     },
     {
       "street": "Złota",
@@ -33424,12 +31786,6 @@
     },
     {
       "street": "Zygmunta",
-      "building": "140B",
-      "latitude": 51.70948052471418,
-      "longitude": 19.51699473992591
-    },
-    {
-      "street": "Zygmunta",
       "building": "140D",
       "latitude": 51.709531529665874,
       "longitude": 19.51729378557259
@@ -33469,12 +31825,6 @@
       "building": "2",
       "latitude": 51.77493868946039,
       "longitude": 19.42650911574199
-    },
-    {
-      "street": "Zygmunta Lorentza",
-      "building": "3",
-      "latitude": 51.77544096930447,
-      "longitude": 19.422922589334256
     },
     {
       "street": "Zygmunta Lorentza",
