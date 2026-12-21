@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'components/layout/**'
+      - 'features/sms/**'
       - 'config/navigation*'
       - 'config/modules.ts'
       - 'app/(app)/dashboard/page.tsx'

@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export type GatewayCredentials = { login: string; password: string; signingKey: string };
 export type GatewayDevice = { id: string; name: string; deletedAt?: string | null; lastSeen?: string };
-export type GatewayState = { id: string; state: string; recipients?: { state: string }[] };
+export type GatewayState = { id: string; state: string; recipients?: { state: string; error?: string | null }[] };
 const BASE = "https://api.sms-gate.app/3rdparty/v1";
 
 export class GatewayError extends Error {
@@ -36,4 +36,15 @@ export function deliveryStatus(state: GatewayState): string {
   if (states.some(x => x === "failed" || x === "cancelled")) return "failed";
   if (states.every(x => x === "sent" || x === "delivered")) return "sent";
   return "queued";
+}
+
+// Only fixed codes leave the server; provider error strings may contain personal data.
+export function failureCode(state: GatewayState): string | null {
+  if(deliveryStatus(state)!=="failed")return null;
+  const errors=(state.recipients??[]).map(r=>r.error??"").join(" ");
+  if(/android\.permission\.SEND_SMS|permission.*SEND_SMS/i.test(errors))return "SMS_PERMISSION";
+  if(/TTL expired|expired|validity/i.test(errors))return "EXPIRED";
+  if(/sim.*(not|unavailable|invalid)|invalid.*(sim|subscription)|no.*sim/i.test(errors))return "SIM_UNAVAILABLE";
+  if(/no.service|radio.off|network.*unavailable/i.test(errors))return "NO_SERVICE";
+  return "DEVICE_FAILURE";
 }
