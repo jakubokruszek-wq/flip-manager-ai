@@ -18,7 +18,7 @@ module.exports=async function smsBrowserFlow(browser,baseUrl,width){
       await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(json)});
     });
     await page.goto(`${baseUrl}/sms`,{waitUntil:"domcontentloaded"});
-    await page.getByRole("heading",{name:"Rozmowy SMS",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Rozmowy SMS",exact:true,level:1}).waitFor();
     await page.getByLabel("Login Cloud",{exact:true}).fill("fixture-login");
     await page.getByLabel("Hasło Cloud",{exact:true}).fill("fixture-password");
     await page.getByRole("button",{name:"Znajdź mój telefon"}).click();
