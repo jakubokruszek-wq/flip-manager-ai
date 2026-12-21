@@ -16,7 +16,7 @@ export async function diagnoseFinderPush(request: Request) {
   const owner=await db.auth.admin.getUserById(value.ownerId);
   if(sub.error||!sub.data||owner.error||owner.data.user?.app_metadata?.role!=="operator")return Response.json({error:"Owned active subscription not found"},{status:404});
   try{
-    await sendDevicePush({endpoint:sub.data.endpoint,keys:{p256dh:sub.data.p256dh,auth:sub.data.auth}},{title:"Finder TOP — test połączenia",body:"Sprawdzenie wysyłki push na Twoje urządzenie.",tag:"finder-top-test",icon:"/icons/flip-manager-192.png",data:{url:"/flip-finder",eventType:"finder_top_test"}});
+    await sendDevicePush({endpoint:sub.data.endpoint,keys:{p256dh:sub.data.p256dh,auth:sub.data.auth}},{title:"Finder TOP — test połączenia",body:"Sprawdzenie wysyłki push na Twoje urządzenie.",tag:"finder-top-test",icon:"/icons/flip-manager-192.png",badge:"/icons/notification-badge.png",data:{url:"/flip-finder",eventType:"finder_top_test"}});
     return Response.json({ready:true,accepted:true},{headers:{"Cache-Control":"no-store"}});
   }catch(error){const failure=pushFailure(error);return Response.json({ready:true,accepted:false,code:failure.code,status:failure.status},{headers:{"Cache-Control":"no-store"}});}
 }

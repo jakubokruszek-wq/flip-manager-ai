@@ -44,7 +44,7 @@ export function finderTopPayload(candidate: FinderTopCandidate, eventId: string,
   return {
     title: `${kind === "drop" ? "📉 Obniżka TOP" : "🔥 TOP okazja"} • ${place}`.slice(0, 100),
     body: `${Math.round(r.price!).toLocaleString("pl-PL")} zł • ${r.area} m² • Ocena ${Math.round(r.opportunityScore ?? 0)}/100 • Szac. ROI ${Math.round(r.estimatedRoi ?? 0)}%`,
-    icon: "/icons/flip-manager-192.png", badge: "/icons/flip-manager-192.png", tag: `finder-top:${eventId}`,
+    icon: "/icons/flip-manager-192.png", badge: "/icons/notification-badge.png", tag: `finder-top:${eventId}`,
     data: { listingId: r.id, url: `/flip-finder?activeFilter=${encodeURIComponent(candidate.filterId)}&listing=${encodeURIComponent(r.id)}`, eventType: "finder_top" },
   };
 }

@@ -69,7 +69,7 @@ export async function testFinderPush(userId: string, endpoint: unknown) {
   try {
     await sendDevicePush({ endpoint: r.data.endpoint, keys: { p256dh: r.data.p256dh, auth: r.data.auth } }, {
       title: "🔔 Finder TOP — test", body: "Powiadomienia TOP działają na tym urządzeniu.", tag: "finder-top-test",
-      icon: "/icons/flip-manager-192.png", badge: "/icons/flip-manager-192.png", data: { url: "/flip-finder", eventType: "finder_top_test" },
+      icon: "/icons/flip-manager-192.png", badge: "/icons/notification-badge.png", data: { url: "/flip-finder", eventType: "finder_top_test" },
     });
   } catch (error) {
     const failure = pushFailure(error);
