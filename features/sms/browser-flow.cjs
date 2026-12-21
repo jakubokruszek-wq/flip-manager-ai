@@ -18,7 +18,7 @@ module.exports=async function smsBrowserFlow(browser,baseUrl,width){
       if(body?.action==="deleteThread"){snapshot.threads=snapshot.threads.filter(t=>t.id!==body.threadId);snapshot.messages=snapshot.messages.filter(m=>m.thread_id!==body.threadId);json={ok:true};}
       if(body?.action==="markRead"){for(const m of snapshot.messages)if(body.messageIds.includes(m.id))m.read_at=new Date().toISOString();json={ok:true};}
       if(body?.action==="setStage"){snapshot.threads.find(t=>t.id===body.threadId).stage=body.stage;json={ok:true};}
-      if(body?.action==="suggestReply")json={text:"Dziękuję za odpowiedź. Kiedy można obejrzeć mieszkanie?",source:"ai"};
+      if(body?.action==="suggestReply")json=body.notes?{text:"Dziękuję za odpowiedź. Mogę jutro po 17. Kiedy można obejrzeć mieszkanie?",question:null,source:"ai"}:{text:"",question:"Kiedy możesz obejrzeć mieszkanie?",source:"ai"};
       if(body?.action==="devices")json={devices:[{id:"phone-one",name:"Telefon testowy"}]};
       if(body?.action==="connect"){snapshot.connection={id:"connection",device_id:"phone-one",device_name:"Telefon testowy",sim_number:1,enabled:true,last_webhook_error:"SIGNATURE_OR_TIME_INVALID"};json={ok:true};}
       if(body?.action==="updateSigningKey"){assert.equal(body.signingKey,"repaired-fixture-signing-key");snapshot.connection.last_webhook_error=null;snapshot.connection.signing_key_updated_at=new Date().toISOString();json={ok:true};}
@@ -102,6 +102,11 @@ module.exports=async function smsBrowserFlow(browser,baseUrl,width){
     await page.waitForFunction(()=>document.querySelector('select')?.value==="viewing");
     await page.getByLabel("Cel odpowiedzi",{exact:true}).selectOption("viewing");
     await page.getByRole("button",{name:"Przygotuj odpowiedź do sprawdzenia",exact:true}).click();
+    await page.getByText("Kiedy możesz obejrzeć mieszkanie?",{exact:true}).waitFor();
+    assert.equal(await page.getByRole("textbox",{name:"Wiadomość",exact:true}).inputValue(),"");
+    assert.equal(sends,1,"asking the owner for clarification never sends an SMS");
+    await page.getByLabel("Twoje wskazówki (opcjonalnie)",{exact:true}).fill("Mogę jutro po 17.");
+    await page.getByRole("button",{name:"Przygotuj odpowiedź do sprawdzenia",exact:true}).click();
     await page.getByText(/Szkic AI gotowy/).waitFor();
     assert.match(await page.getByRole("textbox",{name:"Wiadomość",exact:true}).inputValue(),/obejrzeć/);
     assert.equal(sends,1,"AI draft never sends a message");
@@ -127,12 +132,24 @@ module.exports=async function smsBrowserFlow(browser,baseUrl,width){
     assert.equal(sends,1,"listing entry points never send without an explicit Send");
     const pushThread="33333333-3333-4333-8333-333333333333";
     snapshot.threads.at(-1).id=pushThread;
+    snapshot.messages.push({id:"visual-out",thread_id:pushThread,direction:"out",body:"Czy możemy obejrzeć mieszkanie jutro po 17? Proszę również o dokumenty przed spotkaniem.",status:"delivered",created_at:new Date().toISOString()});
     snapshot.messages.push({id:"push-reply",thread_id:pushThread,direction:"in",body:"Nowa odpowiedź do właściwego mieszkania",status:"received",created_at:new Date().toISOString()});
     await page.goto(`${baseUrl}/sms?thread=${pushThread}`,{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Bracka 9",exact:true}).waitFor();
     await page.getByLabel("Historia rozmowy").getByText("Nowa odpowiedź do właściwego mieszkania",{exact:true}).waitFor();
     await page.waitForFunction(()=>!document.body.innerText.includes("Nowa odpowiedź\n"));
     assert.equal(sends,1,"opening an incoming notification never sends SMS");
+    const palette=await page.evaluate(()=>{
+      const outgoing=document.querySelector('article[data-direction="out"]');const incoming=document.querySelector('article[data-direction="in"]');
+      const ai=document.querySelector('select[aria-label="Cel odpowiedzi"]')?.closest('div');const composer=document.querySelector('section[aria-label="Napisz wiadomość"]');
+      return {out:outgoing?getComputedStyle(outgoing).backgroundColor:null,in:incoming?getComputedStyle(incoming).backgroundColor:null,ai:ai?getComputedStyle(ai).backgroundColor:null,composer:composer?getComputedStyle(composer).backgroundColor:null,colors:[outgoing,incoming].map(el=>el?{background:getComputedStyle(el).backgroundColor,text:getComputedStyle(el).color}:null)};
+    });
+    assert.ok(palette.out&&palette.in&&palette.ai&&palette.composer);
+    assert.notEqual(palette.out,palette.in,"incoming and outgoing messages must be visually distinct");
+    assert.notEqual(palette.ai,palette.composer,"AI help and the manual composer must be distinct");
+    const luminance=color=>color.match(/[\d.]+/g).slice(0,3).map(Number).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
+    for(const color of palette.colors){assert.ok(color);const a=luminance(color.text),b=luminance(color.background);assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5,"message text must meet normal-text contrast");}
+    await page.getByText("Ty · wiadomość wychodząca",{exact:true}).waitFor();await page.getByText("Sprzedający · odpowiedź",{exact:true}).waitFor();
     const size=await page.evaluate(()=>({w:document.documentElement.scrollWidth,i:innerWidth,storage:JSON.stringify({...localStorage,...sessionStorage})}));
     assert.ok(size.w<=size.i+1,`SMS screen overflows at ${width}px`);
     assert.doesNotMatch(size.storage,/fixture-password|fixture-signing-key/);
