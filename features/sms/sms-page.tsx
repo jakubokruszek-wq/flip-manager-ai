@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageSquare, RefreshCw, Send, Smartphone } from "lucide-react";
-import { phoneCandidates, proposal, statusLabel, failureAdvice, type SmsSnapshot, type SmsThread } from "./model";
+import { phoneCandidates, proposal, statusLabel, failureAdvice, stageLabel, type SmsSnapshot, type SmsThread } from "./model";
+
+import { SmsPushSettings } from "./push-settings";
 
 const input="w-full min-w-0 rounded-xl border border-border bg-background px-3 py-3 text-base";
 const button="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-40";
@@ -12,9 +14,9 @@ async function post(body:Record<string,unknown>) {
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Nie udało się wykonać operacji.");return data;
 }
 
-export function SmsPage({listingId,startNew=false,initialTopic=""}:{listingId?:string;startNew?:boolean;initialTopic?:string}) {
+export function SmsPage({listingId,startNew=false,initialTopic="",initialThread}:{listingId?:string;startNew?:boolean;initialTopic?:string;initialThread?:string}) {
   const [data,setData]=useState<SmsSnapshot|null>(null);
-  const [selected,setSelected]=useState<string|null>(null);
+  const [selected,setSelected]=useState<string|null>(initialThread??null);
   const [phone,setPhone]=useState("");
   const [title,setTitle]=useState(initialTopic);
   const [confirmed,setConfirmed]=useState(false);
@@ -24,6 +26,7 @@ export function SmsPage({listingId,startNew=false,initialTopic=""}:{listingId?:s
   const [feedback,setFeedback]=useState("");
   const [error,setError]=useState("");
   const [syncWarning,setSyncWarning]=useState("");
+  const [replyGoal,setReplyGoal]=useState("reply");
   const command=useRef<{id:string;thread:string;text:string}|null>(null);
   const syncing=useRef(false);
   const syncStatus=useCallback(async()=>{
@@ -50,6 +53,20 @@ export function SmsPage({listingId,startNew=false,initialTopic=""}:{listingId?:s
   const pending=messages.some(m=>m.direction==="out"&&["prepared","submitting","unknown","queued"].includes(m.status));
   const draftTitle=data?.listing?.title||data?.listing?.address||title||thread?.title||"mieszkanie";
   const candidates=phoneCandidates(data?.listing?.description??"");
+  const unreadIds=messages.filter(m=>m.direction==="in"&&!m.read_at).map(m=>m.id).join(",");
+  useEffect(()=>{
+    if(!selected||!unreadIds||document.visibilityState!=="visible")return;
+    const ids=unreadIds.split(",");let active=true;
+    void post({action:"markRead",threadId:selected,messageIds:ids}).then(()=>{
+      if(active)setData(current=>current?{...current,messages:current.messages.map(m=>ids.includes(m.id)?{...m,read_at:new Date().toISOString()}:m)}:current);
+    }).catch(()=>undefined);return()=>{active=false;};
+  },[selected,unreadIds]);
+  const suggest=()=>act(async()=>{
+    const target=selected;if(!target)return;
+    const result=await post({action:"suggestReply",threadId:target,goal:replyGoal,price:replyGoal==="price"?Number(price)||null:undefined});
+    setText(result.text);command.current=null;
+    setFeedback(result.source==="ai"?"Szkic AI gotowy. Sprawdź treść, cenę i odbiorcę przed wysyłką.":"Przygotowano szablon odpowiedzi. AI jest chwilowo niedostępne — sprawdź i uzupełnij treść.");
+  });
   const start=()=>act(async()=>{
     const result=await post({action:"start",listingId,phone,title:title.trim()||data?.listing?.title||data?.listing?.address||"Rozmowa SMS",confirmed});
     setSelected(result.threadId);setText("");setPrice("");command.current=null;await refresh();
@@ -88,34 +105,37 @@ export function SmsPage({listingId,startNew=false,initialTopic=""}:{listingId?:s
           <button className={button} disabled={busy||!confirmed||!phone.trim()||!(title.trim()||data?.listing?.title||data?.listing?.address)} onClick={start}>Otwórz rozmowę</button>
         </div>);
   return <main className="mx-auto w-full max-w-6xl space-y-6 p-4 pb-24 sm:p-8">
-    <header className="space-y-2"><h1 className="text-3xl font-semibold">Rozmowy SMS</h1><p className="text-sm text-muted-foreground">Propozycje i odpowiedzi sprzedających. Wysyłka z Twojego telefonu i Twojej karty SIM.</p><Link className={`${button} bg-gold text-black`} href="/sms?new=1" onClick={()=>{if(startNew&&!listingId)newConversation();}}>Nowa rozmowa / inne mieszkanie</Link></header>
+    <header className="space-y-2"><h1 className="text-3xl font-semibold">Rozmowy SMS</h1><p className="text-sm text-muted-foreground">Propozycje i odpowiedzi sprzedających. Wysyłka z Twojego telefonu i Twojej karty SIM.</p><Link className={`${button} bg-gold text-black`} href="/sms?new=1" aria-disabled={busy} onClick={e=>{if(busy){e.preventDefault();return;}if(startNew&&!listingId)newConversation();}}>Nowa rozmowa / inne mieszkanie</Link></header>
     {error?<p role="alert" className="rounded-xl border border-red-500/30 p-4 text-red-400">{error}</p>:null}
     {syncWarning?<p role="status" className="rounded-xl border border-amber-500/30 p-4 text-amber-400">{syncWarning}</p>:null}
     {feedback?<p role="status" className="rounded-xl border border-emerald-500/30 p-4 text-emerald-400">{feedback}</p>:null}
     {!data&&!error?<p role="status">Wczytuję rozmowy…</p>:null}
     {!thread?newForm:null}
+    <SmsPushSettings/>
     <PhoneSetup connection={data?.connection??null} disabled={busy} onAction={act} refresh={refresh}/>
     {data?.connection?.enabled?<section aria-label="Gotowość SMS" className={card}><h2 className="text-lg font-semibold">Połączenie zapisane · SIM {data.connection.sim_number}</h2><p className="text-sm">Wysyłka: {(data.connection.sending_verified??data.messages.some(m=>m.direction==="out"&&["sent","delivered"].includes(m.status)))?"potwierdzona wcześniejszą wiadomością":"jeszcze niepotwierdzona — potrzebny krótki test"}.</p><p className="text-sm text-muted-foreground">Automatyczne statusy z telefonu: {data.connection.last_webhook_at?`ostatnie potwierdzenie ${new Date(data.connection.last_webhook_at).toLocaleString("pl-PL")}`:"brak potwierdzenia. Manager sprawdza też statusy w usłudze SMSGate co około 30 sekund podczas otwartej strony."}</p>{data.connection.last_webhook_error?<p role="alert" className="rounded-xl border border-red-500/30 p-3 text-sm text-red-400">Ostatnia próba dostarczenia zdarzenia miała nieprawidłowy podpis lub czas. Skopiuj aktualny Signing key z SMSGate do formularza powyżej i sprawdź automatyczną datę oraz godzinę w telefonie.</p>:null}<p className="text-xs text-muted-foreground">Zapisanie połączenia nie sprawdza uprawnienia Androida do wysyłania SMS-ów. Stan uprawnień potwierdzisz na telefonie, a skuteczną wysyłkę — nowym testem.</p></section>:null}
     <div className="grid min-w-0 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
       <aside className={card}><h2 className="text-xl font-semibold">Twoje rozmowy</h2>
         <button className={button} disabled={busy} onClick={()=>act(async()=>{const result=await post({action:"reconcile"});await refresh();setFeedback(result.unavailable?"Części statusów nie udało się potwierdzić. Nie ponawiaj wiadomości o nieznanym statusie.":"Statusy zostały odświeżone. Brak potwierdzenia nie uruchamia ponownej wysyłki.");})}><RefreshCw className="size-4"/>Sprawdź statusy</button>
         {!data?.threads.length?<p className="text-sm text-muted-foreground">Otwórz ofertę w Finderze i wybierz „Napisz SMS / złóż propozycję” lub utwórz nową rozmowę.</p>:null}
-        <div className="space-y-2">{data?.threads.map(t=><div key={t.id} className="overflow-hidden rounded-xl border border-border"><button className={`w-full p-3 text-left ${selected===t.id?"bg-gold/10":""}`} onClick={()=>{setSelected(t.id);setText("");setPrice("");command.current=null;}}><span className="block break-words font-semibold">{t.title}</span><span className="text-sm text-muted-foreground">{t.phone}</span></button><button className="min-h-11 w-full border-t border-border px-3 py-2 text-left text-xs font-semibold text-red-400 disabled:opacity-40" disabled={busy} aria-label={`Usuń numer ${t.phone} i rozmowę`} onClick={()=>deleteThread(t)}>Usuń numer i rozmowę</button></div>)}</div>
+        <div className="space-y-2">{data?.threads.map(t=><div key={t.id} className="overflow-hidden rounded-xl border border-border"><button className={`w-full p-3 text-left ${selected===t.id?"bg-gold/10":""}`} disabled={busy} onClick={()=>{setSelected(t.id);setText("");setPrice("");setFeedback("");command.current=null;}}><span className="block break-words font-semibold">{t.title}</span><span className="text-sm text-muted-foreground">{t.phone}</span><span className="mt-1 block text-xs text-gold">{t.is_inbox?"Wybierz mieszkanie":stageLabel[t.stage??"new"]}{data.messages.some(m=>m.thread_id===t.id&&m.direction==="in"&&!m.read_at)?" · Nowa odpowiedź":""}</span></button><button className="min-h-11 w-full border-t border-border px-3 py-2 text-left text-xs font-semibold text-red-400 disabled:opacity-40" disabled={busy} aria-label={`Usuń numer ${t.phone} i rozmowę`} onClick={()=>deleteThread(t)}>Usuń numer i rozmowę</button></div>)}</div>
       </aside>
       <section className="min-w-0 space-y-6">
         {thread?<div className={card}>
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="break-words text-xl font-semibold">{thread.title}</h2><p className="text-muted-foreground">{thread.phone}</p></div>{thread.listing_id?<Link className={button} href={`/deals/${thread.listing_id}`}>Otwórz ofertę</Link>:null}</div>
+          {!thread.is_inbox?<label className="block space-y-1 text-sm">Status sprawy<select className={input} value={thread.stage??"new"} disabled={busy} onChange={e=>{const stage=e.target.value;void act(async()=>{await post({action:"setStage",threadId:thread.id,stage});await refresh();});}}>{Object.entries(stageLabel).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>:null}
           <button className={button} disabled={busy||!messages.some(m=>m.status==="failed")} onClick={clearFailed}>Usuń nieudane próby w tej rozmowie</button>
           <div aria-label="Historia rozmowy" className="max-h-[55vh] space-y-3 overflow-y-auto rounded-xl bg-background/50 p-3">
             {messages.length?messages.map(m=><article key={m.id} className={`max-w-[95%] space-y-2 rounded-xl border p-3 ${m.direction==="out"?"ml-auto border-gold/30 bg-gold/10":"mr-auto border-border bg-card"}`}><p className="whitespace-pre-wrap break-words">{m.body}</p><p className="text-xs text-muted-foreground">{m.direction==="out"?"Ty":"Sprzedający"} · {statusLabel[m.status]??m.status} · {new Date(m.created_at).toLocaleString("pl-PL")}</p>{m.status_checked_at?<p className="text-xs text-muted-foreground">Status sprawdzony: {new Date(m.status_checked_at).toLocaleString("pl-PL")}</p>:null}{m.status==="failed"?<p role="note" className="rounded-lg border border-red-500/30 p-3 text-sm text-red-400">{failureAdvice[m.failure_code??""]??"Ta próba nie została wysłana. Wybierz Sprawdź statusy, aby pobrać przyczynę z SMSGate."}</p>:null}{m.direction==="in"&&thread.is_inbox?<label className="block space-y-1 text-sm">Mieszkanie dla tej odpowiedzi<select className={input} value="" disabled={busy} onChange={e=>{const target=e.target.value;if(target)void act(async()=>{await post({action:"assignReply",messageId:m.id,threadId:target});setSelected(target);await refresh();});}}><option value="">Wybierz mieszkanie</option>{data?.threads.filter(t=>t.phone===thread.phone&&!t.is_inbox).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>:null}{["failed","sent","delivered","received"].includes(m.status)?<button className="min-h-10 rounded-lg border border-border px-3 text-xs font-semibold disabled:opacity-40" disabled={busy} onClick={()=>deleteMessage(m.id)}>Usuń z historii</button>:null}</article>):<p className="text-sm text-muted-foreground">Przygotuj pierwszą wiadomość. Samo utworzenie rozmowy nie wysyła SMS-a.</p>}
           </div>
-          {!thread.is_inbox?<><div className="flex flex-wrap items-end gap-3"><label className="min-w-0 flex-1 space-y-1 text-sm">Wstępnie proponowana cena (opcjonalnie)<input className={input} inputMode="decimal" type="number" min="1" max="100000000" value={price} onChange={e=>setPrice(e.target.value)}/></label><button className={button} onClick={()=>setText(proposal(thread.title,Number(price)))}>Przygotuj propozycję</button></div>
-          <button className={button} onClick={()=>setText("Test połączenia Flip Manager.")}>Przygotuj krótki test telefonu</button><p className="text-xs text-muted-foreground">Do testu wybierz rozmowę ze swoim drugim numerem. Przycisk tylko wpisuje krótki tekst; wysyłkę zatwierdzisz poniżej.</p>
-          <label className="block space-y-2 font-semibold">Wiadomość<textarea className={`${input} min-h-36 font-normal`} maxLength={1000} value={text} onChange={e=>setText(e.target.value)} placeholder="Napisz wiadomość lub przygotuj propozycję powyżej."/></label>
+          {!thread.is_inbox?<><div className="flex flex-wrap items-end gap-3"><label className="min-w-0 flex-1 space-y-1 text-sm">Wstępnie proponowana cena (opcjonalnie)<input className={input} inputMode="decimal" type="number" disabled={busy} min="1" max="100000000" value={price} onChange={e=>setPrice(e.target.value)}/></label><button className={button} disabled={busy} onClick={()=>setText(proposal(thread.title,Number(price)))}>Przygotuj propozycję</button></div>
+          <div className="space-y-3 rounded-xl border border-gold/25 p-3"><h3 className="font-semibold">Pomoc w odpowiedzi</h3><label className="block space-y-1 text-sm">Cel odpowiedzi<select className={input} disabled={busy} value={replyGoal} onChange={e=>setReplyGoal(e.target.value)}><option value="reply">Odpowiedz na ostatnią wiadomość</option><option value="viewing">Zaproponuj oglądanie</option><option value="documents">Zapytaj o dokumenty i opłaty</option><option value="price">Złóż propozycję ceny z pola powyżej</option></select></label><p className="text-xs text-muted-foreground">Po kliknięciu ostatnie 8 wiadomości i temat rozmowy posłużą AI do przygotowania szkicu. AI nie wysyła SMS-ów ani nie potwierdza zakupu. Cenę wpisujesz Ty.</p><button className={button} disabled={busy||(replyGoal==="price"&&!Number(price))} onClick={suggest}>Przygotuj odpowiedź do sprawdzenia</button></div>
+          <button className={button} disabled={busy} onClick={()=>setText("Test połączenia Flip Manager.")}>Przygotuj krótki test telefonu</button><p className="text-xs text-muted-foreground">Do testu wybierz rozmowę ze swoim drugim numerem. Przycisk tylko wpisuje krótki tekst; wysyłkę zatwierdzisz poniżej.</p>
+          <label className="block space-y-2 font-semibold">Wiadomość<textarea className={`${input} min-h-36 font-normal`} maxLength={1000} disabled={busy} value={text} onChange={e=>setText(e.target.value)} placeholder="Napisz wiadomość lub przygotuj propozycję powyżej."/></label>
           <p className="text-xs text-muted-foreground">{text.length}/1000 znaków. Dłuższy tekst może zostać podzielony na kilka SMS-ów. Przed wysyłką sprawdź treść i numer.</p>
           <button className={`${button} bg-gold text-black`} disabled={busy||!data?.connection?.enabled||!text.trim()||pending} onClick={send}><Send className="size-4"/>Wyślij z mojego telefonu</button>
           {pending?<p className="text-sm text-muted-foreground">Czekamy na status poprzedniej wiadomości. „Sprawdź statusy” sprawdzi doręczenie lub dokończy przekazywanie zapisanej wiadomości.</p>:null}
-          <p className="text-xs text-muted-foreground">Odpowiedzi trafiają do tej rozmowy. Automatyczne negocjowanie ceny jest jeszcze wyłączone — treść każdej wysyłanej wiadomości wybierasz Ty.</p></>:<p className="text-sm text-muted-foreground">Ten numer dotyczy kilku mieszkań. Wybierz właściwe mieszkanie przy odpowiedzi poniżej.</p>}
+          <p className="text-xs text-muted-foreground">Odpowiedzi trafiają do rozmowy o mieszkaniu. Szkic możesz poprawić; każdą wysyłkę zatwierdzasz Ty.</p></>:<p className="text-sm text-muted-foreground">Ten numer dotyczy kilku mieszkań. Wybierz właściwe mieszkanie przy odpowiedzi poniżej.</p>}
         </div>:null}
 
       </section>
