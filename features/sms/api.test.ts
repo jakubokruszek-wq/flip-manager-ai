@@ -4,12 +4,14 @@ import test,{mock} from "node:test";
 const owner="11111111-1111-4111-8111-111111111111",conn="22222222-2222-4222-8222-222222222222",thread="33333333-3333-4333-8333-333333333333",command="44444444-4444-4444-8444-444444444444";
 const creds={login:"fixture",password:"fixture",signingKey:"fixture-signing-key"};
 let dbCalls=0,sendCalls=0,receiveCalls=0,claimed=false,failSend=false,resumePrepared=false,status="prepared";
+let pendingFixture:Record<string,unknown>[]|null=null;
 const records:Record<string,unknown>[]=[];
 class Query implements PromiseLike<{data:unknown;error:null}> {
  table:string;op="select";filters:Record<string,unknown>={};updateData:Record<string,unknown>={};singular=false;
  constructor(table:string){this.table=table;}
  select(){return this;}
  eq(key:string,value:unknown){this.filters[key]=value;return this;}
+ or(){return this;}
  in(key:string,value:unknown){this.filters[key]=value;return this;}
  update(data:Record<string,unknown>){this.op="update";this.updateData=data;return this;}
  order(){return this;}limit(){return this;}
@@ -19,6 +21,7 @@ class Query implements PromiseLike<{data:unknown;error:null}> {
   let data:unknown=null;
   if(this.table==="manager_sms_connections")data={id:conn,owner_id:owner,device_id:"phone-one",device_name:"Android",sim_number:1,enabled:true};
   if(this.table==="manager_sms_threads")data={id:thread,phone:"+48600123456"};
+  if(this.table==="manager_sms_messages" && this.op==="select" && pendingFixture)data=pendingFixture;
   if(this.table==="manager_sms_messages" && this.op==="select" && resumePrepared)data=[{id:command,status:"prepared"}];
   if(this.table==="manager_sms_messages" && this.op==="update") {
     if(this.filters.status==="prepared") {if(!claimed){claimed=true;status="submitting";data={id:command,body:"Hello",thread_id:thread,created_at:new Date().toISOString()};}}
@@ -72,4 +75,19 @@ test("incoming requests require valid signature, matching device/SIM and known-s
  assert.equal((await smsWebhook(make({...payload,deviceId:"wrong-phone"}))).status,403);assert.equal(receiveCalls,0);
  assert.equal((await smsWebhook(make({...payload,payload:{...payload.payload,simNumber:2}}))).status,200);assert.equal(receiveCalls,0);
  assert.equal((await smsWebhook(make())).status,200);assert.equal(receiveCalls,1);
+});
+
+test("passive refresh reconciles permission failures without sending, hides raw device errors and cannot submit prepared commands",async(t)=>{
+ const before=sendCalls;status="queued";pendingFixture=[{id:command,status:"queued"}];
+ t.mock.method(globalThis,"fetch",async(url:string|URL|Request,init?:RequestInit)=>{
+  assert.equal(init?.method,"GET");assert.equal(url,`https://api.sms-gate.app/3rdparty/v1/messages/${command}`);
+  return Response.json({id:command,state:"Failed",recipients:[{state:"Failed",error:"uid 999 does not have android.permission.SEND_SMS. private-context"}]});
+ });
+ const r=await smsApi(request({action:"refresh"}),auth);assert.equal(r.status,200);assert.equal(status,"failed");
+ assert.ok(records.some(x=>x.failure_code==="SMS_PERMISSION"&&typeof x.status_checked_at==="string"));
+ assert.doesNotMatch(JSON.stringify(records),/private-context/);
+ assert.equal(sendCalls,before);
+ pendingFixture=[{id:command,status:"prepared"}];claimed=false;
+ await smsApi(request({action:"refresh"}),auth);assert.equal(claimed,false);
+ pendingFixture=null;
 });

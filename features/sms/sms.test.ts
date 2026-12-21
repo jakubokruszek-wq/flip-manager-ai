@@ -4,7 +4,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { normalizePhone, phoneCandidates, proposal } from "./model.ts";
-import { verifyWebhook, gateway, deliveryStatus, GatewayError } from "./gateway.ts";
+import { verifyWebhook, gateway, deliveryStatus, failureCode, GatewayError } from "./gateway.ts";
 
 test("phone confirmation helpers accept international and Polish numbers, reject incomplete inputs",()=>{
   assert.equal(normalizePhone("600 123-456"),"+48600123456");
@@ -52,6 +52,7 @@ test("database isolates owners, deduplicates sends/replies, excludes unknown SMS
       create function vault.create_secret(text,text,text) returns uuid language sql as 'insert into vault.secrets(secret,name,description) values($1,$2,$3) returning id';
       grant usage on schema vault,auth to service_role;grant all on all tables in schema vault to service_role;grant execute on all functions in schema vault to service_role;`);
     await db.exec(readFileSync(new URL("../../supabase/migrations/20261221072849_manager_phone_sms.sql",import.meta.url),"utf8"));
+    await db.exec(readFileSync(new URL("../../supabase/migrations/20261221082635_manager_sms_diagnostics.sql",import.meta.url),"utf8"));
     const owner="11111111-1111-4111-8111-111111111111",other="22222222-2222-4222-8222-222222222222",conn="33333333-3333-4333-8333-333333333333",thread="44444444-4444-4444-8444-444444444444",msg="55555555-5555-4555-8555-555555555555";
     await db.query("insert into auth.users values($1),($2)",[owner,other]);
     await db.exec("set role service_role");
@@ -82,4 +83,14 @@ test("database isolates owners, deduplicates sends/replies, excludes unknown SMS
     assert.equal((await db.query<{c:number}>("select count(*)::int as c from vault.secrets")).rows[0].c,0);
     assert.equal((await db.query<{c:number}>("select count(*)::int as c from manager_sms_messages")).rows[0].c,21);
   }finally{await db.close();}
+});
+
+test("safe diagnostic codes distinguish old expiry from Android permission and SIM/network failures",()=>{
+ const failed=(error:string)=>({id:"fixture",state:"Failed",recipients:[{state:"Failed",error}]});
+ assert.equal(failureCode(failed("TTL expired")),"EXPIRED");
+ assert.equal(failureCode(failed("uid 10144 does not have android.permission.SEND_SMS.")),"SMS_PERMISSION");
+ assert.equal(failureCode(failed("invalid subscription")),"SIM_UNAVAILABLE");
+ assert.equal(failureCode(failed("radio off")),"NO_SERVICE");
+ assert.equal(failureCode(failed("private unexpected provider contents")),"DEVICE_FAILURE");
+ assert.equal(failureCode({id:"x",state:"Pending"}),null);
 });

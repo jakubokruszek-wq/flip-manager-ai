@@ -2,13 +2,13 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { OperatorAuthorizationError, type OperatorIdentity } from "@/features/auth/operator";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { gateway, GatewayError, deliveryStatus, verifyWebhook, type GatewayCredentials, type GatewayDevice, type GatewayState } from "./gateway";
+import { gateway, GatewayError, deliveryStatus, failureCode, verifyWebhook, type GatewayCredentials, type GatewayDevice, type GatewayState } from "./gateway";
 import { normalizePhone, type SmsConnection } from "./model";
 
 type Db = ReturnType<typeof createAdminClient>;
 const uuid = (value: unknown) => typeof value === "string" && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(value);
-const fields = "id,device_id,device_name,sim_number,enabled";
-const messageFields = "id,thread_id,direction,body,status,created_at";
+const fields = "id,device_id,device_name,sim_number,enabled,last_webhook_at";
+const messageFields = "id,thread_id,direction,body,status,created_at,failure_code,status_checked_at";
 class SmsError extends Error { readonly status: number; constructor(message: string, status = 400) { super(message); this.status=status; } }
 function checked<T>(result: { data: T; error: unknown }): T { if (result.error) throw new SmsError("Nie udało się zapisać danych SMS. Odśwież i spróbuj ponownie.", 503); return result.data; }
 async function credentials(db: Db, owner: string, connection: string): Promise<GatewayCredentials> {
@@ -42,7 +42,7 @@ async function submitPrepared(db:Db,owner:string,conn:SmsConnection,creds:Gatewa
   const claim=checked(await db.from("manager_sms_messages").update({status:"submitting"}).eq("owner_id",owner).eq("id",commandId).eq("connection_id",conn.id).eq("status","prepared").select("id,body,thread_id,created_at").maybeSingle());
   if(!claim)return {ok:true,alreadySubmitted:true};
   if(Date.parse(claim.created_at)<Date.now()-300_000) {
-    checked(await db.from("manager_sms_messages").update({status:"failed"}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
+    checked(await db.from("manager_sms_messages").update({status:"failed",failure_code:"EXPIRED",status_checked_at:new Date().toISOString()}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
     return {ok:true,expired:true};
   }
   const thread=checked(await db.from("manager_sms_threads").select("phone").eq("owner_id",owner).eq("id",claim.thread_id).single());
@@ -50,10 +50,10 @@ async function submitPrepared(db:Db,owner:string,conn:SmsConnection,creds:Gatewa
   try {
     const state=await gateway<GatewayState>(creds,"/messages","POST",{id:claim.id,phoneNumbers:[thread.phone],textMessage:{text:claim.body},deviceId:conn.device_id,simNumber:conn.sim_number,withDeliveryReport:true,ttl:300});
     if(state.id!==claim.id) throw new Error("SMS_ID_MISMATCH");
-    checked(await db.from("manager_sms_messages").update({status:deliveryStatus(state)}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
+    checked(await db.from("manager_sms_messages").update({status:deliveryStatus(state),failure_code:failureCode(state),status_checked_at:new Date().toISOString()}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
   } catch(error) {
     const rejected=error instanceof GatewayError && [400,401,403,422].includes(error.status);
-    checked(await db.from("manager_sms_messages").update({status:rejected ? "failed" : "unknown"}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
+    checked(await db.from("manager_sms_messages").update({status:rejected ? "failed" : "unknown",failure_code:rejected?"GATEWAY_REJECTED":null,status_checked_at:new Date().toISOString()}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
     return {ok:true,uncertain:!rejected};
   }
   return {ok:true};
@@ -140,21 +140,25 @@ export async function smsApi(request: Request, authorize: () => Promise<Operator
       }
       return reply(await submitPrepared(db,owner,conn,creds,String(body.commandId)));
     }
-    if(body.action==="reconcile") {
-      const conn=await connection(db,owner); if(!conn?.enabled)throw new SmsError("Najpierw połącz telefon.");
+    if(body.action==="reconcile" || body.action==="refresh") {
+      const conn=await connection(db,owner);
+      if(!conn?.enabled)return reply({ok:true,checked:0,unavailable:0});
       const creds=await credentials(db,owner,conn.id);
-      const pending=checked(await db.from("manager_sms_messages").select("id,status").eq("owner_id",owner).eq("connection_id",conn.id).in("status",["prepared","submitting","unknown","queued","sent"]).order("created_at",{ascending:false}).limit(3));
+      const statuses=body.action==="reconcile" ? ["prepared","submitting","unknown","queued","sent","failed"] : ["submitting","unknown","queued","sent","failed"];
+      const pending=checked(await db.from("manager_sms_messages").select("id,status").eq("owner_id",owner).eq("connection_id",conn.id).eq("direction","out").in("status",statuses).or("status.neq.failed,failure_code.is.null").order("status_checked_at",{ascending:true,nullsFirst:true}).limit(3));
+      let verified=0,unavailable=0;
       for(const row of pending??[]) {
-        if(row.status==="prepared") { await submitPrepared(db,owner,conn,creds,row.id); continue; }
+        if(row.status==="prepared") { if(body.action==="reconcile")await submitPrepared(db,owner,conn,creds,row.id); continue; }
         try {
           const state=await gateway<GatewayState>(creds,`/messages/${row.id}`);
-          if(state.id!==row.id)continue;
+          if(state.id!==row.id){unavailable++;continue;}
           const status=deliveryStatus(state);
           if(row.status==="sent" && status==="queued")continue;
-          checked(await db.from("manager_sms_messages").update({status}).eq("id",row.id).eq("owner_id",owner).eq("status",row.status));
-        } catch { /* An uncertain send is never automatically resent, including after a provider 404. */ }
+          checked(await db.from("manager_sms_messages").update({status,failure_code:failureCode(state),status_checked_at:new Date().toISOString()}).eq("id",row.id).eq("connection_id",conn.id).eq("owner_id",owner).eq("status",row.status));
+          verified++;
+        } catch { unavailable++; /* Never resend an uncertain command, including after a provider 404. */ }
       }
-      return reply({ok:true});
+      return reply({ok:true,checked:verified,unavailable});
     }
     throw new SmsError("Nieznana operacja.");
   } catch(error) { return errorReply(error); }
@@ -176,6 +180,7 @@ export async function smsWebhook(request: Request): Promise<Response> {
     if(event.deviceId!==conn.device_id || typeof event.webhookId!=="string" || !["r","s","d","f"].some(s=>event.webhookId===`${conn.id.slice(0,34)}${s}`))return reply({ok:false},403);
     const payload=event.payload;
     if(!payload || typeof event.id!=="string" || event.id.length>200)return reply({ok:false},400);
+    checked(await db.from("manager_sms_connections").update({last_webhook_at:new Date().toISOString()}).eq("owner_id",conn.owner_id).eq("id",conn.id));
     if(event.event==="sms:received") {
       if(typeof payload.messageId!=="string" || payload.messageId.length>128 || payload.simNumber!==conn.sim_number || typeof payload.message!=="string" || !payload.message.trim() || payload.message.length>1000)return reply({ok:true});
       let phone:string; try {phone=normalizePhone(payload.sender);}catch{return reply({ok:true});}
@@ -186,7 +191,7 @@ export async function smsWebhook(request: Request): Promise<Response> {
       const status:Record<string,string>={"sms:sent":"sent","sms:delivered":"delivered","sms:failed":"failed"};
       if(status[event.event] && uuid(payload.messageId)) {
         const allowed=event.event==="sms:delivered" ? ["submitting","unknown","queued","sent"] : ["submitting","unknown","queued"];
-        checked(await db.from("manager_sms_messages").update({status:status[event.event]}).eq("owner_id",conn.owner_id).eq("connection_id",conn.id).eq("id",payload.messageId).eq("direction","out").in("status",allowed));
+        checked(await db.from("manager_sms_messages").update({status:status[event.event],status_checked_at:new Date().toISOString(),failure_code:event.event==="sms:failed"?failureCode({id:payload.messageId,state:"Failed",recipients:[{state:"Failed",error:typeof payload.reason==="string"?payload.reason:""}]}):null}).eq("owner_id",conn.owner_id).eq("connection_id",conn.id).eq("id",payload.messageId).eq("direction","out").in("status",allowed));
       }
     }
     return reply({ok:true});
