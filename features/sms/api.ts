@@ -45,8 +45,8 @@ async function submitPrepared(db:Db,owner:string,conn:SmsConnection,creds:Gatewa
     checked(await db.from("manager_sms_messages").update({status:"failed",failure_code:"EXPIRED",status_checked_at:new Date().toISOString()}).eq("owner_id",owner).eq("id",claim.id).eq("status","submitting"));
     return {ok:true,expired:true};
   }
-  const thread=checked(await db.from("manager_sms_threads").select("phone").eq("owner_id",owner).eq("id",claim.thread_id).single());
-  if(!thread)throw new SmsError("Nie znaleziono rozmowy.",404);
+  const thread=checked(await db.from("manager_sms_threads").select("phone").eq("owner_id",owner).eq("id",claim.thread_id).is("deleted_at",null).single());
+  if(!thread?.phone)throw new SmsError("Nie znaleziono rozmowy.",404);
   try {
     const state=await gateway<GatewayState>(creds,"/messages","POST",{id:claim.id,phoneNumbers:[thread.phone],textMessage:{text:claim.body},deviceId:conn.device_id,simNumber:conn.sim_number,withDeliveryReport:true,ttl:300});
     if(state.id!==claim.id) throw new Error("SMS_ID_MISMATCH");
@@ -72,7 +72,7 @@ export async function smsApi(request: Request, authorize: () => Promise<Operator
       if(listingId && !uuid(listingId))throw new SmsError("Nieprawidłowa oferta.");
       const [conn,threads,messages,listing,sent]=await Promise.all([
         connection(db,owner),
-        db.from("manager_sms_threads").select("id,listing_id,title,phone,created_at").eq("owner_id",owner).order("created_at",{ascending:false}).limit(100),
+        db.from("manager_sms_threads").select("id,listing_id,title,phone,created_at,is_inbox").eq("owner_id",owner).is("deleted_at",null).order("created_at",{ascending:false}).limit(100),
         db.from("manager_sms_messages").select(messageFields).eq("owner_id",owner).is("hidden_at",null).order("created_at",{ascending:false}).limit(300),
         listingId ? db.from("listings").select("id,title,address,description,original_url").eq("id",listingId).maybeSingle() : Promise.resolve({data:null,error:null}),
         db.from("manager_sms_messages").select("id").eq("owner_id",owner).eq("direction","out").in("status",["sent","delivered"]).limit(1),
@@ -125,16 +125,31 @@ export async function smsApi(request: Request, authorize: () => Promise<Operator
     }
     if(body.action==="start") {
       if(body.confirmed!==true)throw new SmsError("Potwierdź numer sprzedającego.");
+      if(!body.listingId && (typeof body.title!=="string"||!body.title.trim()))throw new SmsError("Wpisz mieszkanie lub temat, np. Miarki albo Bracka.");
       let phone: string; try { phone=normalizePhone(String(body.phone??"")); } catch { throw new SmsError("Podaj prawidłowy numer telefonu z prefiksem kraju."); }
-      const existing=checked(await db.from("manager_sms_threads").select("id").eq("owner_id",owner).eq("phone",phone).maybeSingle());
-      if(existing)return reply({threadId:existing.id});
       if(body.listingId && !uuid(body.listingId))throw new SmsError("Nieprawidłowa oferta.");
       const listing=body.listingId ? checked(await db.from("listings").select("id,title,address").eq("id",body.listingId).maybeSingle()) : null;
       if(body.listingId && !listing)throw new SmsError("Nie znaleziono oferty.",404);
-      const title=String(listing?.title || listing?.address || body.title || "Rozmowa SMS").trim().slice(0,200);
-      const thread=checked(await db.from("manager_sms_threads").insert({owner_id:owner,listing_id:listing?.id??null,title,phone}).select("id").single());
-      if(!thread)throw new SmsError("Nie udało się utworzyć rozmowy.",503);
-      return reply({threadId:thread.id});
+      const title=String((typeof body.title==="string"&&body.title.trim()) || listing?.title || listing?.address || "Rozmowa SMS").trim().slice(0,200);
+      const threadId=checked(await db.rpc("manager_sms_start_thread",{p_owner:owner,p_phone:phone,p_title:title,p_listing:listing?.id??null}));
+      if(!threadId)throw new SmsError("Nie udało się utworzyć rozmowy.",503);
+      return reply({threadId});
+    }
+    if(body.action==="assignReply") {
+      if(!uuid(body.messageId)||!uuid(body.threadId))throw new SmsError("Nieprawidłowa odpowiedź.");
+      const assigned=checked(await db.rpc("manager_sms_assign_reply",{p_owner:owner,p_message:body.messageId,p_target:body.threadId}));
+      if(!assigned)throw new SmsError("Wybierz rozmowę z tym samym numerem.",409);
+      return reply({ok:true});
+    }
+    if(body.action==="deleteThread") {
+      if(!uuid(body.threadId))throw new SmsError("Nieprawidłowa rozmowa.");
+      const result=await db.rpc("manager_sms_delete_thread",{p_owner:owner,p_thread:body.threadId});
+      if(result.error) {
+        if(result.error.message.includes("SMS_THREAD_PENDING"))throw new SmsError("W tej rozmowie SMS nadal oczekuje na wysyłkę lub potwierdzenie. Najpierw wybierz Sprawdź statusy.",409);
+        checked(result);
+      }
+      if(!result.data)throw new SmsError("Rozmowa została już usunięta albo nie istnieje.",404);
+      return reply({ok:true});
     }
     if(body.action==="deleteMessage" || body.action==="clearFailed") {
       if(!uuid(body.threadId) || (body.action==="deleteMessage"&&!uuid(body.messageId)))throw new SmsError("Nieprawidłowa wiadomość.");

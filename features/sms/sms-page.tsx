@@ -12,11 +12,11 @@ async function post(body:Record<string,unknown>) {
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Nie udało się wykonać operacji.");return data;
 }
 
-export function SmsPage({listingId}:{listingId?:string}) {
+export function SmsPage({listingId,startNew=false,initialTopic=""}:{listingId?:string;startNew?:boolean;initialTopic?:string}) {
   const [data,setData]=useState<SmsSnapshot|null>(null);
   const [selected,setSelected]=useState<string|null>(null);
   const [phone,setPhone]=useState("");
-  const [title,setTitle]=useState("");
+  const [title,setTitle]=useState(initialTopic);
   const [confirmed,setConfirmed]=useState(false);
   const [text,setText]=useState("");
   const [price,setPrice]=useState("");
@@ -35,8 +35,8 @@ export function SmsPage({listingId}:{listingId?:string}) {
     const response=await fetch(`/api/sms${listingId?`?listing=${encodeURIComponent(listingId)}`:""}`,{cache:"no-store"});
     const snapshot=await response.json();if(!response.ok)throw new Error(snapshot.error||"Nie udało się odczytać rozmów.");
     setData(snapshot);
-    if(listingId)setSelected(current=>current??snapshot.threads.find((t:SmsThread)=>t.listing_id===listingId)?.id??null);
-  },[listingId]);
+    if(listingId&&!startNew)setSelected(current=>current??snapshot.threads.find((t:SmsThread)=>t.listing_id===listingId)?.id??null);
+  },[listingId,startNew]);
   useEffect(()=>{
     let active=true;
     const load=async()=>{await refresh();try{const result=await syncStatus();if(active&&result)setSyncWarning(result.unavailable&&!result.checked?"Nie udało się potwierdzić statusu w SMSGate. Sprawdź połączenie; nie ponawiaj wiadomości o nieznanym statusie.":"");}catch{if(active)setSyncWarning("Sprawdzenie statusów SMSGate jest chwilowo niedostępne. Pokazujemy ostatnie potwierdzone dane.");}finally{if(active)await refresh();}};
@@ -51,8 +51,8 @@ export function SmsPage({listingId}:{listingId?:string}) {
   const draftTitle=data?.listing?.title||data?.listing?.address||title||thread?.title||"mieszkanie";
   const candidates=phoneCandidates(data?.listing?.description??"");
   const start=()=>act(async()=>{
-    const result=await post({action:"start",listingId,phone,title,confirmed});
-    setSelected(result.threadId);setText("");command.current=null;await refresh();
+    const result=await post({action:"start",listingId,phone,title:title.trim()||data?.listing?.title||data?.listing?.address||"Rozmowa SMS",confirmed});
+    setSelected(result.threadId);setText("");setPrice("");command.current=null;await refresh();
   });
   const send=()=>act(async()=>{
     if(!selected)return;
@@ -64,6 +64,14 @@ export function SmsPage({listingId}:{listingId?:string}) {
     setFeedback(result.expired?"Wiadomość wygasła przed wysłaniem. Sprawdź propozycję i wyślij ją ponownie, jeśli nadal jest aktualna.":result.uncertain?"Nie mamy jeszcze potwierdzenia. Sprawdź status; wiadomość nie zostanie wysłana ponownie automatycznie.":"Wiadomość zapisana. Status doręczenia pojawi się w rozmowie.");
     await refresh();
   });
+  const newConversation=()=>{setSelected(null);setPhone("");setTitle("");setConfirmed(false);setText("");setPrice("");command.current=null;setFeedback("");setError("");};
+  const deleteThread=(target:SmsThread)=>act(async()=>{
+    if(!window.confirm(`Usunąć numer ${target.phone} i całą rozmowę z Managera? Numer oraz treść historii zostaną usunięte. Kopie w SMSGate i u odbiorcy pozostają.`))return;
+    await post({action:"deleteThread",threadId:target.id});
+    if(selected===target.id){setSelected(null);setText("");setPrice("");command.current=null;}
+    setPhone("");setTitle("");setConfirmed(false);
+    await refresh();setFeedback("Numer i historia rozmowy zostały usunięte z Managera.");
+  });
   const deleteMessage=(id:string)=>act(async()=>{
     if(!selected||!window.confirm("Usunąć treść tej wiadomości z historii Managera? Kopie w SMSGate i u odbiorcy pozostają."))return;
     await post({action:"deleteMessage",threadId:selected,messageId:id});await refresh();setFeedback("Treść wiadomości została usunięta z historii Managera.");
@@ -72,42 +80,44 @@ export function SmsPage({listingId}:{listingId?:string}) {
     if(!selected||!window.confirm("Usunąć treść wszystkich nieudanych prób w tej rozmowie z historii Managera? Kopie w SMSGate pozostają."))return;
     const result=await post({action:"clearFailed",threadId:selected});await refresh();setFeedback(`Usunięto nieudane próby: ${result.removed}.`);
   });
+  const newForm = (<div className={card}><h2 className="flex items-center gap-2 text-xl font-semibold"><MessageSquare className="size-5"/>{data?.listing?"Rozmowa w sprawie oferty":"Nowa rozmowa"}</h2>
+          {data?.listing?<><p className="break-words font-semibold">{draftTitle}</p><Link className="text-sm text-gold underline" href={`/deals/${data.listing.id}`}>Wróć do oferty</Link></>:null}<label className="block space-y-1 text-sm">Mieszkanie / temat rozmowy<input className={input} value={title||data?.listing?.title||data?.listing?.address||""} maxLength={200} onChange={e=>setTitle(e.target.value)}/></label>
+          <label className="block space-y-1 text-sm">Telefon sprzedającego<input className={input} autoComplete="tel" type="tel" value={phone} onChange={e=>{setPhone(e.target.value);setConfirmed(false);}} placeholder="+48 123 456 789"/></label>
+          {candidates.length?<div className="space-y-2"><p className="text-xs text-muted-foreground">Numery rozpoznane w treści — sprawdź je w ogłoszeniu:</p>{candidates.map(p=><button className={button} key={p} onClick={()=>{setPhone(p);setConfirmed(false);}}>{p}</button>)}</div>:data?.listing?<p className="text-sm text-muted-foreground">W treści nie rozpoznano numeru. Odsłoń telefon w oryginalnym ogłoszeniu i wpisz go tutaj.</p>:null}
+          <label className="flex items-start gap-3 text-sm"><input className="mt-1 size-4 shrink-0" type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>Sprawdziłem numer i chcę prowadzić z nim rozmowę o tej ofercie.</label>
+          <button className={button} disabled={busy||!confirmed||!phone.trim()||!(title.trim()||data?.listing?.title||data?.listing?.address)} onClick={start}>Otwórz rozmowę</button>
+        </div>);
   return <main className="mx-auto w-full max-w-6xl space-y-6 p-4 pb-24 sm:p-8">
-    <header className="space-y-2"><h1 className="text-3xl font-semibold">Rozmowy SMS</h1><p className="text-sm text-muted-foreground">Propozycje i odpowiedzi sprzedających. Wysyłka z Twojego telefonu i Twojej karty SIM.</p></header>
+    <header className="space-y-2"><h1 className="text-3xl font-semibold">Rozmowy SMS</h1><p className="text-sm text-muted-foreground">Propozycje i odpowiedzi sprzedających. Wysyłka z Twojego telefonu i Twojej karty SIM.</p><Link className={`${button} bg-gold text-black`} href="/sms?new=1" onClick={()=>{if(startNew&&!listingId)newConversation();}}>Nowa rozmowa / inne mieszkanie</Link></header>
     {error?<p role="alert" className="rounded-xl border border-red-500/30 p-4 text-red-400">{error}</p>:null}
     {syncWarning?<p role="status" className="rounded-xl border border-amber-500/30 p-4 text-amber-400">{syncWarning}</p>:null}
     {feedback?<p role="status" className="rounded-xl border border-emerald-500/30 p-4 text-emerald-400">{feedback}</p>:null}
     {!data&&!error?<p role="status">Wczytuję rozmowy…</p>:null}
+    {!thread?newForm:null}
     <PhoneSetup connection={data?.connection??null} disabled={busy} onAction={act} refresh={refresh}/>
     {data?.connection?.enabled?<section aria-label="Gotowość SMS" className={card}><h2 className="text-lg font-semibold">Połączenie zapisane · SIM {data.connection.sim_number}</h2><p className="text-sm">Wysyłka: {(data.connection.sending_verified??data.messages.some(m=>m.direction==="out"&&["sent","delivered"].includes(m.status)))?"potwierdzona wcześniejszą wiadomością":"jeszcze niepotwierdzona — potrzebny krótki test"}.</p><p className="text-sm text-muted-foreground">Automatyczne statusy z telefonu: {data.connection.last_webhook_at?`ostatnie potwierdzenie ${new Date(data.connection.last_webhook_at).toLocaleString("pl-PL")}`:"brak potwierdzenia. Manager sprawdza też statusy w usłudze SMSGate co około 30 sekund podczas otwartej strony."}</p>{data.connection.last_webhook_error?<p role="alert" className="rounded-xl border border-red-500/30 p-3 text-sm text-red-400">Ostatnia próba dostarczenia zdarzenia miała nieprawidłowy podpis lub czas. Skopiuj aktualny Signing key z SMSGate do formularza powyżej i sprawdź automatyczną datę oraz godzinę w telefonie.</p>:null}<p className="text-xs text-muted-foreground">Zapisanie połączenia nie sprawdza uprawnienia Androida do wysyłania SMS-ów. Stan uprawnień potwierdzisz na telefonie, a skuteczną wysyłkę — nowym testem.</p></section>:null}
     <div className="grid min-w-0 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
       <aside className={card}><h2 className="text-xl font-semibold">Twoje rozmowy</h2>
         <button className={button} disabled={busy} onClick={()=>act(async()=>{const result=await post({action:"reconcile"});await refresh();setFeedback(result.unavailable?"Części statusów nie udało się potwierdzić. Nie ponawiaj wiadomości o nieznanym statusie.":"Statusy zostały odświeżone. Brak potwierdzenia nie uruchamia ponownej wysyłki.");})}><RefreshCw className="size-4"/>Sprawdź statusy</button>
-        {!data?.threads.length?<p className="text-sm text-muted-foreground">Otwórz ofertę w Finderze i wybierz „Rozmowa SMS” lub wpisz numer poniżej.</p>:null}
-        <div className="space-y-2">{data?.threads.map(t=><button key={t.id} className={`w-full rounded-xl border p-3 text-left ${selected===t.id?"border-gold bg-gold/10":"border-border"}`} onClick={()=>{setSelected(t.id);setText("");command.current=null;}}><span className="block break-words font-semibold">{t.title}</span><span className="text-sm text-muted-foreground">{t.phone}</span></button>)}</div>
+        {!data?.threads.length?<p className="text-sm text-muted-foreground">Otwórz ofertę w Finderze i wybierz „Napisz SMS / złóż propozycję” lub utwórz nową rozmowę.</p>:null}
+        <div className="space-y-2">{data?.threads.map(t=><div key={t.id} className="overflow-hidden rounded-xl border border-border"><button className={`w-full p-3 text-left ${selected===t.id?"bg-gold/10":""}`} onClick={()=>{setSelected(t.id);setText("");setPrice("");command.current=null;}}><span className="block break-words font-semibold">{t.title}</span><span className="text-sm text-muted-foreground">{t.phone}</span></button><button className="min-h-11 w-full border-t border-border px-3 py-2 text-left text-xs font-semibold text-red-400 disabled:opacity-40" disabled={busy} aria-label={`Usuń numer ${t.phone} i rozmowę`} onClick={()=>deleteThread(t)}>Usuń numer i rozmowę</button></div>)}</div>
       </aside>
       <section className="min-w-0 space-y-6">
         {thread?<div className={card}>
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="break-words text-xl font-semibold">{thread.title}</h2><p className="text-muted-foreground">{thread.phone}</p></div>{thread.listing_id?<Link className={button} href={`/deals/${thread.listing_id}`}>Otwórz ofertę</Link>:null}</div>
           <button className={button} disabled={busy||!messages.some(m=>m.status==="failed")} onClick={clearFailed}>Usuń nieudane próby w tej rozmowie</button>
           <div aria-label="Historia rozmowy" className="max-h-[55vh] space-y-3 overflow-y-auto rounded-xl bg-background/50 p-3">
-            {messages.length?messages.map(m=><article key={m.id} className={`max-w-[95%] space-y-2 rounded-xl border p-3 ${m.direction==="out"?"ml-auto border-gold/30 bg-gold/10":"mr-auto border-border bg-card"}`}><p className="whitespace-pre-wrap break-words">{m.body}</p><p className="text-xs text-muted-foreground">{m.direction==="out"?"Ty":"Sprzedający"} · {statusLabel[m.status]??m.status} · {new Date(m.created_at).toLocaleString("pl-PL")}</p>{m.status_checked_at?<p className="text-xs text-muted-foreground">Status sprawdzony: {new Date(m.status_checked_at).toLocaleString("pl-PL")}</p>:null}{m.status==="failed"?<p role="note" className="rounded-lg border border-red-500/30 p-3 text-sm text-red-400">{failureAdvice[m.failure_code??""]??"Ta próba nie została wysłana. Wybierz Sprawdź statusy, aby pobrać przyczynę z SMSGate."}</p>:null}{["failed","sent","delivered","received"].includes(m.status)?<button className="min-h-10 rounded-lg border border-border px-3 text-xs font-semibold disabled:opacity-40" disabled={busy} onClick={()=>deleteMessage(m.id)}>Usuń z historii</button>:null}</article>):<p className="text-sm text-muted-foreground">Przygotuj pierwszą wiadomość. Samo utworzenie rozmowy nie wysyła SMS-a.</p>}
+            {messages.length?messages.map(m=><article key={m.id} className={`max-w-[95%] space-y-2 rounded-xl border p-3 ${m.direction==="out"?"ml-auto border-gold/30 bg-gold/10":"mr-auto border-border bg-card"}`}><p className="whitespace-pre-wrap break-words">{m.body}</p><p className="text-xs text-muted-foreground">{m.direction==="out"?"Ty":"Sprzedający"} · {statusLabel[m.status]??m.status} · {new Date(m.created_at).toLocaleString("pl-PL")}</p>{m.status_checked_at?<p className="text-xs text-muted-foreground">Status sprawdzony: {new Date(m.status_checked_at).toLocaleString("pl-PL")}</p>:null}{m.status==="failed"?<p role="note" className="rounded-lg border border-red-500/30 p-3 text-sm text-red-400">{failureAdvice[m.failure_code??""]??"Ta próba nie została wysłana. Wybierz Sprawdź statusy, aby pobrać przyczynę z SMSGate."}</p>:null}{m.direction==="in"&&thread.is_inbox?<label className="block space-y-1 text-sm">Mieszkanie dla tej odpowiedzi<select className={input} value="" disabled={busy} onChange={e=>{const target=e.target.value;if(target)void act(async()=>{await post({action:"assignReply",messageId:m.id,threadId:target});setSelected(target);await refresh();});}}><option value="">Wybierz mieszkanie</option>{data?.threads.filter(t=>t.phone===thread.phone&&!t.is_inbox).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>:null}{["failed","sent","delivered","received"].includes(m.status)?<button className="min-h-10 rounded-lg border border-border px-3 text-xs font-semibold disabled:opacity-40" disabled={busy} onClick={()=>deleteMessage(m.id)}>Usuń z historii</button>:null}</article>):<p className="text-sm text-muted-foreground">Przygotuj pierwszą wiadomość. Samo utworzenie rozmowy nie wysyła SMS-a.</p>}
           </div>
-          <div className="flex flex-wrap items-end gap-3"><label className="min-w-0 flex-1 space-y-1 text-sm">Wstępnie proponowana cena (opcjonalnie)<input className={input} inputMode="decimal" type="number" min="1" max="100000000" value={price} onChange={e=>setPrice(e.target.value)}/></label><button className={button} onClick={()=>setText(proposal(thread.title,Number(price)))}>Przygotuj propozycję</button></div>
+          {!thread.is_inbox?<><div className="flex flex-wrap items-end gap-3"><label className="min-w-0 flex-1 space-y-1 text-sm">Wstępnie proponowana cena (opcjonalnie)<input className={input} inputMode="decimal" type="number" min="1" max="100000000" value={price} onChange={e=>setPrice(e.target.value)}/></label><button className={button} onClick={()=>setText(proposal(thread.title,Number(price)))}>Przygotuj propozycję</button></div>
           <button className={button} onClick={()=>setText("Test połączenia Flip Manager.")}>Przygotuj krótki test telefonu</button><p className="text-xs text-muted-foreground">Do testu wybierz rozmowę ze swoim drugim numerem. Przycisk tylko wpisuje krótki tekst; wysyłkę zatwierdzisz poniżej.</p>
           <label className="block space-y-2 font-semibold">Wiadomość<textarea className={`${input} min-h-36 font-normal`} maxLength={1000} value={text} onChange={e=>setText(e.target.value)} placeholder="Napisz wiadomość lub przygotuj propozycję powyżej."/></label>
           <p className="text-xs text-muted-foreground">{text.length}/1000 znaków. Dłuższy tekst może zostać podzielony na kilka SMS-ów. Przed wysyłką sprawdź treść i numer.</p>
           <button className={`${button} bg-gold text-black`} disabled={busy||!data?.connection?.enabled||!text.trim()||pending} onClick={send}><Send className="size-4"/>Wyślij z mojego telefonu</button>
           {pending?<p className="text-sm text-muted-foreground">Czekamy na status poprzedniej wiadomości. „Sprawdź statusy” sprawdzi doręczenie lub dokończy przekazywanie zapisanej wiadomości.</p>:null}
-          <p className="text-xs text-muted-foreground">Odpowiedzi trafiają do tej rozmowy. Automatyczne negocjowanie ceny jest jeszcze wyłączone — treść każdej wysyłanej wiadomości wybierasz Ty.</p>
+          <p className="text-xs text-muted-foreground">Odpowiedzi trafiają do tej rozmowy. Automatyczne negocjowanie ceny jest jeszcze wyłączone — treść każdej wysyłanej wiadomości wybierasz Ty.</p></>:<p className="text-sm text-muted-foreground">Ten numer dotyczy kilku mieszkań. Wybierz właściwe mieszkanie przy odpowiedzi poniżej.</p>}
         </div>:null}
-        <div className={card}><h2 className="flex items-center gap-2 text-xl font-semibold"><MessageSquare className="size-5"/>{data?.listing?"Rozmowa w sprawie oferty":"Nowa rozmowa"}</h2>
-          {data?.listing?<><p className="break-words font-semibold">{draftTitle}</p><Link className="text-sm text-gold underline" href={`/deals/${data.listing.id}`}>Wróć do oferty</Link></>:<label className="block space-y-1 text-sm">Nazwa oferty / rozmowy<input className={input} value={title} maxLength={200} onChange={e=>setTitle(e.target.value)}/></label>}
-          <label className="block space-y-1 text-sm">Telefon sprzedającego<input className={input} autoComplete="tel" type="tel" value={phone} onChange={e=>{setPhone(e.target.value);setConfirmed(false);}} placeholder="+48 123 456 789"/></label>
-          {candidates.length?<div className="space-y-2"><p className="text-xs text-muted-foreground">Numery rozpoznane w treści — sprawdź je w ogłoszeniu:</p>{candidates.map(p=><button className={button} key={p} onClick={()=>{setPhone(p);setConfirmed(false);}}>{p}</button>)}</div>:data?.listing?<p className="text-sm text-muted-foreground">W treści nie rozpoznano numeru. Odsłoń telefon w oryginalnym ogłoszeniu i wpisz go tutaj.</p>:null}
-          <label className="flex items-start gap-3 text-sm"><input className="mt-1 size-4 shrink-0" type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>Sprawdziłem numer i chcę prowadzić z nim rozmowę o tej ofercie.</label>
-          <button className={button} disabled={busy||!confirmed||!phone.trim()} onClick={start}>Otwórz rozmowę</button>
-        </div>
+
       </section>
     </div>
   </main>;

@@ -7,16 +7,19 @@ module.exports=async function smsBrowserFlow(browser,baseUrl,width){
   try {
     await addOperatorSessionCookie(page.context(),baseUrl);
     const snapshot={connection:null,threads:[],messages:[],listing:null};let sends=0;let diagnose=false;
-    await page.route("**/api/sms",async route=>{
+    await page.route(/\/api\/sms(?:\?|$)/,async route=>{
       const request=route.request();const body=request.method()==="POST"?request.postDataJSON():null;
-      let json=snapshot;
+      const listingId=new URL(request.url()).searchParams.get("listing");
+      const listing=listingId?{id:listingId,title:listingId.startsWith("1111")?"Miarki 3 m.17":"Bracka 9",address:"Łódź",description:"",original_url:"https://example.test/offer"}:null;
+      let json={...snapshot,listing};
       if(body?.action==="refresh"&&diagnose){const old=snapshot.messages.find(m=>m.id==="old-failure");old.status="failed";old.failure_code="SMS_PERMISSION";old.status_checked_at=new Date().toISOString();diagnose=false;json={ok:true,checked:1,unavailable:0};}
       if(body?.action==="deleteMessage"){const index=snapshot.messages.findIndex(m=>m.id===body.messageId);assert.ok(index>=0);snapshot.messages.splice(index,1);json={ok:true,removed:1};}
       if(body?.action==="clearFailed"){const before=snapshot.messages.length;snapshot.messages=snapshot.messages.filter(m=>m.status!=="failed");json={ok:true,removed:before-snapshot.messages.length};}
+      if(body?.action==="deleteThread"){snapshot.threads=snapshot.threads.filter(t=>t.id!==body.threadId);snapshot.messages=snapshot.messages.filter(m=>m.thread_id!==body.threadId);json={ok:true};}
       if(body?.action==="devices")json={devices:[{id:"phone-one",name:"Telefon testowy"}]};
       if(body?.action==="connect"){snapshot.connection={id:"connection",device_id:"phone-one",device_name:"Telefon testowy",sim_number:1,enabled:true,last_webhook_error:"SIGNATURE_OR_TIME_INVALID"};json={ok:true};}
       if(body?.action==="updateSigningKey"){assert.equal(body.signingKey,"repaired-fixture-signing-key");snapshot.connection.last_webhook_error=null;snapshot.connection.signing_key_updated_at=new Date().toISOString();json={ok:true};}
-      if(body?.action==="start"){snapshot.threads=[{id:"thread",listing_id:null,title:body.title,phone:body.phone,created_at:new Date().toISOString()}];json={threadId:"thread"};}
+      if(body?.action==="start"){const id=snapshot.threads.length?`thread-${snapshot.threads.length+1}`:"thread";snapshot.threads.push({id,listing_id:body.listingId??null,title:body.title,phone:body.phone,created_at:new Date().toISOString()});json={threadId:id};}
       if(body?.action==="send"){sends++;assert.equal(body.threadId,"thread");assert.match(body.commandId,/^[a-f\d-]{36}$/);snapshot.messages.push({id:body.commandId,thread_id:"thread",body:body.text,direction:"out",status:"queued",created_at:new Date().toISOString()});json={ok:true};}
       if(body?.action==="reconcile"){snapshot.messages[0].status="delivered";if(!snapshot.messages.some(m=>m.id==="reply"))snapshot.messages.push({id:"reply",thread_id:"thread",body:"Tak, oferta aktualna. Zapraszam jutro.",direction:"in",status:"received",created_at:new Date().toISOString()});json={ok:true};}
       await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(json)});
@@ -35,7 +38,7 @@ module.exports=async function smsBrowserFlow(browser,baseUrl,width){
     await page.getByText(/Klucz zapisany. Czekamy na podpisane zdarzenie/).waitFor();
     assert.equal(await page.getByLabel("Nowy Signing key",{exact:true}).inputValue(),"");
     assert.equal(sends,0,"repairing the callback key never sends a message");
-    await page.getByLabel("Nazwa oferty / rozmowy").fill("Łódź, Polesie — test");
+    await page.getByLabel("Mieszkanie / temat rozmowy").fill("Łódź, Polesie — test");
     await page.getByLabel("Telefon sprzedającego",{exact:true}).fill("+48600123456");
     await page.getByRole("checkbox",{name:/Sprawdziłem numer/}).check();
     await page.getByRole("button",{name:"Otwórz rozmowę",exact:true}).click();
@@ -69,6 +72,46 @@ module.exports=async function smsBrowserFlow(browser,baseUrl,width){
     await page.getByRole("button",{name:"Usuń nieudane próby w tej rozmowie"}).click();
     await page.getByText("Nieudany test do usunięcia",{exact:true}).waitFor({state:"hidden"});
     assert.equal(sends,1,"history cleanup never resends messages");
+    page.once("dialog",dialog=>dialog.accept());
+    await page.getByRole("button",{name:"Usuń numer +48600123456 i rozmowę",exact:true}).click();
+    await page.getByRole("button",{name:"Usuń numer +48600123456 i rozmowę",exact:true}).waitFor({state:"hidden"});
+    assert.equal(await page.getByLabel("Telefon sprzedającego",{exact:true}).inputValue(),"");
+    assert.equal(sends,1,"deleting a number never sends or cancels an SMS");
+    await page.getByLabel("Mieszkanie / temat rozmowy").fill("Miarki");
+    await page.getByLabel("Telefon sprzedającego",{exact:true}).fill("+48600222333");
+    await page.getByRole("checkbox",{name:/Sprawdziłem numer/}).check();
+    await page.getByRole("button",{name:"Otwórz rozmowę",exact:true}).click();
+    await page.getByRole("heading",{name:"Miarki",exact:true}).waitFor();
+    await page.getByLabel("Wstępnie proponowana cena (opcjonalnie)").fill("112000");
+    await page.getByRole("link",{name:"Nowa rozmowa / inne mieszkanie",exact:true}).click();
+    await page.getByLabel("Mieszkanie / temat rozmowy").waitFor();
+    assert.equal(await page.getByLabel("Telefon sprzedającego",{exact:true}).inputValue(),"");
+    assert.equal(await page.getByRole("checkbox",{name:/Sprawdziłem numer/}).isChecked(),false);
+    await page.getByLabel("Mieszkanie / temat rozmowy").fill("Bracka");
+    await page.getByLabel("Telefon sprzedającego",{exact:true}).fill("+48600333444");
+    await page.getByRole("checkbox",{name:/Sprawdziłem numer/}).check();
+    await page.getByRole("button",{name:"Otwórz rozmowę",exact:true}).click();
+    await page.getByRole("heading",{name:"Bracka",exact:true}).waitFor();
+    assert.equal(await page.getByLabel("Wstępnie proponowana cena (opcjonalnie)").inputValue(),"");
+    assert.equal(await page.getByRole("textbox",{name:"Wiadomość",exact:true}).inputValue(),"");
+    assert.equal(sends,1,"new apartment creation cannot send a proposal automatically");
+    const listingA="11111111-1111-4111-8111-111111111111",listingB="22222222-2222-4222-8222-222222222222";
+    await page.goto(`${baseUrl}/sms?listing=${listingA}&new=1`,{waitUntil:"domcontentloaded"});
+    await page.waitForFunction(()=>document.querySelector('input[maxlength="200"]')?.value==="Miarki 3 m.17");
+    assert.equal(await page.getByLabel("Telefon sprzedającego",{exact:true}).inputValue(),"");
+    await page.getByLabel("Telefon sprzedającego",{exact:true}).fill("+48600222333");await page.getByRole("checkbox",{name:/Sprawdziłem numer/}).check();
+    await page.getByRole("button",{name:"Otwórz rozmowę",exact:true}).click();
+    await page.getByLabel("Wstępnie proponowana cena (opcjonalnie)").fill("112000");
+    await page.goto(`${baseUrl}/sms?listing=${listingB}&new=1`,{waitUntil:"domcontentloaded"});
+    await page.waitForFunction(()=>document.querySelector('input[maxlength="200"]')?.value==="Bracka 9");
+    assert.equal(await page.getByLabel("Telefon sprzedającego",{exact:true}).inputValue(),"");
+    assert.equal(await page.getByRole("checkbox",{name:/Sprawdziłem numer/}).isChecked(),false);
+    await page.getByLabel("Telefon sprzedającego",{exact:true}).fill("+48600333444");await page.getByRole("checkbox",{name:/Sprawdziłem numer/}).check();
+    await page.getByRole("button",{name:"Otwórz rozmowę",exact:true}).click();
+    assert.equal(await page.getByLabel("Wstępnie proponowana cena (opcjonalnie)").inputValue(),"");
+    assert.equal(await page.getByRole("textbox",{name:"Wiadomość",exact:true}).inputValue(),"");
+    assert.ok(snapshot.threads.some(t=>t.listing_id===listingA));assert.ok(snapshot.threads.some(t=>t.listing_id===listingB));
+    assert.equal(sends,1,"listing entry points never send without an explicit Send");
     const size=await page.evaluate(()=>({w:document.documentElement.scrollWidth,i:innerWidth,storage:JSON.stringify({...localStorage,...sessionStorage})}));
     assert.ok(size.w<=size.i+1,`SMS screen overflows at ${width}px`);
     assert.doesNotMatch(size.storage,/fixture-password|fixture-signing-key/);
