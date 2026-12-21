@@ -1181,6 +1181,7 @@ function ExpandableListingCardContent({ result, averagePricePerSqm, marketType, 
     <Dialog onOpenChange={changeExpanded} open={expanded}>
       <article className="ui-card ui-card-hover group overflow-hidden !border-transparent hover:!border-transparent">
        <div className="flex justify-end border-b border-border/70 px-3 py-2 sm:px-5">
+         <Link className="inline-flex min-h-10 items-center rounded-xl border border-border px-4 text-sm font-semibold" href={`/sms?listing=${encodeURIComponent(result.id)}`}>Rozmowa SMS</Link>
          <Link className="inline-flex min-h-10 items-center rounded-xl bg-gold px-4 text-sm font-semibold text-black outline-none transition hover:bg-gold/90 focus-visible:ring-2 focus-visible:ring-ring" href={finderDealHref(result.id, filter?.id)}>Otwórz Deal Room</Link>
        </div>
        <button aria-expanded={expanded} className="block w-full cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" onClick={toggle} type="button">

@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import test,{mock} from "node:test";
+const owner="11111111-1111-4111-8111-111111111111",conn="22222222-2222-4222-8222-222222222222",thread="33333333-3333-4333-8333-333333333333",command="44444444-4444-4444-8444-444444444444";
+const creds={login:"fixture",password:"fixture",signingKey:"fixture-signing-key"};
+let dbCalls=0,sendCalls=0,receiveCalls=0,claimed=false,failSend=false,status="prepared";
+const records:Record<string,unknown>[]=[];
+class Query implements PromiseLike<{data:unknown;error:null}> {
+ table:string;op="select";filters:Record<string,unknown>={};updateData:Record<string,unknown>={};singular=false;
+ constructor(table:string){this.table=table;}
+ select(){return this;}
+ eq(key:string,value:unknown){this.filters[key]=value;return this;}
+ in(key:string,value:unknown){this.filters[key]=value;return this;}
+ update(data:Record<string,unknown>){this.op="update";this.updateData=data;return this;}
+ order(){return this;}limit(){return this;}
+ maybeSingle(){this.singular=true;return this;}single(){this.singular=true;return this;}
+ then<TResult1={data:unknown;error:null},TResult2=never>(resolve?:((v:{data:unknown;error:null})=>TResult1|PromiseLike<TResult1>)|null,reject?:((reason:unknown)=>TResult2|PromiseLike<TResult2>)|null):PromiseLike<TResult1|TResult2>{
+  records.push({table:this.table,op:this.op,filters:this.filters,...this.updateData});
+  let data:unknown=null;
+  if(this.table==="manager_sms_connections")data={id:conn,owner_id:owner,device_id:"phone-one",device_name:"Android",sim_number:1,enabled:true};
+  if(this.table==="manager_sms_threads")data={id:thread,phone:"+48600123456"};
+  if(this.table==="manager_sms_messages" && this.op==="update") {
+    if(this.filters.status==="prepared") {if(!claimed){claimed=true;status="submitting";data={id:command,body:"Hello"};}}
+    else if(this.filters.status===status){status=String(this.updateData.status);}
+  }
+  return Promise.resolve({data,error:null}).then(resolve,reject);
+ }
+}
+mock.module("@/lib/supabase/admin",{namedExports:{createAdminClient:()=>{dbCalls++;return {auth:{admin:{getUserById:async()=>({data:{user:{app_metadata:{role:"operator"}}},error:null})}},from:(table:string)=>new Query(table),rpc:async(name:string,args:Record<string,unknown>)=>{
+ if(name==="manager_sms_credentials")return {data:creds,error:null};
+ if(name==="manager_sms_prepare")return {data:{id:command,status},error:null};
+ if(name==="manager_sms_receive"){receiveCalls++;assert.equal(args.p_owner,owner);assert.equal(args.p_connection,conn);return {data:false,error:null};}
+ throw new Error("Unexpected RPC");
+}};}}});
+const {smsApi,smsWebhook}=await import("./api.ts");
+const {OperatorAuthorizationError}=await import("@/features/auth/operator");
+const auth=async()=>({id:owner,email:null});
+function request(body:Record<string,unknown>){return new Request("https://flip-manager-ai.vercel.app/api/sms",{method:"POST",headers:{"Content-Type":"application/json",origin:"https://flip-manager-ai.vercel.app"},body:JSON.stringify(body)});}
+
+test("unauthorized callers cannot construct privileged database client; cross-origin operator mutation rejected",async()=>{
+ const before=dbCalls;
+ const r=await smsApi(request({action:"send"}),async()=>{throw new OperatorAuthorizationError(401,"OPERATOR_SESSION_REQUIRED");});
+ assert.equal(r.status,401);assert.equal(dbCalls,before);
+ const forged=new Request("https://flip-manager-ai.vercel.app/api/sms",{method:"POST",headers:{origin:"https://attacker.test","Content-Type":"application/json"},body:"{}"});
+ assert.equal((await smsApi(forged,auth)).status,403);assert.equal(dbCalls,before);
+});
+test("double submit performs one provider send; accepted and timeout statuses are accurately persisted",async(t)=>{
+ t.mock.method(globalThis,"fetch",async(url:string|URL|Request,init?:RequestInit)=>{
+  assert.equal(url,"https://api.sms-gate.app/3rdparty/v1/messages");sendCalls++;
+  const body=JSON.parse(String(init?.body));assert.equal(body.id,command);assert.deepEqual(body.phoneNumbers,["+48600123456"]);assert.equal(body.deviceId,"phone-one");assert.equal(body.simNumber,1);
+  if(failSend)throw new Error("Network timeout after provider accepted");
+  return Response.json({id:command,state:"Pending",recipients:[]});
+ });
+ const body={action:"send",threadId:thread,commandId:command,text:"Hello"};
+ assert.equal((await smsApi(request(body),auth)).status,200);assert.equal(status,"queued");
+ await smsApi(request(body),auth);assert.equal(sendCalls,1);
+ claimed=false;status="prepared";failSend=true;
+ const timeout=await smsApi(request(body),auth);assert.equal((await timeout.json()).uncertain,true);assert.equal(status,"unknown");
+ await smsApi(request(body),auth);assert.equal(sendCalls,2,"timeout is never automatically resent");
+ assert.ok(records.filter(r=>r.table==="manager_sms_messages").every(r=>(r.filters as Record<string,unknown>).owner_id===owner));
+});
+test("incoming requests require valid signature, matching device/SIM and known-sender persistence gate",async()=>{
+ const payload={id:"event-fixture",webhookId:`${conn.slice(0,34)}r`,event:"sms:received",deviceId:"phone-one",payload:{messageId:"phone-msg",sender:"+48600123456",simNumber:1,message:"reply",receivedAt:new Date().toISOString()}};
+ const make=(event=payload,valid=true)=>{
+  const raw=JSON.stringify(event);const timestamp=Math.floor(Date.now()/1000).toString();
+  return new Request(`https://flip-manager-ai.vercel.app/api/sms/webhook?connection=${conn}`,{method:"POST",headers:{"x-timestamp":timestamp,"x-signature":valid?createHmac("sha256",creds.signingKey).update(raw+timestamp).digest("hex"):"00"},body:raw});
+ };
+ assert.equal((await smsWebhook(make(payload,false))).status,401);assert.equal(receiveCalls,0);
+ assert.equal((await smsWebhook(make({...payload,deviceId:"wrong-phone"}))).status,403);assert.equal(receiveCalls,0);
+ assert.equal((await smsWebhook(make({...payload,payload:{...payload.payload,simNumber:2}}))).status,200);assert.equal(receiveCalls,0);
+ assert.equal((await smsWebhook(make())).status,200);assert.equal(receiveCalls,1);
+});

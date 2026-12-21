@@ -1,5 +1,6 @@
 export const ROUTE_AUTH_CLASSES = [
   "PUBLIC_READ",
+  "SIGNED_SMS_GATEWAY",
   "HUMAN_OPERATOR",
   "SIGNED_EXTENSION",
   "SIGNED_WORKER",
@@ -22,6 +23,7 @@ function routes(auth: ClassifiedMutationRoute["auth"], definitions: Array<[Mutat
 }
 
 export const CLASSIFIED_MUTATION_ROUTES: readonly ClassifiedMutationRoute[] = [
+  ...routes("SIGNED_SMS_GATEWAY", [["POST", "/api/sms/webhook", /^\/api\/sms\/webhook$/]]),
   ...routes("SIGNED_EXTENSION", [
     ["POST", "/api/collector/facebook/mobile", /^\/api\/collector\/facebook\/mobile$/],
     ["DELETE", "/api/collector/facebook/mobile/history", /^\/api\/collector\/facebook\/mobile\/history$/],
@@ -71,6 +73,7 @@ export const CLASSIFIED_MUTATION_ROUTES: readonly ClassifiedMutationRoute[] = [
     ["POST", "/api/facebook-watcher/orphans", /^\/api\/facebook-watcher\/orphans$/],
   ]),
   ...routes("HUMAN_OPERATOR", [
+    ["POST", "/api/sms", /^\/api\/sms$/],
     ["POST", "/api/rentals", /^\/api\/rentals$/],
     ["PUT", "/api/rentals/[id]", /^\/api\/rentals\/[^/]+$/],
     ["POST", "/api/rentals/[id]/files", /^\/api\/rentals\/[^/]+\/files$/],

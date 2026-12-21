@@ -12,6 +12,7 @@ const entries: Array<{id: FeatureId; title: string; description: string}> = [
   { id: "rentals", title: "Wynajem mieszkań", description: "Najemcy, opłaty i zarobki" },
   { id: "calendar", title: "Kalendarz", description: "Spotkania i terminy" },
   { id: "priceRadar", title: "Radar transakcji", description: "Mapa i ceny mieszkań" },
+  { id: "sms", title: "Rozmowy SMS", description: "Propozycje i kontakt ze sprzedającymi" },
   { id: "settings", title: "Ustawienia", description: "Powiadomienia i preferencje" },
 ];
 

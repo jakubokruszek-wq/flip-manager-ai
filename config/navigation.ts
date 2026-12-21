@@ -11,6 +11,7 @@ export const workingNavigationIds = [
   "priceRadar",
   "calendar",
   "rentals",
+  "sms",
   "settings",
 ] as const satisfies readonly FeatureId[];
 

@@ -111,8 +111,8 @@ test("Manager home tiles replace crowded mobile shortcuts", {timeout:600_000},as
       await page.getByRole("heading",{name:"Twój Manager",exact:true}).waitFor();
       assert.equal(new URL(page.url()).pathname,"/dashboard");
       const tiles=page.getByRole("navigation",{name:"Moduły Managera"});
-      assert.equal(await tiles.getByRole("link").count(),8);
-      for(const name of ["Flip Finder","Facebook Watcher","Nieruchomości","Inwestycje","Wynajem mieszkań","Kalendarz","Radar transakcji","Ustawienia"]){
+      assert.equal(await tiles.getByRole("link").count(),9);
+      for(const name of ["Flip Finder","Facebook Watcher","Nieruchomości","Inwestycje","Wynajem mieszkań","Kalendarz","Radar transakcji","Rozmowy SMS","Ustawienia"]){
         const link=tiles.getByRole("link",{name,exact:true});
         assert.equal(await link.count(),1);
         assert.ok((await link.getAttribute("href")).startsWith("/"));
@@ -127,7 +127,7 @@ test("Manager home tiles replace crowded mobile shortcuts", {timeout:600_000},as
         await nav.getByRole("button",{name:"Więcej"}).click();
         const dialog=page.getByRole("dialog");
         await dialog.waitFor();
-        assert.equal(await dialog.getByRole("link").count(),8);
+        assert.equal(await dialog.getByRole("link").count(),9);
         await page.waitForFunction(()=>Boolean(history.state?.finderPreview));
         await page.evaluate(()=>history.back());
         await dialog.waitFor({state:"hidden"});
@@ -145,4 +145,8 @@ test("Manager home tiles replace crowded mobile shortcuts", {timeout:600_000},as
       await page.close();
     });
   }
+  for(const width of [320,390,1280])await t.test(`SMS pairing, proposal and incoming reply at ${width}px`,async()=>{
+    await require("../../features/sms/browser-flow.cjs")(browser,baseUrl,width);
+  });
+
 });
