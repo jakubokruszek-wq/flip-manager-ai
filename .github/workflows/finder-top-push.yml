@@ -4,7 +4,7 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch:
   pull_request:
-    paths: ['features/push/**', 'features/auth/github-actions-oidc*', 'features/auth/route-classification.ts', 'app/api/push/finder/**', 'app/api/jobs/finder-top-push/**', 'public/sw.js', 'public/icons/notification-badge*', 'features/flip-finder/server/filter-results.ts', 'supabase/migrations/*finder_top_push.sql', '.github/workflows/finder-top-push.yml']
+    paths: ['features/push/**', 'features/auth/github-actions-oidc*', 'features/auth/route-classification.ts', 'app/api/push/finder/**', 'app/api/jobs/finder-top-push/**', 'public/sw.js', 'public/icons/notification-badge*', 'features/flip-finder/server/filter-results.ts', 'supabase/migrations/*finder_top_push*.sql', 'scripts/finder-top-push-cron*.sql', '.github/workflows/finder-top-push.yml']
 permissions:
   contents: read
 concurrency:

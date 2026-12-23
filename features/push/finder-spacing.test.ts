@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import {PGlite} from '@electric-sql/pglite';
+const root=path.resolve(import.meta.dirname,'../..');
+const base=fs.readdirSync(path.join(root,'supabase/migrations')).find(n=>n.endsWith('_finder_top_push.sql'))!;
+test('database enforces two-minute device spacing across different offers, drops and overlapping workers',async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
+   create schema auth;create table auth.users(id uuid primary key);
+   create function auth.uid() returns uuid language sql as 'select null::uuid';
+   create function auth.jwt() returns jsonb language sql as 'select null::jsonb';
+   create table search_filters(id uuid primary key,is_active boolean);create table push_subscriptions(endpoint text,p256dh text,auth text,enabled boolean);
+   grant usage on schema auth,public to service_role;grant select,insert,update on all tables in schema public to service_role;`);
+  await db.exec(fs.readFileSync(path.join(root,'supabase/migrations',base),'utf8'));
+  await db.exec(fs.readFileSync(path.join(root,'supabase/migrations/20261223081750_finder_top_push_spacing.sql'),'utf8'));
+  const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',filter='11111111-1111-4111-8111-111111111111';
+  await db.query('insert into auth.users values($1)',[owner]);await db.query('insert into search_filters values($1,true)',[filter]);
+  await db.exec('set role service_role');
+  const save=async(endpoint:string)=>(await db.query<{id:string}>("select save_finder_push_subscription($1,$2,'key','auth',array[$3]::uuid[],10,true,5) id",[owner,endpoint,filter])).rows[0].id;
+  const a=await save('https://fcm.googleapis.com/device-a'),b=await save('https://fcm.googleapis.com/device-b');
+  const claim=async(sub:string,alias:string,price=100000)=>(await db.query<{event_id:string;lease_token:string;kind:string}>('select * from claim_finder_top_push($1,array[$2],$3)',[sub,alias,price])).rows;
+  const first=(await claim(a,'listing:a'))[0];assert.equal(first.kind,'new');
+  assert.equal((await claim(a,'listing:b'))[0].kind,'spacing','overlapping worker cannot lease a different offer on the same device');
+  assert.equal((await claim(b,'listing:c'))[0].kind,'new','a different device is independent');
+  await db.query('select finish_finder_top_push($1,$2,true)',[first.event_id,first.lease_token]);
+  assert.equal((await claim(a,'listing:a')).length,0,'spacing does not erase duplicate protection');
+  assert.equal((await claim(a,'listing:a',90000))[0].kind,'spacing','price-drop notifications use the same gap');
+  await db.query("update finder_push_subscriptions set last_push_attempt_at=now()-interval '121 seconds' where id=$1",[a]);
+  await db.query("update finder_top_push_events set sent_at=now()-interval '119 seconds' where subscription_id=$1 and state='sent'",[a]);
+  assert.equal((await claim(a,'listing:b'))[0].kind,'spacing','minimum gap is measured from delivery as well as claim');
+  await db.query("update finder_top_push_events set sent_at=now()-interval '121 seconds' where subscription_id=$1 and state='sent'",[a]);
+  const second=(await claim(a,'listing:b'))[0];assert.equal(second.kind,'new');
+  assert.equal((await claim(a,'listing:d'))[0].kind,'spacing','a successful boundary claim resets the gap atomically');
+  await db.exec('reset role');
+  const privileges=(await db.query<{invoker:boolean;anon:boolean;authenticated:boolean}>("select not prosecdef invoker,has_function_privilege('anon',oid,'execute') anon,has_function_privilege('authenticated',oid,'execute') authenticated from pg_proc where proname='claim_finder_top_push'")).rows[0];
+  assert.deepEqual(privileges,{invoker:true,anon:false,authenticated:false});
+ }finally{await db.close();}
+});

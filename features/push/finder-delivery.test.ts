@@ -10,16 +10,19 @@ mock.module("./finder-store.ts",{namedExports:{finderPreferencesFromRow:(r:Recor
 const { deliverFinderTopPush } = await import("./finder-delivery.ts");
 const filterId="11111111-1111-4111-8111-111111111111";
 const row={id:"22222222-2222-4222-8222-222222222222",isActive:true,decisionBucket:"MATCHED",lifecycleStatus:"ACTIVE",opportunityPriority:"TOP",opportunityScore:90,price:250000,area:40,estimatedProfit:55000,estimatedRoi:20,marketDiscountPct:20,economicsConfidence:"MEDIUM",dataConfidence:"HIGH",arvConfidence:"MEDIUM",compCount:6} as FilterResult;
-function setup({role="operator",price=250000,fail=false,quota=false,preview=false,owners=["owner"],lifecycle="ACTIVE",sourceLifecycle="ACTIVE",bucket="MATCHED",manualDecision=null as string|null}={}){
- const subs=[{id:"owned-sub",user_id:"owner",endpoint:"https://fcm.googleapis.com/owned",p256dh:"key",auth:"auth",filter_ids:[filterId],daily_limit:3,price_drops:true,drop_percent:5,filter_cursor:0}];
+function setup({role="operator",price=250000,fail=false,quota=false,preview=false,owners=["owner"],lifecycle="ACTIVE",sourceLifecycle="ACTIVE",bucket="MATCHED",manualDecision=null as string|null,rows=[row],spacing=false}={}){
+ const subs=[{id:"owned-sub",user_id:"owner",endpoint:"https://fcm.googleapis.com/owned",p256dh:"key",auth:"auth",filter_ids:[filterId],daily_limit:3,price_drops:true,drop_percent:5,filter_cursor:0,next_check_at:new Date(0).toISOString()}];
  if(owners.length>1) subs.push(...owners.slice(1).map((user_id,index)=>({...subs[0],id:`sub-${index}`,user_id,endpoint:`https://fcm.googleapis.com/${user_id}`})));
+ let clock=Date.now();
+ const updates:Record<string,unknown>[]=[];
  const resultUsers: unknown[]=[];
  const sends:unknown[]=[];const rpc: Array<{name:string;args:Record<string,unknown>}>=[];
  const db={auth:{admin:{getUserById:async()=>({data:{user:{app_metadata:{role}}},error:null})}},from:(table:string)=>{
-  let update=false;const chain={select(){return chain;},eq(){return chain;},order(){return chain;},limit:async()=>({data:subs,error:null}),update(){update=true;return chain;},maybeSingle:async()=>({data:{price,status:"active",lifecycle_status:lifecycle,manual_decision:manualDecision},error:null}),then(resolve:(value:unknown)=>void){resolve({data:update?null:table==="finder_push_subscriptions"?subs:null,error:null});}};return chain;
- },rpc:async(name:string,args:Record<string,unknown>)=>{rpc.push({name,args});return {data:name==="claim_finder_top_push"?[quota?{kind:"limit"}:{event_id:"event",lease_token:"token",kind:"new"}]:true,error:null};}};
- const deps={database:()=>db,results:async(_filter:unknown,_archive:unknown,_now:unknown,user:unknown)=>{resultUsers.push(user);return {filter:{isActive:true},results:[{...row,lifecycleStatus:sourceLifecycle,decisionBucket:bucket} as FilterResult]};},send:async(...args:unknown[])=>{sends.push(args);if(fail)throw {statusCode:503};},now:()=>Date.now()};
- return {deps:deps as unknown as Parameters<typeof deliverFinderTopPush>[0],sends,rpc,preview,resultUsers};
+  let update=false;let changed:Record<string,unknown>={};let id:unknown;
+  const chain={select(){return chain;},eq(key:string,value:unknown){if(key==="id")id=value;return chain;},lte(){return chain;},order(){return chain;},limit:async()=>({data:subs.filter(s=>Date.parse(s.next_check_at)<=clock),error:null}),update(data:Record<string,unknown>){update=true;changed=data;updates.push(data);return chain;},maybeSingle:async()=>({data:{price,status:"active",lifecycle_status:lifecycle,manual_decision:manualDecision},error:null}),then(resolve:(value:unknown)=>void){if(update){const sub=subs.find(s=>s.id===id);if(sub)Object.assign(sub,changed);}resolve({data:update?null:table==="finder_push_subscriptions"?subs:null,error:null});}};return chain;
+ },rpc:async(name:string,args:Record<string,unknown>)=>{rpc.push({name,args});return {data:name==="claim_finder_top_push"?[spacing?{kind:"spacing"}:quota?{kind:"limit"}:{event_id:"event",lease_token:"token",kind:"new"}]:true,error:null};}};
+ const deps={database:()=>db,results:async(_filter:unknown,_archive:unknown,_now:unknown,user:unknown)=>{resultUsers.push(user);return {filter:{isActive:true},results:rows.map(item=>({...item,lifecycleStatus:sourceLifecycle,decisionBucket:bucket}) as FilterResult)};},send:async(...args:unknown[])=>{sends.push(args);if(fail)throw {statusCode:503};},now:()=>clock};
+ return {deps:deps as unknown as Parameters<typeof deliverFinderTopPush>[0],sends,rpc,preview,resultUsers,updates,advance:(ms:number)=>{clock+=ms;}};
 }
 test("delivery targets the opted-in device and commits a sent event only after transport success",async()=>{
  const fixture=setup();const result=await deliverFinderTopPush(fixture.deps);assert.equal(result.sent,1);
@@ -61,4 +64,18 @@ test("genuine canonical review, fresh review downgrade, rejected and stale listi
   const fixture=setup(options);const result=await deliverFinderTopPush(fixture.deps);
   assert.equal(result.sent,0,JSON.stringify(options));assert.equal(fixture.sends.length,0);assert.equal(fixture.rpc.length,0);
  }
+});
+
+
+test("a burst sends one TOP and durably rechecks the remaining opportunities after two minutes",async()=>{
+ const fixture=setup({rows:[row,{...row,id:"33333333-3333-4333-8333-333333333333"}]});
+ const first=await deliverFinderTopPush(fixture.deps);assert.equal(first.sent,1);assert.equal(fixture.sends.length,1);
+ const saved=fixture.updates.at(-1)!;assert.equal(Date.parse(String(saved.next_check_at))-Date.parse(String(saved.last_checked_at)),120000);
+ fixture.advance(60000);await deliverFinderTopPush(fixture.deps);assert.equal(fixture.sends.length,1,"minute tick does not rescan or send a device that is not due");assert.equal(fixture.resultUsers.length,1);
+ fixture.advance(60001);await deliverFinderTopPush(fixture.deps);assert.equal(fixture.sends.length,2,"due candidates are re-evaluated, never sent through a sleep loop");assert.equal(fixture.resultUsers.length,2);
+});
+test("database spacing result defers the device without consuming a transport attempt",async()=>{
+ const fixture=setup({spacing:true});const result=await deliverFinderTopPush(fixture.deps);
+ assert.equal(result.spaced,1);assert.equal(fixture.sends.length,0);
+ const saved=fixture.updates.at(-1)!;assert.equal(Date.parse(String(saved.next_check_at))-Date.parse(String(saved.last_checked_at)),120000);
 });
