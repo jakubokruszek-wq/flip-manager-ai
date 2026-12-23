@@ -16,7 +16,7 @@ const defaults: FinderPushDeliveryDependencies = { database: createAdminClient, 
 
 /** Durable per-device leases make repeated/overlapping scheduler ticks safe. */
 export async function deliverFinderTopPush(deps: FinderPushDeliveryDependencies = defaults) {
-  const summary = { checked: 0, candidates: 0, sent: 0, skipped: 0, failed: 0, partial: false };
+  const summary = { checked: 0, candidates: 0, sent: 0, skipped: 0, failed: 0, partial: false, reconciledReview: 0 };
   if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") return summary;
   const db = deps.database(), deadline = deps.now() + 43000;
   const subscriptions = await db.from("finder_push_subscriptions").select("*").eq("enabled", true).order("last_checked_at", { ascending: true, nullsFirst: true }).limit(10);
@@ -57,8 +57,14 @@ export async function deliverFinderTopPush(deps: FinderPushDeliveryDependencies 
       if (deps.now() >= deadline - 10000) { summary.partial = true; break; }
       const current = await db.from("listings").select("price,status,lifecycle_status,manual_decision").eq("id", candidate.row.id).maybeSingle();
       if (current.error || !current.data || current.data.status !== "active" || current.data.manual_decision === "REJECTED"
-        || ["STALE", "ARCHIVED", "REJECTED", "REVIEW"].includes(current.data.lifecycle_status ?? "")
+        || ["STALE", "ARCHIVED", "REJECTED"].includes(current.data.lifecycle_status ?? "")
+        || (current.data.lifecycle_status === "REVIEW" && candidate.row.lifecycleStatus !== "REVIEW")
         || Number(current.data.price) !== candidate.row.price) { summary.skipped++; continue; }
+      // Finder has already re-evaluated this row against the current filter and
+      // admitted only canonical MATCHED/TOP candidates with sufficient evidence.
+      // A persisted REVIEW may predate that decision. Preserve a new ACTIVE ->
+      // REVIEW downgrade since the read, but do not veto a reconciled REVIEW row.
+      if (current.data.lifecycle_status === "REVIEW") summary.reconciledReview++;
       const claimed = await db.rpc("claim_finder_top_push", { p_subscription: sub.id, p_aliases: candidate.aliases, p_price: candidate.row.price });
       if (claimed.error) { summary.failed++; continue; }
       const event = claimed.data?.[0];
