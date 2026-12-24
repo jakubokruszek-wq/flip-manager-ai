@@ -308,6 +308,12 @@ test("real Finder observes automatic runs using GET, preserves manual monitoring
     overall: { completedUnits: 0, totalUnits: 2, percent: 0, failedUnits: 0, remainingUnits: 2, waitingUnits: 0 }, current: { source: "otodom", groupName: null },
     totals: { scanned: 7, matched: 2, created: 1, updated: 0, priceDrops: 0 } });
   const panel = page.getByRole("region", { name: "Postęp skanowania" });
+  async function showProgressDetails(source) {
+    await panel.getByText(source, { exact: true }).waitFor({ state: "attached" });
+    const summary = panel.locator("summary").filter({ hasText: /^Szczegóły skanu/ });
+    if (!await summary.evaluate(node => node.parentElement.open)) await summary.click();
+  }
+
 
   await t.test("automatic run appears without a click and is restored on page refresh, despite a newer Watcher run", async () => {
     latestByFilter.set(filterId, autoRunId);
@@ -315,6 +321,8 @@ test("real Finder observes automatic runs using GET, preserves manual monitoring
     await page.reload({ waitUntil: "domcontentloaded" });
     await panel.waitFor({ state: "visible" });
     assert.equal(await panel.getByRole("progressbar").getAttribute("aria-valuenow"), "0");
+    assert.equal(await panel.locator("details").first().evaluate(node => node.open), false, "secondary scan details start collapsed");
+    await showProgressDetails("Otodom");
     assert.match(await panel.innerText(), /Otodom/);
     assert.ok(observationRequests.some((r) => r.path.endsWith(autoRunId) && r.query.includes("observe=1")));
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -361,13 +369,17 @@ test("real Finder observes automatic runs using GET, preserves manual monitoring
     latestByFilter.set(secondFilterId, otherRunId);
     progressByRun.set(otherRunId, { ...activeProgress(otherRunId), current: { source: "morizon", groupName: null } });
     await page.evaluate((id) => window.history.pushState({}, "", `/flip-finder?activeFilter=${id}`), secondFilterId);
+    await showProgressDetails("Morizon");
     await panel.getByText("Morizon", { exact: true }).waitFor({ state: "visible" });
     const oldCount = observationRequests.filter((r) => r.path.endsWith(laterRunId)).length;
     await page.waitForTimeout(2_500);
     assert.equal(observationRequests.filter((r) => r.path.endsWith(laterRunId)).length, oldCount);
     assert.ok(observationRequests.some((r) => r.path.endsWith(otherRunId) && r.query.includes(secondFilterId)));
     await page.evaluate(() => window.history.pushState({}, "", "/flip-finder"));
+    await showProgressDetails("Otodom");
     await panel.getByText("Otodom", { exact: true }).waitFor({ state: "visible" });
+    progressByRun.set(laterRunId, financeCompletedProgress(laterRunId));
+    await panel.getByText("Zakończony", { exact: true }).waitFor({ state: "visible" });
     latestByFilter.delete(filterId);
   });
 
