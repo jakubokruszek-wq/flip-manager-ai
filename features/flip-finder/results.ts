@@ -28,6 +28,8 @@ export type ResultStatusInput = {
 };
 
 export type FilterResult = PropertyListingResult & {
+  availabilityResult?: "available" | "explicit_removed" | "ambiguous_missing" | "temporary_failure" | null;
+  availabilityCheckedAt?: string | null;
   sourcePostUrl?: string | null;
   canonicalDecisionDebug?: CanonicalVisibilityDebug;
   canonicalConsistencyMismatch?: boolean;

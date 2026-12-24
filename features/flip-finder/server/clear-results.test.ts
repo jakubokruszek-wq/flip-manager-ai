@@ -185,3 +185,28 @@ test("an active Finder source scan refuses clearing with a conflict and changes 
   await assert.rejects(clearFilterResults(filterId), ClearResultsConflictError);
   assert.deepEqual(db.rows("listing_filter_matches"), before);
 });
+
+test("single matched card removal preserves other cards, filters and canonical history", async () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  initialize([makeListing(id), makeListing("unrelated")], [membership(id), membership("unrelated"), membership(id, false, otherFilterId)]);
+  const listingsBefore = structuredClone(db.rows("listings"));
+  const response = await clearResultsRoute(new Request("http://localhost/clear-results", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ listingId: id, includeLinkedCopies: true }) }), { params: Promise.resolve({ id: filterId }) });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).archivedCount, 1);
+  assert.deepEqual(db.rows("listings"), listingsBefore);
+  assert.equal(db.rows("listing_filter_matches").find(row => row.search_filter_id === otherFilterId)?.is_current_match, true);
+  const results = await getFilterResults(filterId);
+  assert.deepEqual(results?.results.map(row => row.id), ["unrelated"]);
+});
+
+test("invalid and unknown single-card targets never become a full-filter clear", async () => {
+  initialize([makeListing("keep")], [membership("keep")]);
+  const before = structuredClone(db.rows("listing_filter_matches"));
+  for (const listingId of ["", null, [], "not-a-uuid"]) {
+    const response = await clearResultsRoute(new Request("http://localhost/clear-results", { method: "POST", body: JSON.stringify({ listingId }) }), { params: Promise.resolve({ id: filterId }) });
+    assert.equal(response.status, 422);
+  }
+  const result = await clearFilterResults(filterId, { listingId: "00000000-0000-4000-8000-000000000099" });
+  assert.equal(result.archivedCount, 0);
+  assert.deepEqual(db.rows("listing_filter_matches"), before);
+});

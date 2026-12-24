@@ -3,9 +3,10 @@
 import Image from "next/image";
 import { finderDealHref, openFinderPreviewHistory } from "@/features/flip-finder/navigation";
 import Link from "next/link";
+import { ListingAvailability } from "./listing-availability";
 import {HistoryCleanup} from "./history-cleanup";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
-import { BedDouble, BrainCircuit, Clock3, ExternalLink, MapPin, Plus, SlidersHorizontal, X } from "lucide-react";
+import { BedDouble, BrainCircuit, Clock3, ExternalLink, MapPin, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -317,13 +318,14 @@ export const InlineFilterResults = memo(function InlineFilterResults({ filterId,
           <button aria-expanded={filtersOpen} className="flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary sm:hidden" onClick={() => setFiltersOpen(true)} type="button"><SlidersHorizontal className="size-4" />Filtry{source || ageFilter !== "all" ? <span className="size-2 rounded-full bg-primary" /> : null}</button>
         </div>
         {data.identityFeatures && (!data.identityFeatures.automaticEvidenceAvailable || !data.identityFeatures.manualReviewAvailable) ? <p className="rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-3 text-xs text-muted-foreground" data-testid="finder-identity-schema-status">Łączenie między portalami jest częściowo niedostępne do czasu zastosowania draftu migracji Finder Identity. Zwykłe wyniki ofert pozostają dostępne.</p> : null}
-        <div aria-label="Wyniki według źródła" className="flex w-full min-w-0 flex-wrap gap-2" data-testid="finder-source-counts">
+        <details className="rounded-xl border border-border/60 bg-muted/10 p-3" data-testid="finder-source-details"><summary className="cursor-pointer text-sm font-medium">Portale i liczby ofert</summary><div aria-label="Wyniki według źródła" className="flex w-full min-w-0 flex-wrap gap-2" data-testid="finder-source-counts">
           <SourceCount label={`Razem · ${sourceLine(sourceCounts.total)}`} testId="finder-source-count-all" active={source === null} onClick={() => setSource(null)} />
           {activeSources.map((item) => {
             const counts = sourceCounts.bySource[item];
             return <SourceCount key={item} label={`${sourceLabel(item)} · ${sourceLine(counts)}`} testId={`finder-source-count-${item}`} active={source === item} onClick={() => setSource(item)} />;
           })}
         </div>
+        </details>
         {filtersOpen ? <div className="fixed inset-0 z-[70] sm:hidden"><button aria-label="Zamknij filtry" className="absolute inset-0 bg-black/60" onClick={() => setFiltersOpen(false)} type="button" /><div className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-border bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl"><div className="flex items-center justify-between"><h2 className="text-lg font-bold">Filtry ofert</h2><button aria-label="Zamknij filtry" className="flex size-11 items-center justify-center rounded-xl border border-border" onClick={() => setFiltersOpen(false)} type="button"><X className="size-5" /></button></div><p className="mt-3 text-xs text-muted-foreground">{activeSourcesSummary(activeSources)}</p><div className="mt-5 flex min-w-0 flex-wrap gap-2"><SourceCount label={`Razem · ${sourceLine(sourceCounts.total)}`} testId="finder-source-count-all-mobile" active={source === null} onClick={() => { setSource(null); setFiltersOpen(false); }} />{activeSources.map((item) => { const counts = sourceCounts.bySource[item]; return <SourceCount key={item} label={`${sourceLabel(item)} · ${sourceLine(counts)}`} testId={`finder-source-count-${item}-mobile`} active={source === item} onClick={() => { setSource(item); setFiltersOpen(false); }} />; })}</div><AgeFilterSelect className="mt-5" onChange={(value) => { setAgeFilter(value); setFiltersOpen(false); }} value={ageFilter} /></div></div> : null}
       </> : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1208,19 +1210,22 @@ function ExpandableListingCardContent({ result, averagePricePerSqm, marketType, 
             <p className="type-financial-standard mt-1 text-sm font-semibold text-gold tabular-nums">{currencyPerSqm(result.pricePerSqm)}</p>
             {variant === "watcher" && !(result.price != null && result.price > 0 && result.area != null && result.area > 0) ? <span className="mt-2 inline-flex rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-muted-foreground">Za mało danych do oceny — brak ceny lub metrażu</span> : <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/[0.09] px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><span className="size-1.5 rounded-full bg-emerald-500 shadow-[0_0_0_3px] shadow-emerald-500/15" />Ocena inwestycji {flipScore.score} · {flipScore.label}</span>}
           </div>
-          <OpportunitySummary result={result} />
+          {variant === "watcher" ? <OpportunitySummary result={result} /> : null}
           <div className="mt-4 space-y-2.5 text-sm text-muted-foreground">
             <p className="flex min-w-0 items-start gap-2"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-foreground/65" /><span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">{location}</span></p>
             <p className="flex items-center gap-2"><BedDouble aria-hidden="true" className="size-4 shrink-0 text-foreground/65" /><span>{measure(result.rooms, "pok.")} <span className="mx-1.5 text-border">•</span> {measure(result.area, "m²")}</span></p>
-            {result.yearBuilt != null ? <p className="flex items-center gap-2"><Clock3 aria-hidden="true" className="size-4 shrink-0 text-foreground/65" /><span>Rok budowy: {result.yearBuilt}</span></p> : null}
+            {variant === "watcher" && result.yearBuilt != null ? <p className="flex items-center gap-2"><Clock3 aria-hidden="true" className="size-4 shrink-0 text-foreground/65" /><span>Rok budowy: {result.yearBuilt}</span></p> : null}
+            {variant === "watcher" ? <>
             <p className="flex min-w-0 items-start gap-2"><Clock3 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-foreground/65" /><span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">{publicationLabel(result.publishedAt)}</span></p>
             <p className="flex min-w-0 items-start gap-2"><Clock3 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-foreground/65" /><span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">{firstSeenLabel(result.firstSeenAt)}</span></p>
-            <ListingFreshness result={result} />
+            </> : null}
+            <ListingFreshness result={result} compact={variant === "standalone"} />
           </div>
           <p className="mt-auto pt-4 text-xs font-medium text-muted-foreground/80">Kliknij kartę, aby zobaczyć szczegóły</p>
         </div>
        </div>
         </button>
+        {variant === "watcher" ? null : <details className="mx-5 mb-3 rounded-xl border border-border/60 bg-muted/10 p-3 sm:mx-8" data-testid="finder-offer-details"><summary className="cursor-pointer text-sm font-medium">Liczby inwestycji i daty</summary><div className="mt-3 space-y-3 text-sm text-muted-foreground"><p>{publicationLabel(result.publishedAt)}</p><p>{firstSeenLabel(result.firstSeenAt)}</p>{result.yearBuilt != null ? <p>Rok budowy: {result.yearBuilt}</p> : null}<ListingFreshness result={result} /><p className="text-xs">Odczyt w skanie nie jest potwierdzeniem od sprzedającego, że oferta nadal jest dostępna.</p><OpportunitySummary result={result} /></div></details>}
         {variant === "watcher" ? null : <div className="flex justify-end px-3 pb-4 sm:px-5"><Button aria-expanded={expanded} className="min-h-11 rounded-xl font-semibold" onClick={() => { if (!expanded) onOpen?.(); setExpanded(true); }} type="button" variant="outline">Analizuj</Button></div>}
        </article>
       <DialogContent className="left-0 top-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 gap-0 overflow-x-hidden overflow-y-auto rounded-none border-border/70 bg-card p-0 shadow-2xl shadow-black/15 sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-4xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
@@ -1316,21 +1321,45 @@ export function ExpandableListingCard(props: { result: FilterResult; averagePric
   // card together) — this wrapper must render borderless there, or the
   // listing would show two nested gold rectangles instead of one.
   const wrapperBorderClassName = props.variant === "watcher" ? "" : FINDER_CARD_BORDER_CLASSNAME;
-  return <div className={wrapperBorderClassName} data-listing-id={props.result.id} data-testid="finder-card" onClickCapture={handleCardClickCapture} onPointerDownCapture={handleCardPointerCapture}><ExpandableListingCardContent {...props} />{props.variant === "watcher" ? null : <div className="px-5 pb-4 sm:px-8"><GalleryRequestButton onChanged={props.onChanged} result={props.result} traceId={traceId} /></div>}</div>;
+  return <div className={wrapperBorderClassName} data-listing-id={props.result.id} data-testid="finder-card" onClickCapture={handleCardClickCapture} onPointerDownCapture={handleCardPointerCapture}><ExpandableListingCardContent {...props} />{props.variant === "watcher" ? null : <div className="space-y-3 px-5 pb-4 sm:px-8"><details className="rounded-xl border border-border/60 p-3"><summary className="cursor-pointer text-sm font-medium">Zdjęcia i galeria</summary><div className="mt-3"><GalleryRequestButton onChanged={props.onChanged} result={props.result} traceId={traceId} /></div></details><ListingAvailability result={props.result} onChanged={props.onChanged} />{props.filter && props.onChanged && ["ACTIVE", "REVIEW"].includes(props.result.lifecycleStatus ?? "") ? <RemoveMatchButton filterId={props.filter.id} result={props.result} onChanged={props.onChanged} /> : null}</div>}</div>;
+}
+
+function RemoveMatchButton({ filterId, result, onChanged }: { filterId: string; result: FilterResult; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const remove = async () => {
+    if (!window.confirm("Przenieść tę ofertę i połączone kopie do historii tego filtra? Zdjęcia, historia cen i CRM pozostaną. Kolejny skan może ponownie dopasować ofertę.")) return;
+    setBusy(true); setError(null);
+    try {
+      const response = await fetch(`/api/flip-finder/search-filters/${encodeURIComponent(filterId)}/clear-results`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ listingId: result.id, includeLinkedCopies: true }) });
+      const payload: unknown = await readJson(response);
+      if (!response.ok) throw new Error(readMessage(payload, "Nie udało się usunąć oferty z dopasowań."));
+      onChanged();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Nie udało się usunąć oferty z dopasowań."); }
+    finally { setBusy(false); }
+  };
+  return <div className="border-t border-border/60 pt-3"><Button disabled={busy} onClick={() => void remove()} type="button" variant="outline" className="min-h-11 text-muted-foreground"><Trash2 aria-hidden className="size-4" />{busy ? "Usuwam…" : "Usuń z dopasowań"}</Button>{error ? <p role="alert" className="mt-2 text-sm text-destructive">{error}</p> : null}</div>;
 }
 
 /**
  * Publication age is shown as information. Older listings and listings not
  * recently confirmed by a scan are marked, never hidden for that reason.
  */
-function ListingFreshness({ result }: { result: FilterResult }) {
+function ListingFreshness({ result, compact = false }: { result: FilterResult; compact?: boolean }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const availabilityFresh = result.availabilityResult === "available" && Boolean(result.availabilityCheckedAt) && now - Date.parse(result.availabilityCheckedAt!) < 86_400_000;
   return <div className="space-y-1.5" data-testid="finder-card-freshness">
-    {result.latestPublishedAt ? <p className="flex min-w-0 items-start gap-2"><Clock3 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-foreground/65" /><span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">Odświeżono w źródle: {dateTime(result.latestPublishedAt)}</span></p> : null}
-    <p className="flex min-w-0 items-start gap-2"><Clock3 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-foreground/65" /><span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">Ostatnia weryfikacja w źródle: {dateTime(result.lastSeenAt)}</span></p>
+    <p className={`rounded-lg border px-2.5 py-2 text-xs font-medium ${availabilityFresh ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-200"}`} data-testid="finder-availability-status">{availabilityFresh ? "Dostępna w źródle" : result.availabilityResult === "explicit_removed" ? "Usunięta w źródle" : "Aktualność niepotwierdzona"}{result.availabilityCheckedAt ? ` · kontrola ${dateTime(result.availabilityCheckedAt)}` : " · brak kontroli strony"}</p>
+    {!compact && result.latestPublishedAt ? <p className="flex min-w-0 items-start gap-2"><Clock3 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-foreground/65" /><span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">Odświeżono w źródle: {dateTime(result.latestPublishedAt)}</span></p> : null}
+    <p className="flex min-w-0 items-start gap-2"><Clock3 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-foreground/65" /><span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">Ostatnio odczytano w skanie: {dateTime(result.lastSeenAt)}</span></p>
     <div className="flex flex-wrap gap-1.5 pt-0.5">
-      {result.publicationAgeDays !== undefined ? <span className="rounded-full border border-border/60 px-2 py-0.5 text-xs font-semibold" data-testid="finder-card-age">{formatListingAge(result.publicationAgeDays ?? null)}</span> : null}
-      {result.isOlderListing ? <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-200" data-testid="finder-card-older">Starsza oferta (ponad 30 dni)</span> : null}
-      {result.verificationStale ? <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-200" data-testid="finder-card-unconfirmed">Aktualność niepotwierdzona{result.lastVerifiedDaysAgo !== null && result.lastVerifiedDaysAgo !== undefined ? ` (${result.lastVerifiedDaysAgo} dni)` : ""}</span> : null}
+      {!compact && result.publicationAgeDays !== undefined ? <span className="rounded-full border border-border/60 px-2 py-0.5 text-xs font-semibold" data-testid="finder-card-age">{formatListingAge(result.publicationAgeDays ?? null)}</span> : null}
+      {!compact && result.isOlderListing ? <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-200" data-testid="finder-card-older">Starsza oferta (ponad 30 dni)</span> : null}
+      {!compact && result.verificationStale ? <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-200" data-testid="finder-card-unconfirmed">Aktualność niepotwierdzona{result.lastVerifiedDaysAgo !== null && result.lastVerifiedDaysAgo !== undefined ? ` (${result.lastVerifiedDaysAgo} dni)` : ""}</span> : null}
       {result.buildingQualification && result.buildingQualification.status !== "not_required" ? <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${result.buildingQualification.status === "confirmed" ? "border-emerald-500/30 text-emerald-700 dark:text-emerald-300" : "border-amber-500/40 text-amber-800 dark:text-amber-200"}`} data-testid="finder-card-building">{buildingQualificationLabel(result.buildingQualification)}</span> : null}
     </div>
   </div>;

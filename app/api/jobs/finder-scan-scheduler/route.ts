@@ -2,6 +2,8 @@ import { runFinderScanScheduler } from "@/features/flip-finder/server/finder-sch
 import { authorizeFinderSchedulerRequest } from "@/features/auth/github-actions-oidc";
 import { runAfterResponse } from "@/features/facebook-watcher/run-after-response";
 
+import { runListingLifecycleBatch } from "@/features/listing-lifecycle/server";
+
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
@@ -34,12 +36,13 @@ export async function POST(request: Request) {
 async function run(request: Request): Promise<Response> {
   if (!await authorizeFinderSchedulerRequest(request)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   runAfterResponse(async () => {
+    const availability = runListingLifecycleBatch().then(result => console.info("FINDER_AVAILABILITY_CHECK_COMPLETE", result)).catch(() => console.error("FINDER_AVAILABILITY_CHECK_FAILED"));
     try {
       const result = await runFinderScanScheduler();
       console.info("FINDER_SCHEDULER_RUN_COMPLETE", result);
     } catch (error) {
       console.error("FINDER_SCHEDULER_RUN_FAILED", error instanceof Error ? error.message : error);
-    }
+    } finally { await availability; }
   });
   return Response.json({ status: "accepted" }, { status: 202 });
 }

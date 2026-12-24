@@ -13,11 +13,15 @@ export async function POST(request: Request, { params }: Context): Promise<Respo
     return operatorAuthorizationResponse(error);
   }
   const filterId = (await params).id;
-  const body = await request.json().catch(() => null) as { source?: unknown; olderThanDays?: unknown; includeLinkedCopies?: unknown } | null;
+  const body = await request.json().catch(() => null) as { listingId?: unknown; source?: unknown; olderThanDays?: unknown; includeLinkedCopies?: unknown } | null;
+  if (body && Object.hasOwn(body, "listingId") && (typeof body.listingId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.listingId))) {
+    return Response.json({ message: "Nieprawidłowa oferta do usunięcia z dopasowań." }, { status: 422 });
+  }
+  const listingId = typeof body?.listingId === "string" ? body.listingId : undefined;
   const source = typeof body?.source === "string" && (LISTING_SOURCES as readonly string[]).includes(body.source) ? body.source as (typeof LISTING_SOURCES)[number] : undefined;
   const olderThanDays = typeof body?.olderThanDays === "number" && Number.isFinite(body.olderThanDays) && body.olderThanDays > 0 ? body.olderThanDays : undefined;
   try {
-    const result = await clearFilterResults(filterId, { source, olderThanDays, includeLinkedCopies: body?.includeLinkedCopies === true }, operator.id);
+    const result = await clearFilterResults(filterId, { listingId, source, olderThanDays, includeLinkedCopies: body?.includeLinkedCopies === true }, operator.id);
     return Response.json({ ok: true, ...result });
   } catch (error) {
     if (error instanceof ClearResultsLinkedCopiesError) {

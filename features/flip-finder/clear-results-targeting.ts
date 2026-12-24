@@ -22,6 +22,8 @@ export function selectVisibleListingIds(matches: readonly ClearResultsMatch[]): 
 export const CLEARABLE_LIFECYCLE_STATUSES = ["ACTIVE", "REVIEW"] as const;
 
 export type ClearResultsScope = {
+  /** One visible card, including its confirmed portal copies. */
+  listingId?: string;
   source?: ListingSource;
   /** Only listings not seen in this many days or more. Omit to clear regardless of age. */
   olderThanDays?: number;
@@ -50,6 +52,7 @@ export function selectClearResultsTargets(listings: readonly ClearableListing[],
   const cutoff = typeof scope.olderThanDays === "number" && scope.olderThanDays > 0 ? now - scope.olderThanDays * 86_400_000 : null;
   return listings
     .filter((listing) => (CLEARABLE_LIFECYCLE_STATUSES as readonly string[]).includes(listing.lifecycleStatus ?? ""))
+    .filter((listing) => !scope.listingId || listing.id === scope.listingId)
     .filter((listing) => !scope.source || listing.source === scope.source)
     .filter((listing) => {
       if (cutoff === null) return true;

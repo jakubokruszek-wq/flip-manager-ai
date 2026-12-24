@@ -110,6 +110,7 @@ export const CLASSIFIED_MUTATION_ROUTES: readonly ClassifiedMutationRoute[] = [
     ["POST", "/api/flip-finder/listings/[id]/gallery/trace", /^\/api\/flip-finder\/listings\/[^/]+\/gallery\/trace$/],
     ["POST", "/api/flip-finder/listings/[id]/investment/initialize", /^\/api\/flip-finder\/listings\/[^/]+\/investment\/initialize$/],
     ["PUT", "/api/flip-finder/listings/[id]/investment", /^\/api\/flip-finder\/listings\/[^/]+\/investment$/],
+    ["POST", "/api/flip-finder/listings/[id]/availability", /^\/api\/flip-finder\/listings\/[^/]+\/availability$/],
     ["POST", "/api/flip-finder/listings/[id]/review", /^\/api\/flip-finder\/listings\/[^/]+\/review$/],
     ["POST", "/api/flip-finder/listings/[id]/building-type", /^\/api\/flip-finder\/listings\/[^/]+\/building-type$/],
     ["POST", "/api/flip-finder/scans/[runId]/cancel", /^\/api\/flip-finder\/scans\/[^/]+\/cancel$/],

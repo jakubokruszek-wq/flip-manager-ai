@@ -31,7 +31,7 @@ export function ScanProgressPanel({ progress }: { progress: ScanProgressResponse
         <div aria-label={"Postęp " + progress.overall.percent + "%"} aria-valuemax={100} aria-valuemin={0} aria-valuenow={progress.overall.percent} className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-muted" role="progressbar">
           <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: progress.overall.percent + "%" }} />
         </div>
-        <div className="mt-4 grid min-w-0 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+        <details className="mt-3"><summary className="cursor-pointer text-xs font-medium text-muted-foreground">Szczegóły skanu · {progress.totals.scanned} ofert · {progress.totals.matched} dopasowań</summary><div className="mt-4 grid min-w-0 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <ProgressDetail label={waiting ? "Oczekujące źródło" : "Aktualne źródło"} value={currentText} />
           <ProgressDetail label="Etapy pozostałe" value={String(progress.overall.remainingUnits)} />
           <ProgressDetail label="Sprawdzone oferty" value={String(progress.totals.scanned)} />
@@ -39,6 +39,7 @@ export function ScanProgressPanel({ progress }: { progress: ScanProgressResponse
           <ProgressDetail label="Nowe / aktualizacje" value={progress.totals.created + " / " + progress.totals.updated} />
           {progress.olx.status ? <ProgressDetail label="OLX · surowe / poprawne" value={jobStatusLabel(progress.olx.status) + " · " + progress.olx.raw + " / " + progress.olx.normalized} /> : null}
         </div>
+        </details>
         {progress.status === "partial" && !waiting && technicalMessages.length === 0 ? <p className="mt-4 text-sm text-muted-foreground">Część etapów zakończyła się błędem lub niepełnym wynikiem.</p> : null}
         {technicalMessages.length > 0 ? (
           <div className="mt-4 rounded-xl border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">

@@ -5,26 +5,29 @@ export type AvailabilityResult = "available" | "explicit_removed" | "ambiguous_m
 export type ListingLifecycleState = { status: "active" | "removed"; missCount: number; removedAt: string | null };
 export type ListingLifecycleTransition = ListingLifecycleState & { result: AvailabilityResult; statusChanged: boolean };
 
-export function classifyAvailabilityResponse(input: { source: string; status: number; body?: string }): AvailabilityResult {
-  if (input.status === 404 || input.status === 410) return "explicit_removed";
+export function classifyAvailabilityResponse(input: { source: string; status: number; body?: string; expectedTitle?: string }): AvailabilityResult {
+  if (input.status === 404 || input.status === 410) return input.source === "facebook" ? "ambiguous_missing" : "explicit_removed";
   if (input.status === 401 || input.status === 403 || input.status === 429 || input.status >= 500) return "temporary_failure";
   if (input.status >= 400) return "ambiguous_missing";
   const body = (input.body ?? "").normalize("NFKC").toLocaleLowerCase("pl-PL");
   if (hasTemporaryPage(body)) return "temporary_failure";
-  if (hasExplicitRemoval(input.source, body)) return "explicit_removed";
-  return "available";
+  if (hasExplicitRemoval(input.source, body)) return input.source === "facebook" ? "ambiguous_missing" : "explicit_removed";
+  const title = (input.expectedTitle ?? "").normalize("NFKC").toLocaleLowerCase("pl-PL").replace(/\s+/g, " ").trim();
+  const normalizedBody = body.replace(/\s+/g, " ");
+  const structuredOffer = /"@type"\s*:\s*"(?:offer|product|realestatelisting|apartment)"/.test(body) && /"price"\s*:\s*"?\d/.test(body);
+  return title.length >= 12 && normalizedBody.includes(title) && structuredOffer ? "available" : "ambiguous_missing";
 }
 
 export function transitionListingLifecycle(state: ListingLifecycleState, result: AvailabilityResult, now: string): ListingLifecycleTransition {
   if (result === "available") return { status: "active", missCount: 0, removedAt: null, result, statusChanged: state.status !== "active" };
   if (result === "temporary_failure") return { ...state, result, statusChanged: false };
   const missCount = result === "explicit_removed" ? Math.max(state.missCount, REMOVAL_MISS_THRESHOLD) : state.missCount + 1;
-  const remove = result === "explicit_removed" || missCount >= REMOVAL_MISS_THRESHOLD;
+  const remove = result === "explicit_removed";
   return { status: remove ? "removed" : state.status, missCount, removedAt: remove ? state.removedAt ?? now : state.removedAt, result, statusChanged: remove && state.status !== "removed" };
 }
 
 export function nextAvailabilityCheck(result: AvailabilityResult, now: Date): string {
-  const hours = result === "available" ? 7 * 24 : result === "temporary_failure" ? 24 : result === "ambiguous_missing" ? 24 : 30 * 24;
+  const hours = result === "available" ? 24 : result === "temporary_failure" ? 24 : result === "ambiguous_missing" ? 24 : 30 * 24;
   return new Date(now.getTime() + hours * 3_600_000).toISOString();
 }
 
@@ -33,7 +36,7 @@ export function isTemporaryAvailabilityError(error: unknown): boolean {
 }
 
 function hasTemporaryPage(body: string): boolean {
-  return /captcha|human verification|access denied|zaloguj się|log in|temporarily unavailable|spróbuj ponownie/.test(body);
+  return /captcha|human verification|access denied|<title[^>]*>[^<]*(?:zaloguj|log in)|temporarily unavailable|spróbuj ponownie/.test(body);
 }
 
 function hasExplicitRemoval(source: string, body: string): boolean {
