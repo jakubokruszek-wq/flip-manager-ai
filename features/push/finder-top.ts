@@ -6,8 +6,9 @@ export type FinderPushPreferences = {
   dailyLimit: number;
   priceDrops: boolean;
   dropPercent: number;
+  notificationRule: "top" | "block_6100";
 };
-export const DEFAULT_FINDER_PUSH = { dailyLimit: 3, priceDrops: true, dropPercent: 5 } as const;
+export const DEFAULT_FINDER_PUSH = { dailyLimit: 3, priceDrops: true, dropPercent: 5, notificationRule: "top" } as const;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function parseFinderPushPreferences(value: unknown): FinderPushPreferences {
   if (!value || typeof value !== "object") throw new Error("Wybierz filtr Findera.");
@@ -19,7 +20,9 @@ export function parseFinderPushPreferences(value: unknown): FinderPushPreference
   if (!Number.isInteger(dailyLimit) || Number(dailyLimit) < 1 || Number(dailyLimit) > 10) throw new Error("Limit dzienny: od 1 do 10.");
   if (typeof dropPercent !== "number" || !Number.isFinite(dropPercent) || dropPercent < 1 || dropPercent > 50) throw new Error("Istotna obniżka: od 1% do 50%.");
   if (v.priceDrops !== undefined && typeof v.priceDrops !== "boolean") throw new Error("Nieprawidłowe ustawienie obniżek.");
-  return { filterIds, dailyLimit: Number(dailyLimit), priceDrops: v.priceDrops !== false, dropPercent };
+  const notificationRule=v.notificationRule??"top";
+  if(notificationRule!=="top"&&notificationRule!=="block_6100")throw new Error("Nieprawidłowe ustawienie reguły powiadomień.");
+  return { notificationRule, filterIds, dailyLimit: Number(dailyLimit), priceDrops: v.priceDrops !== false, dropPercent };
 }
 
 export type FinderTopCandidate = { row: FilterResult; filterId: string; aliases: string[] };

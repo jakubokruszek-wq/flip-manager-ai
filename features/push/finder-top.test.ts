@@ -17,6 +17,6 @@ test("canonical aliases deduplicate linked publications; push opens the correct 
  assert.equal(payload.tag,"finder-top:event1"); assert.match(payload.body,/Szac. ROI/); assert.match(payload.title,/Obniżka TOP/);
 });
 test("preferences require real filters and bounded per-device settings", () => {
- assert.deepEqual(parseFinderPushPreferences({filterIds:[filterId]}),{filterIds:[filterId],dailyLimit:3,priceDrops:true,dropPercent:5});
+ assert.deepEqual(parseFinderPushPreferences({filterIds:[filterId]}),{filterIds:[filterId],dailyLimit:3,priceDrops:true,dropPercent:5,notificationRule:"top"});
  for(const value of [{filterIds:[]},{filterIds:[filterId,filterId]},{filterIds:["bad"]},{filterIds:[filterId],dailyLimit:0},{filterIds:[filterId],dailyLimit:11},{filterIds:[filterId],dropPercent:0},{filterIds:[filterId],priceDrops:"yes"}]) assert.throws(()=>parseFinderPushPreferences(value));
 });

@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '24', cache: npm }
       - run: npm ci --no-audit --no-fund
-      - run: node --experimental-transform-types --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/push/finder-*.test.ts features/push/device-health.test.ts features/push/notification-badge.test.ts features/auth/github-actions-oidc.test.ts
+      - run: node --experimental-transform-types --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/push/finder-*.test.ts features/push/device-health.test.ts features/push/notification-badge.test.ts features/push/alert-delivery.test.ts features/auth/github-actions-oidc.test.ts
       - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/auth/route-authorization.test.ts features/flip-finder/server/filter-results-finder-repair.test.ts
       - run: npx playwright install --with-deps chromium
       - run: node --test features/push/components/finder-push.browser.test.cjs

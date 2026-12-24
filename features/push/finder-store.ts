@@ -8,7 +8,7 @@ import type { BrowserPushSubscription } from "./types";
 export class FinderPushError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
-const columns = "id,enabled,filter_ids,daily_limit,price_drops,drop_percent,last_checked_at";
+const columns = "id,enabled,filter_ids,daily_limit,price_drops,drop_percent,last_checked_at,notification_rule";
 const hosts = ["fcm.googleapis.com", "android.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com", "wns.windows.com"];
 export function parseFinderSubscription(value: unknown): BrowserPushSubscription {
   if (!value || typeof value !== "object") throw new FinderPushError(400, "Brak subskrypcji telefonu.");
@@ -22,7 +22,7 @@ export function parseFinderSubscription(value: unknown): BrowserPushSubscription
 }
 function key(value: unknown, length: number) { return typeof value === "string" && /^[A-Za-z0-9_-]+={0,2}$/.test(value) && value.length < 200 && Buffer.from(value, "base64url").length === length; }
 export function finderPreferencesFromRow(row: Record<string, unknown>): FinderPushPreferences {
-  return parseFinderPushPreferences({ filterIds: row.filter_ids, dailyLimit: row.daily_limit, priceDrops: row.price_drops, dropPercent: Number(row.drop_percent) });
+  return parseFinderPushPreferences({ filterIds: row.filter_ids, dailyLimit: row.daily_limit, priceDrops: row.price_drops, dropPercent: Number(row.drop_percent),notificationRule:row.notification_rule??"top" });
 }
 
 export async function finderPushStatus(userId: string, endpoint: unknown) {
@@ -42,9 +42,9 @@ export async function finderPushStatus(userId: string, endpoint: unknown) {
 export async function saveFinderPush(userId: string, value: Record<string, unknown>) {
   const sub = parseFinderSubscription(value.subscription);
   const prefs = parseFinderPushPreferences(value.preferences);
-  const { error } = await createAdminClient().rpc("save_finder_push_subscription", {
+  const { error } = await createAdminClient().rpc("save_finder_push_subscription_rule", {
     p_user: userId, p_endpoint: sub.endpoint, p_p256dh: sub.keys.p256dh, p_auth: sub.keys.auth,
-    p_filters: prefs.filterIds, p_limit: prefs.dailyLimit, p_drops: prefs.priceDrops, p_percent: prefs.dropPercent,
+    p_rule:prefs.notificationRule, p_filters: prefs.filterIds, p_limit: prefs.dailyLimit, p_drops: prefs.priceDrops, p_percent: prefs.dropPercent,
   });
   if (error?.message.includes("FINDER_PUSH_OWNER_MISMATCH")) throw new FinderPushError(403, "Ta subskrypcja należy do innego konta.");
   if (error?.message.includes("FINDER_PUSH_FILTERS_INVALID")) throw new FinderPushError(400, "Wybierz aktywny filtr Findera.");
