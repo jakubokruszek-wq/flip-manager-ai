@@ -14,5 +14,5 @@ export function HistoryCleanup({onCleared}:{onCleared:()=>void}){
    const result=await response.json();setMessage(`Usunięto z serwera ${result.total} historycznych ofert.${result.imageCleanupPending?" Pozostałe zbędne zdjęcia są usuwane w tle.":""}`);onCleared();
   }catch(error){setMessage(error instanceof Error?error.message:'Nie udało się wyczyścić historii.');}finally{inFlight.current=false;setBusy(false);}
  }
- return <div className="space-y-2 border-t border-border/60 pt-3"><p className="text-xs text-muted-foreground">Historia starsza niż 14 dni jest automatycznie usuwana z serwera. CRM, inwestycje, aktualne dopasowania i zaakceptowane oferty pozostają zachowane.</p><Button variant="outline" disabled={busy} onClick={()=>void clear()}>{busy?'Usuwanie…':'Usuń historię z serwera'}</Button>{message?<p role="status" className="text-sm">{message}</p>:null}</div>;
+ return <div className="space-y-2 border-t border-border/60 pt-3"><p className="text-xs text-muted-foreground">Historia starsza niż 30 dni od pierwszego znalezienia oferty jest automatycznie usuwana z serwera. CRM, inwestycje, aktualne dopasowania i zaakceptowane oferty pozostają zachowane.</p><Button variant="outline" disabled={busy} onClick={()=>void clear()}>{busy?'Usuwanie…':'Usuń historię z serwera'}</Button>{message?<p role="status" className="text-sm">{message}</p>:null}</div>;
 }

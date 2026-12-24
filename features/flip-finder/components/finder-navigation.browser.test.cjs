@@ -214,7 +214,7 @@ test("Finder navigation keeps context on phones and desktop", { timeout: 600_000
         let status = 200;
         if (pathname === "/api/flip-finder/search-filters") payload = listPayload;
         else if (pathname.endsWith("/results")) payload = { ...resultsPayload, results: cards.filter(card => !removed.has(card.id)), reviewResults: [], counts: { active: cards.length - removed.size, review: 0, archived: removed.size }, total: cards.length - removed.size };
-        else if (pathname.endsWith("/availability")) payload = { result: "temporary_failure", checkedAt: new Date().toISOString() };
+        else if (pathname.endsWith("/availability")) payload = { result: "temporary_failure", checkedAt: new Date().toISOString(), reason: "browser_verification" };
         else if (pathname.endsWith("/clear-results")) {
           removeCalls++;
           const body = route.request().postDataJSON();
@@ -304,7 +304,8 @@ test("Finder navigation keeps context on phones and desktop", { timeout: 600_000
       await details.locator("summary").click();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "no horizontal overflow");
       await match.getByRole("button", { name: "Sprawdź aktualność", exact: true }).click();
-      await match.getByRole("status").filter({ hasText: "Nie udało się potwierdzić aktualności" }).waitFor();
+      await match.getByRole("status").filter({ hasText: "Źródło zwróciło weryfikację przeglądarki" }).waitFor();
+      assert.equal(await match.getByRole("link", { name: "Otwórz źródło", exact: true }).getAttribute("href"), result.originalUrl);
       page.once("dialog", dialog => dialog.dismiss());
       await match.getByRole("button", { name: "Usuń z dopasowań", exact: true }).click();
       assert.equal(removeCalls, 0, "cancel does not mutate");

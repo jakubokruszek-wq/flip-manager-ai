@@ -6,7 +6,7 @@ class AuthError extends Error{status=401;}
 mock.module(new URL('../collector/device-auth.ts',import.meta.url).href,{namedExports:{CollectorAuthError:AuthError,authenticateCollectorDevice:async(token:string)=>{if(!authorized||token!=='paired')throw new AuthError();return{id:device};}}});
 mock.module(new URL('../auth/operator.ts',import.meta.url).href,{namedExports:{requireOperator:async()=>{if(!operator)throw new Error('login');},operatorAuthorizationResponse:()=>Response.json({code:'AUTH_REQUIRED'},{status:401})}});
 mock.module(new URL('../../lib/supabase/admin.ts',import.meta.url).href,{namedExports:{createAdminClient:()=>({rpc:async()=>({data:[],error:null})})}});
-mock.module(new URL('./server/history-retention.ts',import.meta.url).href,{namedExports:{HISTORY_RETENTION_DAYS:14,runHistoryRetention:async()=>({retentionDays:14,deleted:1}),cleanupHistory:async(input:Record<string,unknown>)=>{calls.push(input);if(fail)throw new Error(fail);return{before:input.before,token:'a'.repeat(32),total:1,protectedCount:2,reports:3,applied:input.apply===true};}}});
+mock.module(new URL('./server/history-retention.ts',import.meta.url).href,{namedExports:{HISTORY_RETENTION_DAYS:30,runHistoryRetention:async()=>({retentionDays:30,deleted:1}),cleanupHistory:async(input:Record<string,unknown>)=>{calls.push(input);if(fail)throw new Error(fail);return{before:input.before,token:'a'.repeat(32),total:1,protectedCount:2,reports:3,applied:input.apply===true};}}});
 const mobile=await import('../../app/api/collector/facebook/mobile/history/route.ts');
 const manager=await import('../../app/api/history/cleanup/route.ts');
 const cron=await import('../../app/api/jobs/history-retention/route.ts');

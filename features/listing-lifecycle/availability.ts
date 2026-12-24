@@ -1,3 +1,4 @@
+import { load } from "cheerio";
 export const REMOVAL_MISS_THRESHOLD = 3;
 export const DEFAULT_REVALIDATION_BATCH_SIZE = 20;
 
@@ -14,6 +15,26 @@ export function classifyAvailabilityResponse(input: { source: string; status: nu
   const visibleText = body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   if (hasExplicitRemoval(input.source, visibleText)) return input.source === "facebook" ? "ambiguous_missing" : "explicit_removed";
   const title = (input.expectedTitle ?? "").normalize("NFKC").toLocaleLowerCase("pl-PL").replace(/\s+/g, " ").trim();
+  if (input.source === "official_uml") {
+    const $ = load(input.body ?? "");
+    let found = false;
+    $("article[id^='register-element-']").each((_, node) => {
+      const article = $(node);
+      const heading = article.find(".accordion-item-heading").first().text().normalize("NFKC").toLocaleLowerCase("pl-PL").replace(/\s+/g," ").trim();
+      if (heading !== title || title.length < 12) return;
+      const fields = new Map<string,string>();
+      article.find(".accordion--registers--table tr").each((__, row) => {
+        const cells = $(row).find("td");
+        fields.set(cells.first().text().trim().replace(/:$/u, "").toLocaleLowerCase("pl-PL"),cells.eq(1).text().trim());
+      });
+      const price = Number((fields.get("cena wywoławcza (pln)") ?? "").replace(/[^0-9,.-]/g, "").replace(",", "."));
+      const area = Number((fields.get("powierzchnia wyrażona w m2") ?? "").replace(/[^0-9,.-]/g, "").replace(",", "."));
+      const date = (fields.get("data przetargu") ?? "").match(/(\d{2})[./-](\d{2})[./-](\d{4})/);
+      const deadline = date ? Date.parse(`${date[3]}-${date[2]}-${date[1]}T23:59:59+01:00`) : NaN;
+      if (price > 0 && area > 0 && Number.isFinite(deadline) && deadline >= Date.now()) found = true;
+    });
+    return found ? "available" : "ambiguous_missing";
+  }
   const normalizedBody = body.replace(/\s+/g, " ");
   const structuredOffer = /"@type"\s*:\s*"(?:offer|product|realestatelisting|apartment)"/.test(body) && /"price"\s*:\s*"?\d/.test(body);
   return title.length >= 12 && normalizedBody.includes(title) && structuredOffer ? "available" : "ambiguous_missing";
@@ -37,7 +58,7 @@ export function isTemporaryAvailabilityError(error: unknown): boolean {
 }
 
 function hasTemporaryPage(body: string): boolean {
-  return /captcha|human verification|access denied|<title[^>]*>[^<]*(?:zaloguj|log in)|temporarily unavailable|spróbuj ponownie/.test(body);
+  return /captcha|human verification|enable javascript to view the page content|support id is|testing whether you are a human|access denied|<title[^>]*>[^<]*(?:zaloguj|log in)|temporarily unavailable|spróbuj ponownie/.test(body);
 }
 
 function hasExplicitRemoval(source: string, body: string): boolean {
