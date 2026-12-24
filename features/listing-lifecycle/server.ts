@@ -57,7 +57,7 @@ export async function checkListingAvailability(listingId: string, force = false)
 export async function runListingLifecycleBatch() {
   const supabase = createFacebookWatcherAdminClient();
   const now = new Date().toISOString();
-  const candidates = await supabase.from("listings").select("id")
+  const candidates = await supabase.from("listings").select("id,listing_filter_matches!inner(search_filter_id)")
     .eq("status", "active").in("lifecycle_status", ["ACTIVE", "REVIEW"])
     .or(`availability_next_check_at.is.null,availability_next_check_at.lte.${now}`)
     .order("availability_next_check_at", { ascending: true, nullsFirst: true }).order("last_seen_at", { ascending: false }).limit(4);
