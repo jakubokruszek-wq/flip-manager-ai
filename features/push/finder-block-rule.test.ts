@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import {PGlite} from '@electric-sql/pglite';
+const root=path.resolve(import.meta.dirname,'../..');
+test('rule saving is owner-scoped and completed Finder/Watcher scans wake only their selected rule after all work ends',async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
+   create schema auth;create table auth.users(id uuid primary key);
+   create function auth.uid() returns uuid language sql as 'select null::uuid';create function auth.jwt() returns jsonb language sql as 'select null::jsonb';
+   create table search_filters(id uuid primary key,is_active boolean);create table push_subscriptions(endpoint text,p256dh text,auth text,enabled boolean);
+   create table source_scans(id uuid primary key default gen_random_uuid(),source text default 'otodom',search_filter_id uuid,scan_run_id uuid,status text,finished_at timestamptz);
+   create table facebook_scan_jobs(id uuid primary key default gen_random_uuid(),search_filter_id uuid,scan_run_id uuid,status text,finished_at timestamptz,job_type text default 'SCAN_GROUP');
+   grant usage on schema public,auth to service_role;grant select,insert,update on all tables in schema public to service_role;`);
+  const base=fs.readdirSync(path.join(root,'supabase/migrations')).find(n=>n.endsWith('_finder_top_push.sql'))!;
+  await db.exec(fs.readFileSync(path.join(root,'supabase/migrations',base),'utf8'));
+  await db.exec(fs.readFileSync(path.join(root,'supabase/migrations/20261223081750_finder_top_push_spacing.sql'),'utf8'));
+  await db.exec(fs.readFileSync(path.join(root,'supabase/migrations/20261224102142_finder_top_push_block_rule.sql'),'utf8'));
+  const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',other='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',filter='11111111-1111-4111-8111-111111111111',run='22222222-2222-4222-8222-222222222222';
+  await db.query('insert into auth.users values($1),($2)',[owner,other]);await db.query('insert into search_filters values($1,true)',[filter]);await db.exec('set role service_role');
+  const save=(who:string,rule:string)=>db.query<{id:string}>("select save_finder_push_subscription_rule($1,'https://fcm.googleapis.com/current','key','auth',array[$2]::uuid[],3,true,5,$3) id",[who,filter,rule]);
+  const sub=(await save(owner,'block_6100')).rows[0].id;
+  await assert.rejects(save(other,'block_6100'),/FINDER_PUSH_OWNER_MISMATCH/);await assert.rejects(save(owner,'guess'),/FINDER_PUSH_RULE_INVALID/);
+  await db.query("update finder_push_subscriptions set next_check_at=now()+interval '1 hour' where id=$1",[sub]);
+  await db.query("insert into source_scans(search_filter_id,scan_run_id,status) values($1,$2,'running'),($1,$2,'running')",[filter,run]);
+  const ids=(await db.query<{id:string}>('select id from source_scans order by id')).rows.map(r=>r.id);
+  await db.query("update source_scans set status='completed',finished_at=now() where id=$1",[ids[0]]);
+  assert.equal((await db.query<{future:boolean}>('select next_check_at>now() future from finder_push_subscriptions where id=$1',[sub])).rows[0].future,true);
+  await db.query("update source_scans set status='completed',finished_at=now() where id=$1",[ids[1]]);
+  assert.equal((await db.query<{due:boolean}>('select next_check_at<=now() due from finder_push_subscriptions where id=$1',[sub])).rows[0].due,true);
+  await db.query("update finder_push_subscriptions set next_check_at=now()+interval '1 hour',last_push_attempt_at=now() where id=$1",[sub]);
+  await db.query("insert into source_scans(search_filter_id,status,finished_at) values($1,'completed',now())",[filter]);
+  assert.equal((await db.query<{spaced:boolean}>("select next_check_at>=last_push_attempt_at+interval '2 minutes' spaced from finder_push_subscriptions where id=$1",[sub])).rows[0].spaced,true);
+  await db.query("update finder_push_subscriptions set notification_rule='top',next_check_at=now()+interval '1 hour' where id=$1",[sub]);
+  await db.query("insert into source_scans(search_filter_id,status,finished_at) values($1,'completed',now())",[filter]);
+  assert.equal((await db.query<{future:boolean}>('select next_check_at>now() future from finder_push_subscriptions where id=$1',[sub])).rows[0].future,true);
+  await db.query("update finder_push_subscriptions set notification_rule='block_6100',last_push_attempt_at=null,next_check_at=now()+interval '1 hour' where id=$1",[sub]);
+  await db.exec('reset role;grant insert on source_scans to authenticated;set role authenticated');
+  await db.query("insert into source_scans(search_filter_id,status,finished_at) values($1,'completed',now())",[filter]);
+  await db.exec('reset role');
+  assert.equal((await db.query<{future:boolean}>('select next_check_at>now() future from finder_push_subscriptions where id=$1',[sub])).rows[0].future,true,'public/session scan writers do not gain notification mutation privileges');
+ }finally{await db.close();}
+});

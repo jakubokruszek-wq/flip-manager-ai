@@ -136,7 +136,7 @@ test("Finder TOP per-device opt-in, preferences, test and disable on mobile", { 
   });
   // The key is public; no real subscription or transport is used in this test.
   await page.goto(`${baseUrl}/settings`);
-  const section = page.getByRole("region",{name:"Finder TOP — powiadomienia na telefon"});
+  const section = page.locator('section[aria-labelledby="finder-top-settings"]');
   await section.getByText("Wyłączone na tym urządzeniu",{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>window.permissionRequests),0,"opening settings must not prompt for permission");
   await section.getByLabel("Maksymalnie powiadomień dziennie").fill("2");
@@ -155,6 +155,13 @@ test("Finder TOP per-device opt-in, preferences, test and disable on mobile", { 
   await section.getByRole("button",{name:"Wyłącz TOP",exact:true}).click();
   await section.getByText("Wyłączone na tym urządzeniu",{exact:true}).waitFor();
   assert.deepEqual(writes.at(-1),{action:"disable",input:{endpoint:"https://fcm.googleapis.com/current-device"}});
+  await section.getByLabel("Reguła powiadomień",{exact:true}).selectOption("block_6100");
+  await section.getByRole("button",{name:"Włącz regułę na tym urządzeniu",exact:true}).click();
+  await section.getByRole("heading",{name:"Blok poniżej 6100 zł/m² — po skanie",exact:true}).waitFor();
+  assert.equal(saved.preferences.notificationRule,"block_6100");
+  await page.reload();
+  await section.getByText("Włączone na tym urządzeniu",{exact:true}).waitFor();
+  assert.equal(await section.getByLabel("Reguła powiadomień",{exact:true}).inputValue(),"block_6100");
   const overflow = await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
   assert.equal(overflow,false,"mobile settings must not overflow");
 });
