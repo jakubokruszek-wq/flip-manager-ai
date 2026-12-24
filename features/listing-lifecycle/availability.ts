@@ -11,7 +11,8 @@ export function classifyAvailabilityResponse(input: { source: string; status: nu
   if (input.status >= 400) return "ambiguous_missing";
   const body = (input.body ?? "").normalize("NFKC").toLocaleLowerCase("pl-PL");
   if (hasTemporaryPage(body)) return "temporary_failure";
-  if (hasExplicitRemoval(input.source, body)) return input.source === "facebook" ? "ambiguous_missing" : "explicit_removed";
+  const visibleText = body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  if (hasExplicitRemoval(input.source, visibleText)) return input.source === "facebook" ? "ambiguous_missing" : "explicit_removed";
   const title = (input.expectedTitle ?? "").normalize("NFKC").toLocaleLowerCase("pl-PL").replace(/\s+/g, " ").trim();
   const normalizedBody = body.replace(/\s+/g, " ");
   const structuredOffer = /"@type"\s*:\s*"(?:offer|product|realestatelisting|apartment)"/.test(body) && /"price"\s*:\s*"?\d/.test(body);

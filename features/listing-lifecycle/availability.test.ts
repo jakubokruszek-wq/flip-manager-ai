@@ -37,3 +37,9 @@ test("HTTP 200 alone, login pages and unrelated titles cannot confirm availabili
   assert.equal(classifyAvailabilityResponse({ source: "otodom", status: 200, body: '<title>Log in</title>'+offer, expectedTitle: "Mieszkanie Łódź Pabianicka" }), "temporary_failure");
   assert.equal(classifyAvailabilityResponse({ source: "facebook", status: 404 }), "ambiguous_missing");
 });
+
+test("removal text inside scripts is not evidence that the actual offer was removed", () => {
+  const body = '<h1>Mieszkanie Łódź Pabianicka</h1><script>{"@type":"Offer","price":329000,"placeholder":"Ogłoszenie zostało usunięte"}</script>';
+  assert.equal(classifyAvailabilityResponse({ source: "otodom", status: 200, body, expectedTitle: "Mieszkanie Łódź Pabianicka" }), "available");
+  assert.equal(classifyAvailabilityResponse({ source: "olx", status: 200, body: "<h1>To ogłoszenie nie jest już dostępne</h1>" }), "explicit_removed");
+});
