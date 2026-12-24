@@ -63,6 +63,11 @@ test('retention physically deletes only old history, protects active/CRM/shared 
  await db.exec('alter table listings add column first_seen_at timestamptz');
  const monthlyMigration=process.env.MONTHLY_RETENTION_MIGRATION??'supabase/migrations/'+(await import('node:fs')).readdirSync('supabase/migrations').find(name=>name.endsWith('_history_month_from_discovery.sql'));
  await db.exec(readFileSync(monthlyMigration,'utf8'));
+ const queueMigration=process.env.MONTHLY_QUEUE_MIGRATION??'supabase/migrations/'+(await import('node:fs')).readdirSync('supabase/migrations').find(name=>name.endsWith('_history_pending_source_cleanup.sql'));
+ await db.exec(readFileSync(queueMigration,'utf8'));
+ await db.exec("insert into source_scans values('otodom','pending')");
+ await assert.rejects(()=>call('facebook'),/ACTIVE_HISTORY_WORK/,'manual mobile cleanup keeps the stricter pending guard');
+ await assert.rejects(()=>call('history'),/ACTIVE_HISTORY_WORK/,'a younger history cutoff keeps the previous pending guard');
  const cutoff=(await db.query<{s:string}>(`select to_char(now()-interval '30 days','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') s`)).rows[0].s;
  const monthlyIds=Array.from({length:5},(_,i)=>`30000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`);
  for(let i=0;i<monthlyIds.length;i++){
@@ -73,6 +78,9 @@ test('retention physically deletes only old history, protects active/CRM/shared 
  assert.deepEqual(monthlyPreview.listingIds, [monthlyIds[0],monthlyIds[2]],'old discovery is eligible even when archived today; recent discovery, exact boundary and active matches stay');
  await db.query(`select cleanup_listing_history($1,'history',null,null,true,$2)`,[cutoff,monthlyPreview.token]);
  assert.equal((await db.query('select id from listings where id=any($1::uuid[])',[monthlyIds])).rows.length,3);
+ await db.exec("insert into source_scans values('otodom','running')");
+ await assert.rejects(()=>db.query("select cleanup_listing_history($1,'history')",[cutoff]),/ACTIVE_HISTORY_WORK/);
+ await db.exec('delete from source_scans');
  // No account data, pairing or auth table is touched by the migration.
  assert(!/delete from (?:public\.)?(?:auth|collector_devices|search_filters)/i.test(migration));
  }finally{await db.close();}

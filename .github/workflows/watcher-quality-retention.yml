@@ -3,7 +3,7 @@ on:
   push:
     branches: [codex/watcher-quality-retention, codex/visual-reposts, codex/watcher-stairs-reposts, codex/saved-invoice-and-sparse-reposts, codex/watcher-performance]
   pull_request:
-    paths: ['features/collector/**', 'features/facebook-watcher/**', 'app/api/facebook-watcher/history/**', 'app/api/history/**', 'app/api/jobs/history-retention/**', 'vercel.json', 'app/api/facebook-watcher/duplicates/**', 'app/api/collector/facebook/mobile/**', 'supabase/migrations/*watcher_quality_saved_date_cleanup.sql', 'supabase/migrations/*watcher_server_history_retention.sql', 'supabase/migrations/*history_month_from_discovery.sql', '.github/workflows/watcher-quality-retention.yml']
+    paths: ['features/collector/**', 'features/facebook-watcher/**', 'app/api/facebook-watcher/history/**', 'app/api/history/**', 'app/api/jobs/history-retention/**', 'vercel.json', 'app/api/facebook-watcher/duplicates/**', 'app/api/collector/facebook/mobile/**', 'supabase/migrations/*watcher_quality_saved_date_cleanup.sql', 'supabase/migrations/*watcher_server_history_retention.sql', 'supabase/migrations/*history_month_from_discovery.sql', 'supabase/migrations/*history_pending_source_cleanup.sql', '.github/workflows/watcher-quality-retention.yml']
 permissions:
   contents: read
 jobs:

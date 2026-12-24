@@ -246,7 +246,11 @@ async function setupWatcherPage(browser, baseUrl, { patchMode: initialPatchMode 
   const failedRequests = [];
   page.on("console", (message) => { if (message.type() === "error") unexpectedConsoleErrors.push(message.text()); });
   page.on("pageerror", (error) => unexpectedConsoleErrors.push(error.message));
-  page.on("requestfailed", (request) => failedRequests.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText ?? "unknown"}`));
+  page.on("requestfailed", (request) => {
+    // Next cancels speculative route prefetches on reload; actual API failures remain errors.
+    if (request.failure()?.errorText === "net::ERR_ABORTED" && request.headers()["next-router-prefetch"] === "1") return;
+    failedRequests.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText ?? "unknown"}`);
+  });
   const responseErrors = [];
   page.on("response", (response) => {
     if (response.status() >= 400) responseErrors.push({ method: response.request().method(), url: response.url(), status: response.status() });
@@ -910,6 +914,7 @@ test("Facebook Watcher browser suite: real card UI, workflow mutations and lifec
     const handle=await setupWatcherPage(browser,baseUrl,{listingsPayload:()=>({listings:records}),photoResults:ids=>{calls.push(ids);return ids.map(id=>{const i=records.findIndex(r=>r.listingId===id);return {listingId:id,fingerprints:i<4&&!restored?[]:[prints[i%2]]};});}});
     const {page}=handle;t.after(()=>Promise.all([page.close(),handle.context.close()]));
     const retry=page.getByRole("button",{name:"Ponów porównanie zdjęć",exact:true});await retry.waitFor();
+    await page.waitForFunction(() => document.querySelectorAll('article[id^="facebook-inbox-"]').length === 6);
     assert.equal(await page.locator('article[id^="facebook-inbox-"]').count(),6,"later pairs are grouped despite the missing first batch");
     restored=true;const before=calls.length;await retry.click();await retry.waitFor({state:"hidden"});
     await page.getByText("Oferty: 4 · Publikacje: 8 · Powtórki: 4",{exact:true}).waitFor();
