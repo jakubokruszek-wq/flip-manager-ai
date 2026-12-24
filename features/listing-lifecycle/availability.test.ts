@@ -43,3 +43,14 @@ test("removal text inside scripts is not evidence that the actual offer was remo
   assert.equal(classifyAvailabilityResponse({ source: "otodom", status: 200, body, expectedTitle: "Mieszkanie Łódź Pabianicka" }), "available");
   assert.equal(classifyAvailabilityResponse({ source: "olx", status: 200, body: "<h1>To ogłoszenie nie jest już dostępne</h1>" }), "explicit_removed");
 });
+
+test("UML browser verification is a blocked read, never successful availability", () => {
+  assert.equal(classifyAvailabilityResponse({ source: "official_uml", status: 200, expectedTitle: "ul. Senatorska 1 lokal mieszkalny nr 5", body: "Please enable JavaScript to view the page content. Your support ID is: 123. This question is for testing whether you are a human visitor" }), "temporary_failure");
+});
+test("UML verifies the exact catalog row and a current tender without requiring JSON-LD", () => {
+  const title="ul. Senatorska 1 lokal mieszkalny nr 5";
+  const html=`<article id="register-element-42"><h3 class="accordion-item-heading">${title}</h3><table class="accordion--registers--table"><tr><td>Cena wywoławcza (PLN)</td><td>240 000,00</td></tr><tr><td>Powierzchnia wyrażona w m2</td><td>60,00</td></tr><tr><td>Data przetargu</td><td>30.12.2099</td></tr></table></article>`;
+  assert.equal(classifyAvailabilityResponse({ source: "official_uml", status: 200, expectedTitle: title, body: html }), "available");
+  assert.equal(classifyAvailabilityResponse({ source: "official_uml", status: 200, expectedTitle: "ul. Inna 1 lokal mieszkalny nr 5", body: html }), "ambiguous_missing");
+  assert.equal(classifyAvailabilityResponse({ source: "official_uml", status: 200, expectedTitle: title, body: html.replace('30.12.2099','01.01.2000') }), "ambiguous_missing");
+});

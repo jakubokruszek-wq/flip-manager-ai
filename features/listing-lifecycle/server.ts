@@ -44,13 +44,13 @@ export async function checkListingAvailability(listingId: string, force = false)
   const checkedAt = new Date().toISOString();
   // Repeated clicks reuse a recent result; a batch never rechecks a removed offer.
   if (!force && typeof row.availability_last_checked_at === "string" && Date.parse(checkedAt) - Date.parse(row.availability_last_checked_at) < 300_000) {
-    return { listingId, result: row.availability_last_result, checkedAt: row.availability_last_checked_at, cached: true };
+    return { listingId, result: row.availability_last_result, checkedAt: row.availability_last_checked_at, cached: true, reason: row.source === "official_uml" && row.availability_last_result !== "available" ? "catalog_unconfirmed" : undefined };
   }
   const probe = await probeListing(row);
   const saved = await supabase.rpc("record_listing_availability", { p_listing: listingId, p_result: probe.result, p_http_status: probe.httpStatus, p_checked_at: checkedAt });
   if (saved.error) throw new Error("Nie udało się zapisać kontroli aktualności.");
   if (saved.data !== true) return { listingId, result: "ambiguous_missing", checkedAt, cached: false };
-  return { listingId, result: probe.result, checkedAt, cached: false };
+  return { listingId, result: probe.result, checkedAt, cached: false, ...(probe.reason ? { reason: probe.reason } : {}) };
 }
 
 /** Four probes in parallel fit the existing 60-second scheduler budget. */

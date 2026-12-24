@@ -3,7 +3,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {savedCutoff} from '../saved-cleanup';
 import {FACEBOOK_IMAGE_BUCKET} from './facebook-image-storage';
 
-export const HISTORY_RETENTION_DAYS=14;
+export const HISTORY_RETENTION_DAYS=30;
 export type HistoryScope='history'|'facebook'|'finder_all';
 export type HistoryCleanupPlan={before:string;token:string;total:number;protectedCount:number;listingIds:string[];protectedIds:string[];reports:number;batches:number;compactedImports:number;applied:boolean;imageCleanupPending?:boolean};
 export async function cleanupHistory(input:{before:string;scope:HistoryScope;device?:string;source?:string;apply?:boolean;token?:string}):Promise<HistoryCleanupPlan>{

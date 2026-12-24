@@ -59,6 +59,20 @@ test('retention physically deletes only old history, protects active/CRM/shared 
  assert.equal((await db.query('select * from history_cleanup_events_for_device($1)',[device])).rows.length,eventCount+1);
  assert.equal((await db.query('select * from history_cleanup_events_for_device($1)',[other])).rows.length,eventCount);
  for(const role of ['anon','authenticated'])assert.equal((await db.query<{ok:boolean}>(`select has_function_privilege('${role}','public.cleanup_listing_history(timestamptz,text,uuid,text,boolean,text)','EXECUTE') ok`)).rows[0].ok,false);
+ // Monthly automatic history uses first discovery, including Finder-cleared cards.
+ await db.exec('alter table listings add column first_seen_at timestamptz');
+ const monthlyMigration=process.env.MONTHLY_RETENTION_MIGRATION??'supabase/migrations/'+(await import('node:fs')).readdirSync('supabase/migrations').find(name=>name.endsWith('_history_month_from_discovery.sql'));
+ await db.exec(readFileSync(monthlyMigration,'utf8'));
+ const cutoff=(await db.query<{s:string}>(`select to_char(now()-interval '30 days','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') s`)).rows[0].s;
+ const monthlyIds=Array.from({length:5},(_,i)=>`30000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`);
+ for(let i=0;i<monthlyIds.length;i++){
+  await db.query(`insert into listings(id,source,created_at,archived_at,lifecycle_status,first_seen_at) values($1,'otodom',now()-interval '60 days',now(),$2,$3::timestamptz+($4::integer*interval '1 day'))`,[monthlyIds[i],i===2||i===3?'ACTIVE':'ARCHIVED',cutoff,i===1?20:i===4?0:-15]);
+ }
+ await db.query(`insert into listing_filter_matches values($1,false,'["finder_cleared"]'),($2,true,'["finder_cleared"]')`,[monthlyIds[2],monthlyIds[3]]);
+ const monthlyPreview=(await db.query<{p:Plan}>(`select cleanup_listing_history($1,'history') p`,[cutoff])).rows[0].p;
+ assert.deepEqual(monthlyPreview.listingIds, [monthlyIds[0],monthlyIds[2]],'old discovery is eligible even when archived today; recent discovery, exact boundary and active matches stay');
+ await db.query(`select cleanup_listing_history($1,'history',null,null,true,$2)`,[cutoff,monthlyPreview.token]);
+ assert.equal((await db.query('select id from listings where id=any($1::uuid[])',[monthlyIds])).rows.length,3);
  // No account data, pairing or auth table is touched by the migration.
  assert(!/delete from (?:public\.)?(?:auth|collector_devices|search_filters)/i.test(migration));
  }finally{await db.close();}

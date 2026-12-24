@@ -3,7 +3,7 @@ import { classifyAvailabilityResponse, type AvailabilityResult } from "./availab
 import type { ListingSource } from "../flip-finder/index.ts";
 
 export type ProbeInput = { source: string; url: string | null; title: string | null };
-export type ProbeResult = { result: AvailabilityResult; httpStatus: number | null };
+export type ProbeResult = { result: AvailabilityResult; httpStatus: number | null; reason?: "browser_verification" | "catalog_unconfirmed" };
 const MAX_BYTES = 2_000_000;
 
 /** No user-supplied URLs: use a persisted portal URL and validate every redirect. */
@@ -54,7 +54,9 @@ export async function probeAvailability(input: ProbeInput, fetcher: typeof fetch
         } finally { await reader.cancel(); }
       }
       const body = Buffer.concat(chunks).toString("utf8");
-      return { result: classifyAvailabilityResponse({ source: input.source, status: response.status, body, expectedTitle: input.title ?? undefined }), httpStatus: response.status };
+      const result = classifyAvailabilityResponse({ source: input.source, status: response.status, body, expectedTitle: input.title ?? undefined });
+      const browserGate = /enable javascript to view the page content|support id is|testing whether you are a human|captcha|human verification/i.test(body);
+      return { result, httpStatus: response.status, ...(browserGate && result !== "available" ? { reason: "browser_verification" as const } : input.source === "official_uml" && result === "ambiguous_missing" ? { reason: "catalog_unconfirmed" as const } : {}) };
     }
   } catch { return { result: "temporary_failure", httpStatus: null }; }
   return { result: "temporary_failure", httpStatus: null };

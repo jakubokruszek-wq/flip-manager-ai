@@ -32,3 +32,8 @@ test("HTTP removal, rate limits, oversized HTML and network failures have separa
   assert.equal((await probeAvailability(input, async () => new Response("x".repeat(2_000_001)))).result, "temporary_failure");
   assert.equal((await probeAvailability(input, async () => { throw new TypeError("network"); })).result, "temporary_failure");
 });
+
+test("a real UML browser challenge returns an actionable reason with HTTP 200", async () => {
+  const result = await probeAvailability({ source: "official_uml", url: "https://uml.lodz.pl/dla-biznesu/nieruchomosci-na-sprzedaz/sprzedaz-nieruchomosci/mieszkania/", title: "ul. Senatorska 1 lokal mieszkalny nr 5" }, async () => new Response("Please enable JavaScript to view the page content. Your support ID is: 123. This question is for testing whether you are a human visitor"));
+  assert.deepEqual(result, { result: "temporary_failure", httpStatus: 200, reason: "browser_verification" });
+});
