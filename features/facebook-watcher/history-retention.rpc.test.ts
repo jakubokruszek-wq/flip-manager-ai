@@ -65,19 +65,21 @@ test('retention physically deletes only old history, protects active/CRM/shared 
  await db.exec(readFileSync(monthlyMigration,'utf8'));
  const queueMigration=process.env.MONTHLY_QUEUE_MIGRATION??'supabase/migrations/'+(await import('node:fs')).readdirSync('supabase/migrations').find(name=>name.endsWith('_history_pending_source_cleanup.sql'));
  await db.exec(readFileSync(queueMigration,'utf8'));
+ const reviewMigration=process.env.MONTHLY_REVIEW_MIGRATION??'supabase/migrations/'+(await import('node:fs')).readdirSync('supabase/migrations').find(name=>name.endsWith('_history_active_review_protection.sql'));
+ await db.exec(readFileSync(reviewMigration,'utf8'));
  await db.exec("insert into source_scans values('otodom','pending')");
  await assert.rejects(()=>call('facebook'),/ACTIVE_HISTORY_WORK/,'manual mobile cleanup keeps the stricter pending guard');
  await assert.rejects(()=>call('history'),/ACTIVE_HISTORY_WORK/,'a younger history cutoff keeps the previous pending guard');
  const cutoff=(await db.query<{s:string}>(`select to_char(now()-interval '30 days','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') s`)).rows[0].s;
- const monthlyIds=Array.from({length:5},(_,i)=>`30000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`);
+ const monthlyIds=Array.from({length:7},(_,i)=>`30000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`);
  for(let i=0;i<monthlyIds.length;i++){
-  await db.query(`insert into listings(id,source,created_at,archived_at,lifecycle_status,first_seen_at) values($1,'otodom',now()-interval '60 days',now(),$2,$3::timestamptz+($4::integer*interval '1 day'))`,[monthlyIds[i],i===2||i===3?'ACTIVE':'ARCHIVED',cutoff,i===1?20:i===4?0:-15]);
+  await db.query(`insert into listings(id,source,created_at,archived_at,lifecycle_status,first_seen_at) values($1,'otodom',now()-interval '60 days',now(),$2,$3::timestamptz+($4::integer*interval '1 day'))`,[monthlyIds[i],i===2||i===3?'ACTIVE':i===5?'REJECTED':i===6?'REVIEW':'ARCHIVED',cutoff,i===1?20:i===4?0:-15]);
  }
- await db.query(`insert into listing_filter_matches values($1,false,'["finder_cleared"]'),($2,true,'["finder_cleared"]')`,[monthlyIds[2],monthlyIds[3]]);
+ await db.query(`insert into listing_filter_matches values($1,false,'["finder_cleared"]'),($2,true,'["finder_cleared"]'),($3,false,'["review"]'),($4,false,'["review"]')`,[monthlyIds[2],monthlyIds[3],monthlyIds[5],monthlyIds[6]]);
  const monthlyPreview=(await db.query<{p:Plan}>(`select cleanup_listing_history($1,'history') p`,[cutoff])).rows[0].p;
- assert.deepEqual(monthlyPreview.listingIds, [monthlyIds[0],monthlyIds[2]],'old discovery is eligible even when archived today; recent discovery, exact boundary and active matches stay');
+ assert.deepEqual(monthlyPreview.listingIds, [monthlyIds[0],monthlyIds[2],monthlyIds[5]],'old discovery is eligible even when archived today; recent discovery, exact boundary and active matches stay');
  await db.query(`select cleanup_listing_history($1,'history',null,null,true,$2)`,[cutoff,monthlyPreview.token]);
- assert.equal((await db.query('select id from listings where id=any($1::uuid[])',[monthlyIds])).rows.length,3);
+ assert.equal((await db.query('select id from listings where id=any($1::uuid[])',[monthlyIds])).rows.length,4);
  await db.exec("insert into source_scans values('otodom','running')");
  await assert.rejects(()=>db.query("select cleanup_listing_history($1,'history')",[cutoff]),/ACTIVE_HISTORY_WORK/);
  await db.exec('delete from source_scans');
