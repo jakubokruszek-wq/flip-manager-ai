@@ -510,7 +510,7 @@ export function FlipFinderPage() {
           {observationError?.filterId === activeFilter.id ? <p role="alert" className="text-sm text-destructive">{observationError.message} Ostatni odczyt może być nieaktualny.</p> : null}
           {visibleScanProgress ? <ScanProgressPanel progress={visibleScanProgress} /> : null}
           <InlineFilterResults deepLinkListingId={deepLinkListingId} key={`${activeFilter.id}-${resultsRevision}`} filterId={activeFilter.id} />
-          {visibleScanProgress ? <VisionCostPanel progress={visibleScanProgress} /> : null}
+          {visibleScanProgress ? <details className="rounded-xl border border-border/60 p-3"><summary className="cursor-pointer text-sm font-medium text-muted-foreground">Koszty analizy zdjęć</summary><div className="mt-3"><VisionCostPanel progress={visibleScanProgress} /></div></details> : null}
           <FilterSettingsDialog filter={activeFilter} onAction={manageFilter} onOpenChange={setFilterSettingsOpen} open={filterSettingsOpen} />
           <Dialog onOpenChange={(open) => { if (!clearingResults) setClearResultsOpen(open); }} open={clearResultsOpen}>
             <DialogContent className="max-w-md">

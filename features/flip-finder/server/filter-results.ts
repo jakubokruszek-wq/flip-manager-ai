@@ -300,7 +300,7 @@ export async function getFilterResults(
 
   const listingIds = matches.map((match) => match.listingId);
   const baseListingColumns = (includeYearBuilt: boolean) =>
-    `id,external_listing_id,content_hash,title,price,area,rooms,floor,building_type${includeYearBuilt ? ",year_built" : ""},ownership,description,price_per_sqm,address,city,district,images,original_url,source,status,first_seen_at,last_seen_at,lifecycle_status,review_reason,missing_fields,manual_decision,manual_decision_reason,archived_at,estimated_sale_price,estimated_profit,estimated_roi,flip_score,gallery_status,gallery_job_id,gallery_requested_at,gallery_completed_at,gallery_error,gallery_total,gallery_persisted_count`;
+    `id,external_listing_id,content_hash,availability_last_checked_at,availability_last_result,title,price,area,rooms,floor,building_type${includeYearBuilt ? ",year_built" : ""},ownership,description,price_per_sqm,address,city,district,images,original_url,source,status,first_seen_at,last_seen_at,lifecycle_status,review_reason,missing_fields,manual_decision,manual_decision_reason,archived_at,estimated_sale_price,estimated_profit,estimated_roi,flip_score,gallery_status,gallery_job_id,gallery_requested_at,gallery_completed_at,gallery_error,gallery_total,gallery_persisted_count`;
   // No status/lifecycle filter here: only the ~100 current memberships are
   // read, and an archived/removed/rejected listing behind a current
   // membership must be reported with its reason instead of vanishing.
@@ -440,6 +440,7 @@ export async function getFilterResults(
   }
   for (const snapshots of snapshotsByListingId.values()) snapshots.sort((left, right) => Date.parse(right.capturedAt) - Date.parse(left.capturedAt));
 
+  const availabilityById = new Map(asRows(listingsResult.data).map(row => [String(row.id), row]));
   const rows: FinderRow[] = [];
   const missingListingMatches: MatchRow[] = [];
   for (const match of matches) {
@@ -448,7 +449,8 @@ export async function getFilterResults(
       missingListingMatches.push(match);
       continue;
     }
-    rows.push(buildFinderRow({
+    const availability = availabilityById.get(listing.id);
+    rows.push({ ...buildFinderRow({
       listing,
       match,
       filter,
@@ -459,7 +461,7 @@ export async function getFilterResults(
       operatorBuildingType: confirmations.byListing.get(listing.id) ?? null,
       comps,
       summaryOnly,
-    }));
+    }), availabilityCheckedAt: nullableString(availability?.availability_last_checked_at), availabilityResult: availabilityResult(availability?.availability_last_result) });
   }
   const missingExcluded = missingListingMatches.map((match) => toExcludedResult(missingListingRow(match), "listing_missing", [], filter));
 
@@ -1273,3 +1275,5 @@ function isSearchFilterScanStatus(
     value === "partial"
   );
 }
+
+function availabilityResult(value: unknown): FilterResult["availabilityResult"] { return ["available", "explicit_removed", "ambiguous_missing", "temporary_failure"].includes(String(value)) ? value as NonNullable<FilterResult["availabilityResult"]> : null; }

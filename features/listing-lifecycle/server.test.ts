@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import test, { mock } from "node:test";
+let allowed = true;
+let probes = 0;
+let rpcCalls = 0;
+const id = "11111111-1111-4111-8111-111111111111";
+let row: Record<string, unknown> | null = { id, source: "otodom", original_url: "https://otodom.pl/pl/oferta/test", title: "Mieszkanie na sprzedaż", availability_last_checked_at: null };
+mock.module("@/features/facebook-watcher/supabase-admin", { namedExports: { createFacebookWatcherAdminClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: row, error: null }) }) }) }), rpc: async () => { rpcCalls++; return { data: true, error: null }; } }) } });
+mock.module("./probe", { namedExports: { probeAvailability: async () => { probes++; return { result: "temporary_failure", httpStatus: 403 }; } } });
+mock.module("@/features/auth/operator", { namedExports: { requireOperator: async () => { if (!allowed) throw new Error("denied"); return { id: "operator" }; }, operatorAuthorizationResponse: () => Response.json({}, { status: 401 }) } });
+const { POST } = await import("../../app/api/flip-finder/listings/[id]/availability/route.ts");
+const request = () => new Request("https://example.test/availability", { method: "POST" });
+test("availability endpoint authenticates before probing and validates the identifier", async () => {
+  allowed = false;
+  assert.equal((await POST(request(), { params: Promise.resolve({ id }) })).status, 401);
+  allowed = true;
+  assert.equal((await POST(request(), { params: Promise.resolve({ id: "bad" }) })).status, 422);
+  assert.equal(probes, 0);
+});
+test("recent checks are reused, unknown listings are 404, a real probe persists uncertainty", async () => {
+  row = null;
+  assert.equal((await POST(request(), { params: Promise.resolve({ id }) })).status, 404);
+  row = { id, source: "otodom", original_url: "https://otodom.pl/pl/oferta/test", title: "Mieszkanie na sprzedaż", availability_last_checked_at: new Date().toISOString(), availability_last_result: "available" };
+  const cached = await (await POST(request(), { params: Promise.resolve({ id }) })).json();
+  assert.equal(cached.cached, true);
+  assert.equal(probes, 0);
+  row.availability_last_checked_at = null;
+  const result = await (await POST(request(), { params: Promise.resolve({ id }) })).json();
+  assert.equal(result.result, "temporary_failure");
+  assert.equal(probes, 1);
+  assert.equal(rpcCalls, 1);
+});

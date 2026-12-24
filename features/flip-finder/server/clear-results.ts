@@ -53,6 +53,7 @@ export async function clearFilterResults(filterId: string, scope: ClearResultsSc
     ? Date.now() - scope.olderThanDays * 86_400_000
     : null;
   const cards = [...payload.results, ...payload.reviewResults, ...payload.buildingVerificationResults]
+    .filter((result) => !scope.listingId || result.id === scope.listingId || Boolean(result.linkedListings?.some((listing) => listing.id === scope.listingId)))
     // Same rule as the Finder's source filter: a card belongs to every portal it links.
     .filter((result) => !scope.source || result.source === scope.source || Boolean(result.linkedListings?.some((listing) => listing.source === scope.source)))
     .filter((result) => {

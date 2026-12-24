@@ -175,3 +175,17 @@ test("„Wyczyść wyniki” as the UI sends it (no scope, through the API route
   const archive = await getFilterResults(FILTER_ID, false, NOW, "operator-test", { view: "archive" });
   assert.equal(archive?.archive?.total, 7, "every cleared offer is still listed in the history");
 });
+
+test("single-card removal includes its grouped portal copies and leaves a different apartment visible", async () => {
+  resetFinderReadCachesForTests();
+  currentDb = productionDb();
+  const { clearFilterResults } = await import("./clear-results.ts");
+  const before = structuredClone(currentDb.rows("listings"));
+  const cleared = await clearFilterResults(FILTER_ID, { listingId: "gratka-238", includeLinkedCopies: true }, "operator-test");
+  assert.equal(cleared.archivedCount, 4);
+  assert.deepEqual(cleared.bySource, { olx: 1, otodom: 1, gratka: 1, nieruchomosci_online: 1 });
+  assert.deepEqual(currentDb.rows("listings"), before);
+  const after = await getFilterResults(FILTER_ID, false, NOW, "operator-test");
+  assert.ok(after?.results.some(row => row.linkedListings?.some(link => link.id === "domy-298")));
+  assert.ok(after?.results.some(row => row.id === "other-238"));
+});

@@ -204,13 +204,24 @@ test("Finder navigation keeps context on phones and desktop", { timeout: 600_000
       await context.addCookies([{ name: "sb-127-auth-token", value: JSON.stringify(operatorSession), url: baseUrl, httpOnly: true, sameSite: "Lax" }]);
       const page = await context.newPage();
       const errors = [];
+      const removed = new Set();
+      let removeCalls = 0;
+      let failRemoval = true;
       page.on("pageerror", (error) => errors.push(error.message));
       await page.route("**/api/flip-finder/**", async route => {
         const pathname = new URL(route.request().url()).pathname;
         let payload = { ok: true };
         let status = 200;
         if (pathname === "/api/flip-finder/search-filters") payload = listPayload;
-        else if (pathname.endsWith("/results")) payload = { ...resultsPayload, results: cards, reviewResults: [], counts: { active: cards.length, review: 0, archived: 0 }, total: cards.length };
+        else if (pathname.endsWith("/results")) payload = { ...resultsPayload, results: cards.filter(card => !removed.has(card.id)), reviewResults: [], counts: { active: cards.length - removed.size, review: 0, archived: removed.size }, total: cards.length - removed.size };
+        else if (pathname.endsWith("/availability")) payload = { result: "temporary_failure", checkedAt: new Date().toISOString() };
+        else if (pathname.endsWith("/clear-results")) {
+          removeCalls++;
+          const body = route.request().postDataJSON();
+          assert.deepEqual(body, { listingId: cards[9].id, includeLinkedCopies: true });
+          if (failRemoval) { status = 409; payload = { message: "Trwa skan. Ponów po zakończeniu." }; }
+          else { removed.add(body.listingId); payload = { ok: true, archivedCount: 1 }; }
+        }
         else if (pathname.endsWith("/latest-run")) payload = { runId: null };
         else if (pathname.endsWith("/investment")) { status = 404; payload = { code: "NOT_COMPUTED" }; }
         await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(payload) });
@@ -220,6 +231,8 @@ test("Finder navigation keeps context on phones and desktop", { timeout: 600_000
       await query.waitFor();
       await query.fill("nawigacja");
       await page.getByLabel("Sortowanie", { exact: false }).selectOption("price_asc");
+      assert.equal(await page.getByTestId("finder-source-details").getAttribute("open"), null);
+      await page.getByTestId("finder-source-details").locator("summary").click();
       await page.getByTestId("finder-source-count-facebook").click();
       const card = page.locator("article").filter({ has: page.getByRole("button", { name: /Mieszkanie nawigacja 10/ }) }).first();
       await card.getByRole("button", { name: /Mieszkanie nawigacja 10/ }).scrollIntoViewIfNeeded();
@@ -263,6 +276,7 @@ test("Finder navigation keeps context on phones and desktop", { timeout: 600_000
       assert.equal(await page.getByLabel("Sortowanie", { exact: false }).inputValue(), "price_asc");
       await page.waitForFunction(({ before }) => Math.abs(window.scrollY - before) < 80, { before });
       assert.equal(await page.getByTestId("finder-source-count-facebook").getAttribute("aria-pressed"), "true");
+      assert.equal(await page.getByTestId("finder-source-details").evaluate(el => el.open), true, "portal expansion survives return without moving card layout");
       // Browser/Android Back from a full route must also restore after async data loads.
       await card.getByRole("link", { name: "Otwórz Deal Room", exact: true }).click();
       await page.waitForURL(/\/deals\//);
@@ -282,6 +296,33 @@ test("Finder navigation keeps context on phones and desktop", { timeout: 600_000
       await dialog.waitFor({state:"hidden"});
       await page.goto(`${baseUrl}/flip-finder?activeFilter=${filterId}`);
       await page.waitForFunction(() => document.querySelector('input[aria-label="Szukaj ofert"]')?.value === "nawigacja 10");
+      const match = page.getByTestId("finder-card").filter({ hasText: "Mieszkanie nawigacja 10" });
+      const details = match.getByTestId("finder-offer-details");
+      assert.equal(await details.getAttribute("open"), null, "extra dates and investment numbers are collapsed");
+      await details.locator("summary").click();
+      await details.getByText(/Odczyt w skanie nie jest potwierdzeniem/).waitFor();
+      await details.locator("summary").click();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "no horizontal overflow");
+      await match.getByRole("button", { name: "Sprawdź aktualność", exact: true }).click();
+      await match.getByRole("status").filter({ hasText: "Nie udało się potwierdzić aktualności" }).waitFor();
+      page.once("dialog", dialog => dialog.dismiss());
+      await match.getByRole("button", { name: "Usuń z dopasowań", exact: true }).click();
+      assert.equal(removeCalls, 0, "cancel does not mutate");
+      page.once("dialog", dialog => dialog.accept());
+      await match.getByRole("button", { name: "Usuń z dopasowań", exact: true }).click();
+      await match.getByRole("alert").filter({ hasText: "Trwa skan" }).waitFor();
+      assert.equal(removed.size, 0, "failure keeps the card");
+      failRemoval = false;
+      page.once("dialog", dialog => dialog.accept());
+      await match.getByRole("button", { name: "Usuń z dopasowań", exact: true }).click();
+      await match.waitFor({ state: "detached" });
+      assert.equal(removed.size, 1);
+      assert.equal(await query.inputValue(), "nawigacja 10", "removal preserves browsing context");
+      await page.reload();
+      await query.waitFor();
+      assert.equal(await page.getByTestId("finder-card").count(), 0, "removed card stays out after reload");
+      await query.fill("");
+      await page.waitForFunction(() => document.querySelectorAll('[data-testid="finder-card"]').length === 24);
       assert.deepEqual(errors, [], "no client errors during round trip");
       await context.close();
     });
