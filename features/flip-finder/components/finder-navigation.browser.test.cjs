@@ -276,6 +276,7 @@ test("Finder navigation keeps context on phones and desktop", { timeout: 600_000
       assert.equal(await page.getByLabel("Sortowanie", { exact: false }).inputValue(), "price_asc");
       await page.waitForFunction(({ before }) => Math.abs(window.scrollY - before) < 80, { before });
       assert.equal(await page.getByTestId("finder-source-count-facebook").getAttribute("aria-pressed"), "true");
+      assert.equal(await page.getByTestId("finder-source-details").evaluate(el => el.open), true, "portal expansion survives return without moving card layout");
       // Browser/Android Back from a full route must also restore after async data loads.
       await card.getByRole("link", { name: "Otwórz Deal Room", exact: true }).click();
       await page.waitForURL(/\/deals\//);

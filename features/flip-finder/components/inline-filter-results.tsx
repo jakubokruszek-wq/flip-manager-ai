@@ -120,6 +120,7 @@ export const InlineFilterResults = memo(function InlineFilterResults({ filterId,
   const [source, setSource] = useState<FilterResult["source"] | null>(null);
   const [ageFilter, setAgeFilter] = useState<PublicationAgeFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archive, setArchive] = useState<{ results: FilterResult[]; total: number; hasMore: boolean; nextOffset: number } | null>(null);
   const [archiveLoading, setArchiveLoading] = useState(false);
@@ -152,6 +153,7 @@ export const InlineFilterResults = memo(function InlineFilterResults({ filterId,
           setSort(parseResultSort(typeof saved.sort === "string" ? saved.sort : null));
           if (LISTING_SOURCES.includes(saved.source)) setSource(saved.source);
           setAgeFilter(parsePublicationAgeFilter(saved.ageFilter));
+          setSourcesOpen(saved.sourcesOpen === true);
         }
       } catch { /* Storage can be unavailable in private browsing. */ }
       setLoadedViewKey(viewKey);
@@ -160,8 +162,8 @@ export const InlineFilterResults = memo(function InlineFilterResults({ filterId,
   }, [filterId, deepLinkListingId, viewKey]);
   useEffect(() => {
     if (!viewLoaded || deepLinkListingId) return;
-    try { sessionStorage.setItem(`finder-view:${filterId}`, JSON.stringify({ query, sort, source, ageFilter })); } catch {}
-  }, [filterId, viewLoaded, deepLinkListingId, query, sort, source, ageFilter]);
+    try { sessionStorage.setItem(`finder-view:${filterId}`, JSON.stringify({ query, sort, source, ageFilter, sourcesOpen })); } catch {}
+  }, [filterId, viewLoaded, deepLinkListingId, query, sort, source, ageFilter, sourcesOpen]);
   useEffect(() => {
     const rememberPosition = (event: Event) => {
       if (!(event.target instanceof Element) || !event.target.closest('a[href^="/deals/"]')) return;
@@ -318,7 +320,7 @@ export const InlineFilterResults = memo(function InlineFilterResults({ filterId,
           <button aria-expanded={filtersOpen} className="flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary sm:hidden" onClick={() => setFiltersOpen(true)} type="button"><SlidersHorizontal className="size-4" />Filtry{source || ageFilter !== "all" ? <span className="size-2 rounded-full bg-primary" /> : null}</button>
         </div>
         {data.identityFeatures && (!data.identityFeatures.automaticEvidenceAvailable || !data.identityFeatures.manualReviewAvailable) ? <p className="rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-3 text-xs text-muted-foreground" data-testid="finder-identity-schema-status">Łączenie między portalami jest częściowo niedostępne do czasu zastosowania draftu migracji Finder Identity. Zwykłe wyniki ofert pozostają dostępne.</p> : null}
-        <details className="rounded-xl border border-border/60 bg-muted/10 p-3" data-testid="finder-source-details"><summary className="cursor-pointer text-sm font-medium">Portale i liczby ofert</summary><div aria-label="Wyniki według źródła" className="flex w-full min-w-0 flex-wrap gap-2" data-testid="finder-source-counts">
+        <details className="rounded-xl border border-border/60 bg-muted/10 p-3" data-testid="finder-source-details" open={sourcesOpen} onToggle={event => setSourcesOpen(event.currentTarget.open)}><summary className="cursor-pointer text-sm font-medium">Portale i liczby ofert</summary><div aria-label="Wyniki według źródła" className="flex w-full min-w-0 flex-wrap gap-2" data-testid="finder-source-counts">
           <SourceCount label={`Razem · ${sourceLine(sourceCounts.total)}`} testId="finder-source-count-all" active={source === null} onClick={() => setSource(null)} />
           {activeSources.map((item) => {
             const counts = sourceCounts.bySource[item];
