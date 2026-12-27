@@ -147,7 +147,8 @@ function textPosterNodes(card,postId){
 // A fallback is the actual own message, not a reconstruction or an arbitrary
 // article rectangle. Native image candidates always run before this node.
 function hasListingMedia(n){
- const images=Array.from(n.querySelectorAll?.('img')||[]);
+ if(!n.querySelector?.('img'))return false;
+ const images=Array.from(n.querySelectorAll('img'));
  return images.length>32||images.some(img=>{
   const rect=img.getBoundingClientRect();
   return !(rect.width>0&&rect.width<=32&&rect.height>0&&rect.height<=32&&
@@ -506,7 +507,7 @@ function plainOwnMessageNodes(card){
  // Only combine adjacent paragraphs in one isolated body. Never use the article itself.
  for(const node of nodes){
   const parent=node.parentElement;
-  if(!parent||parent===card||checkedParents.has(parent)||parent.children.length<2||parent.children.length>32)continue;
+  if(!parent?.children||parent===card||checkedParents.has(parent)||parent.children.length<2||parent.children.length>32)continue;
   checkedParents.add(parent);
   if(!Array.from(parent.children).every(child=>child.matches('div[dir="auto"],p[dir="auto"],br')))continue;
   if(Array.from(parent.childNodes).some(child=>child.nodeType===3&&child.textContent.trim()))continue;
