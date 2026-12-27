@@ -34,7 +34,7 @@ export const POST = createMobilePost({
   },
   importPost: async (device, key, post, images) => {
     const sourceType = post.sourceType ?? "GROUP";
-    const watchedSource = (await listWatchedFacebookGroups()).find(source => source.enabled && source.type === sourceType && source.sourceId === post.groupId);
+    const watchedSource = (await listWatchedFacebookGroups()).find(source => source.enabled && source.type === sourceType && source.sourceId?.toLocaleLowerCase("en-US") === post.groupId.toLocaleLowerCase("en-US"));
     if (!watchedSource) throw new Error("MOBILE_SOURCE_DISABLED");
     const profile = sourceType === "PROFILE" ? watchedSource : null;
     const result = await importFacebookCollectorPayload(device, key, {
