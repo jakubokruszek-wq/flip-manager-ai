@@ -175,7 +175,7 @@ function documentImages(w,core,group,helpers,owners,allowedIds,audit){
  }
  return result;
 }
-function photos(w,core,group,photoNodes,slots,allowedIds,bindings=[],audit=null,helpers=null,preferredIds=null,extraPass=false,onePerPost=false){
+function photos(w,core,group,photoNodes,slots,allowedIds,bindings=[],audit=null,helpers=null,preferredIds=null,extraPass=false,onePerPost=false,focus=null){
  const count=k=>{if(audit)audit[k]=Math.min(10000,(audit[k]||0)+1);};
  if(!allowedIds||typeof allowedIds.has!=='function')return null;
  const vp=w.visualViewport,width=Number(vp?.width)||w.innerWidth,height=Math.min(w.innerHeight,Number(vp?.height)||w.innerHeight),left=Number(vp?.offsetLeft)||0,top=Number(vp?.offsetTop)||0;
@@ -211,6 +211,13 @@ function photos(w,core,group,photoNodes,slots,allowedIds,bindings=[],audit=null,
    const key=item.mediaId||item.url||item.posterKey;if(!key)continue;
    if(media.get(key)?.done||keys.includes(media.get(key))){count('photoAlreadyDone');continue;}
    const r=node.getBoundingClientRect(),x=Math.max(0,r.left-left),y=Math.max(0,r.top-top),right=Math.min(width,r.right-left),bottom=Math.min(height,r.bottom-top);
+   // A regular scroll can jump from a clipped bottom edge straight past
+   // the headline. Only suggest a smaller step for an already bound image.
+   if(focus&&!item.posterKey&&r.bottom>top+height&&r.top>top+height*.2&&r.top<top+height-20&&
+      r.width>=200&&r.height>=160&&right-x>=r.width*.8){
+    const advance=Math.max(60,Math.floor(r.top-top-Math.max(64,(height-r.height)/2)));
+    if(advance<focus.advance)focus.advance=advance;
+   }
    const fragment=r.height>height*.95&&right-x>=200&&right-x>=r.width*.8&&bottom-y>=180;
    if(right-x<60||bottom-y<(item.posterKey?20:60)||!fragment&&(right-x)*(bottom-y)<r.width*r.height*.6){count('photoGeometryRejected');continue;}
    // Occluding headers/dialogs must never become a thumbnail of a post image.

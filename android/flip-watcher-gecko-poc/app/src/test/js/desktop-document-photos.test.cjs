@@ -70,3 +70,23 @@ test('group album identifies a retained post without treating comments or replie
  h.anchor.href=h.anchor.href.replace('gm.'+id,'gm.550000000000092');
  assert(!shot.valid([]));assert.equal(h.shot([]),null);
 });
+
+test('bound photo at bottom is centered on next pass and rechecked before capture',()=>{
+ const h=env(),focus={advance:Infinity};
+ const scan=()=>v.photos(h.w,core,group,p.photoNodes,h.slots,h.allowed,h.bindings,h.audit,p,new Set([id]),false,true,focus);
+ Object.assign(h.rect,{top:590,bottom:1190,height:600});
+ assert.equal(scan(),null);assert.equal(focus.advance,490);
+ h.rect.top-=focus.advance;h.rect.bottom-=focus.advance;
+ const shot=scan();assert(shot);assert.equal(shot.tiles[0].height,600);
+ h.anchor.href='https://www.facebook.com/profile.php?id=555555';
+ assert.equal(shot.valid(),false);
+});
+test('unrelated and offscreen images cannot slow the feed',()=>{
+ for(const foreign of [true,false]){
+  const h=env(),focus={advance:Infinity};
+  Object.assign(h.rect,{top:foreign?590:900,bottom:foreign?1190:1500,height:600});
+  if(foreign)h.anchor.href='https://www.facebook.com/profile.php?id=555555';
+  assert.equal(v.photos(h.w,core,group,p.photoNodes,h.slots,h.allowed,h.bindings,h.audit,p,new Set([id]),false,true,focus),null);
+  assert.equal(focus.advance,Infinity);
+ }
+});

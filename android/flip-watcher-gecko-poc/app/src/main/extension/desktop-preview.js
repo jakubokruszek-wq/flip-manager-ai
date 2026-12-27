@@ -719,6 +719,7 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
   }
   model.stats.textExpandArmed=Number(m.messageConsent===true);
   model.stats.scrollFast=Number(fast);model.stats.scrollCadenceMs=cadence;
+  let occlusionRetries=0;
   for(let step=0;step<=maxSteps;step++){
    if(!await active())return empty('CONTEXT');
    model.stats.pageFocused=Math.max(model.stats.pageFocused,Number(w.document.hasFocus?.()===true));
@@ -742,6 +743,7 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
    }
    model.stats.viewportHeight=Math.min(10000,Math.round(w.innerHeight));model.stats.visualViewportHeight=Math.min(10000,Math.round(w.visualViewport?.height||w.innerHeight));
    model.stats.rootRemaining=Math.max(0,Math.min(10000,Math.round((w.document.scrollingElement?.scrollHeight||0)-(w.document.scrollingElement?.clientHeight||0)-(w.scrollY||0))));
+   const focus={advance:Infinity};
    if(viewport&&m.photosConsent===true){
     // Private extension snapshot, never sent to Android or persisted. Does not finish transport.
     const snapshot=await send({type:'desktopSnapshot',nonce:m.nonce});
@@ -753,11 +755,19 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
     // One bounded retry, still inside the original capture/time budgets.
     for(let attempt=0;attempt<2&&model.stats.photoPreviewFrames<(automatic?50:20)&&w.performance.now()<scrollEnd-(automatic?8500:5000);attempt++){
      const unready=model.stats.photoUnready+model.stats.photoCssUnready;
-     const shot=containers.snapshot(()=>viewport.photos(w,core,m.groupId,photoNodes,photoSlots,new Set(model.rows().map(r=>r.postId)),mediaBindings,model.stats,{imageURL,photoLinkId,photoAnchorHref,opaquePhotoLink,marketplacePhotoLink},new Set(model.rows().filter(r=>!r.usable||r.price===null||r.area===null).map(r=>r.postId)),false,automatic));
+     const occluded=model.stats.photoOccluded;
+     const shot=containers.snapshot(()=>viewport.photos(w,core,m.groupId,photoNodes,photoSlots,new Set(model.rows().map(r=>r.postId)),mediaBindings,model.stats,{imageURL,photoLinkId,photoAnchorHref,opaquePhotoLink,marketplacePhotoLink},new Set(model.rows().filter(r=>!r.usable||r.price===null||r.area===null).map(r=>r.postId)),false,automatic,automatic&&!m.gestureScroll?focus:null));
      if(!shot){
-      if(attempt===0&&automatic&&model.stats.photoUnready+model.stats.photoCssUnready>unready){
+      if(attempt===0&&automatic&&(model.stats.photoUnready+model.stats.photoCssUnready>unready||
+         (model.stats.photoOccluded>occluded&&focus.advance===Infinity&&occlusionRetries<4))){
+       if(model.stats.photoOccluded>occluded)occlusionRetries++;
        await pause(Math.min(350,Math.max(0,scrollEnd-w.performance.now())));
        if(invalid||!safe(m))return empty('CONTEXT');
+       readDOM(w,model,core,m.groupId);
+       const update=await send({type:'desktopSnapshot',nonce:m.nonce});
+       if(invalid||!safe(m))return empty('CONTEXT');
+       mediaBindings=update?.status==='OK'&&Array.isArray(update.media)?update.media:[];
+       for(const row of update?.status==='OK'?update.rows||[]:[])mergeSnapshot(model,snapshots,row);
        continue;
       }
       break;
@@ -820,7 +830,7 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
    const root=container===w.document.scrollingElement;
    const readPosition=()=>root&&m.gestureScroll===true?Math.max(w.scrollY||0,container.scrollTop||0):root?w.scrollY:container.scrollTop;
    const before=readPosition();
-   const top=scrollDistance(root?w.innerHeight:container.clientHeight,Math.min(w.innerHeight,w.visualViewport?.height||w.innerHeight));
+   const top=Math.min(focus.advance,scrollDistance(root?w.innerHeight:container.clientHeight,Math.min(w.innerHeight,w.visualViewport?.height||w.innerHeight)));
    if(root)w.scrollBy({left:0,top,behavior:'instant'});else container.scrollBy({left:0,top,behavior:'instant'});
    model.stats.scrollSteps++;if(m.gestureScroll===true)model.stats.gestureScrollSteps++;
    await pause(Math.min(cadence,Math.max(0,scrollEnd-w.performance.now()))); // measure actual movement before the next bounded attempt
