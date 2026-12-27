@@ -1,0 +1,73 @@
+name: Watcher 0.5.146 targeted Android checks
+on:
+  push:
+    branches: [codex/android-quick-146]
+    paths: [.github/workflows/watcher-quick-146.yml]
+permissions:
+  contents: read
+  actions: read
+env:
+  SOURCE_SHA: 47ccb386a4dd8fec29cc4763684ed9fccb5b9253
+  APK_SHA: 03c679029a20378386de5243d9c5c7013292502e13805baeba4c44d139442117
+jobs:
+  quick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build emulator and test APKs from the release source
+        working-directory: android/flip-watcher-gecko-poc
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest -PGECKO_POC_VERSION_CODE=8832
+      - name: Check full message, exact detail, negative controls and local OCR
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          working-directory: android/flip-watcher-gecko-poc
+          script: |
+            timeout 90s adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk
+            timeout 90s adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            timeout 9m adb shell am instrument -w -e class pl.jakubokruszek.flipwatcher.geckopoc.BackgroundMissingPhotoInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.FullPostTextInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.OcrInstrumentedTest#bundledLatinModelReadsPixelsAndBackgroundProjectsSelectedFieldsWithoutUploading pl.jakubokruszek.flipwatcher.geckopoc.test/pl.jakubokruszek.flipwatcher.geckopoc.WatcherTestRunner > quick-result.txt
+            cat quick-result.txt
+            grep -q '^OK (9 tests)' quick-result.txt
+  preview:
+    needs: quick
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52136362658
+          name: gecko-candidate-arm64-832
+          path: candidate
+      - name: Verify the original signed ARM64 artifact and publish a separate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/52136362658" --jq .head_sha | grep -Fx "$SOURCE_SHA"
+          gh api "repos/$GH_REPO/actions/runs/52136362658/jobs" > checks.json
+          jq -e '[.jobs[] | select(.id==161214785900 or .id==161214785422) | .conclusion] == ["success","success"]' checks.json
+          jq -e '.jobs[] | select(.id==161214785818) | (.status=="in_progress" or .conclusion=="success")' checks.json
+          apk=flip-watcher-0.5.146-arm64.apk
+          cp "$(find candidate -name app-arm64-v8a-debug.apk -type f)" "$apk"
+          echo "$APK_SHA  $apk" | sha256sum -c -
+          gh release create gecko-poc-0.5.146-quick "$apk" --target "$SOURCE_SHA" --prerelease --latest=false --title 'Watcher 0.5.146 — szybkie testy' --notes 'Wersja testowa po 9 testach Androida 16, testach JVM, parsera i Chrome. Pełny zestaw testów jest uruchamiany osobno. Instaluj jako aktualizację wersji 0.5.145.'
