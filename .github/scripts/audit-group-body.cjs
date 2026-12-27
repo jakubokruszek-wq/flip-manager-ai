@@ -20,9 +20,9 @@ const base=path.resolve("android/flip-watcher-gecko-poc/app/src/main/extension")
     if(expanded&&typeof expanded==="object"){await new Promise(r=>setTimeout(r,500));p.readDOM(window,model,core,group);}}
    const full=model.postTexts()[0]?.text;
    if(after){document.getElementById("body").textContent=after;p.readDOM(window,model,core,group);}
-   return {rows:model.rows(),texts:model.postTexts(),clicked,full};
+   return {rows:model.rows(),texts:model.postTexts(),clicked,full,debug:{ownText:p.ownMessageText(document.querySelector("article")),rect:document.querySelector("[dir=auto]")?.getBoundingClientRect().toJSON(),fields:fields.previewFields({postText:document.querySelector("[dir=auto]")?.innerText??""}),cardId:p.ownCardId(document.querySelector("article"),core,group)}};
   },{group,id,more,after});
-  await expected(result);passed++;console.log("PASS "+name);
+  try{await expected(result);}catch(error){console.error(JSON.stringify({name,result}));throw error;}passed++;console.log("PASS "+name);
  }
  const prefix="Sprzedam mieszkanie w Łodzi na ulicy Testowej";
  const full=prefix+". 42 m2. 2 pokoje. Cena 319000 zł. Pierwsze piętro w bloku.";
