@@ -31,7 +31,7 @@ jobs:
       - name: History retention, scoped deletion and Storage retry regressions
         run: node --experimental-transform-types --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/facebook-watcher/history-retention.rpc.test.ts features/facebook-watcher/history-cleanup-routes.test.ts features/facebook-watcher/history-image-cleanup.test.ts
       - run: npx tsc --noEmit --incremental false
-      - run: npx eslint features/collector/facebook-mobile.ts features/collector/facebook-import.ts features/facebook-watcher/offer-quality.ts features/facebook-watcher/saved-cleanup.ts features/facebook-watcher/components/facebook-watcher-panel.tsx app/api/collector/facebook/mobile/route.ts app/api/facebook-watcher/history/by-saved-date/route.ts
+      - run: npx eslint features/collector/facebook-mobile.ts features/collector/facebook-import.ts features/facebook-watcher/offer-quality.ts features/facebook-watcher/potential-opportunities.ts features/facebook-watcher/facebook-inbox.ts features/facebook-watcher/saved-cleanup.ts features/facebook-watcher/components/facebook-watcher-panel.tsx app/api/collector/facebook/mobile/route.ts app/api/facebook-watcher/history/by-saved-date/route.ts
 
   browser:
     runs-on: ubuntu-latest

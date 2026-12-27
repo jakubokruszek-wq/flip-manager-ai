@@ -33,12 +33,14 @@ export const POST = createMobilePost({
     return urls;
   },
   importPost: async (device, key, post, images) => {
-    const profile = post.sourceType === "PROFILE" ? (await listWatchedFacebookGroups()).find(source => source.enabled && source.type === "PROFILE" && source.sourceId === post.groupId) : null;
-    if (post.sourceType === "PROFILE" && !profile) throw new Error("MOBILE_SOURCE_DISABLED");
+    const sourceType = post.sourceType ?? "GROUP";
+    const watchedSource = (await listWatchedFacebookGroups()).find(source => source.enabled && source.type === sourceType && source.sourceId === post.groupId);
+    if (!watchedSource) throw new Error("MOBILE_SOURCE_DISABLED");
+    const profile = sourceType === "PROFILE" ? watchedSource : null;
     const result = await importFacebookCollectorPayload(device, key, {
       sourcePostUrl: post.permalink, title: "Oferta z Facebooka", content: post.postText,
       price: post.price, area: post.area, rooms: post.rooms, location: post.location,
-      imageUrls: images, publishedAt: null, authorName: profile?.name ?? null, groupName: profile ? `Profil: ${profile.name}` : null,
+      imageUrls: images, publishedAt: null, authorName: profile?.name ?? null, groupName: profile ? `Profil: ${profile.name}` : watchedSource.name,
     }, { mobileSnapshot: true, mobileSaleConfirmed: true });
     return { listingId: result.listingId, status: result.status };
   },

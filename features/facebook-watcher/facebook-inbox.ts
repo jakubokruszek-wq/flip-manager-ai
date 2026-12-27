@@ -1,4 +1,7 @@
 import type { FacebookWatcherListing, FacebookWorkflowStatus } from "./types";
+import { potentialOpportunityReasons } from "./potential-opportunities";
+
+export type FacebookInboxTab = FacebookWorkflowStatus | "all" | "potential";
 
 export type FacebookInboxSort = "newest" | "opportunity" | "flip" | "price_per_sqm" | "price" | "profit";
 export type FacebookInboxFilters = {
@@ -16,10 +19,10 @@ export type FacebookInboxFilters = {
 
 export const EMPTY_FACEBOOK_INBOX_FILTERS: FacebookInboxFilters = { query: "", neighborhood: "", district: "", group: "", maxPrice: null, maxPricePerSqm: null, rooms: null, minFlipScore: null, minOpportunityScore: null, sellerType: "all", condition: "all", publishedDays: null, minPrice: null, minArea: null, maxArea: null, minFloor: null, maxFloor: null, minProfit: null, roomOptions: [], excludeGroundFloor: false, excludeTopFloor: false, marketType: "all" };
 
-export function filterFacebookInbox(items: FacebookWatcherListing[], status: FacebookWorkflowStatus | "all", filters: FacebookInboxFilters, now = Date.now()): FacebookWatcherListing[] {
+export function filterFacebookInbox(items: FacebookWatcherListing[], status: FacebookInboxTab, filters: FacebookInboxFilters, now = Date.now()): FacebookWatcherListing[] {
   const query = normalize(filters.query);
   return items.filter((item) => {
-    if (status === "all" ? item.workflowStatus === "rejected" : item.workflowStatus !== status) return false;
+    if (status === "potential" ? potentialOpportunityReasons(item).length === 0 : status === "all" ? item.workflowStatus === "rejected" : item.workflowStatus !== status) return false;
     if (query && ![item.title, item.description, item.street, item.neighborhood, item.groupName].some((value) => normalize(value).includes(query))) return false;
     if (filters.neighborhood && normalize(item.neighborhood) !== normalize(filters.neighborhood)) return false;
     if (filters.district && normalize(item.district) !== normalize(filters.district)) return false;

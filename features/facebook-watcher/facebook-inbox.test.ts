@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EMPTY_FACEBOOK_INBOX_FILTERS, filterFacebookInbox, opportunityLabel, sortFacebookInbox } from "./facebook-inbox.ts";
+import { potentialOpportunityReasons } from "./potential-opportunities.ts";
 import type { FacebookWatcherListing } from "./types.ts";
 
 const base = { listingId:"1",title:"Mieszkanie Teofilów",city:"Łódź",district:"Bałuty",neighborhood:"Teofilów",street:"Rojna",price:300000,pricePerM2:null,pricePerSqm:6000,area:50,rooms:2,floor:2,totalFloors:null,marketType:null,sellerType:"private",condition:"renovation",description:"Bezpośrednio",originalUrl:"https://facebook.com/post",images:[],confidence:1,flags:[],status:"active",workflowStatus:"new",readAt:null,importedAt:"2026-08-09T10:00:00Z",publishedAt:"2026-08-08T10:00:00Z",groupName:"Łódź Okazje",opportunityScore:90,flipScore:85,potentialProfit:50000,isNew:true,highPriority:true,crossSourceMatch:false,crossSourceLinks:[],source:"facebook" } satisfies FacebookWatcherListing;
@@ -44,4 +45,42 @@ test("missing property facts stay visible under selected filters while known mis
  assert.equal(filterFacebookInbox([{...missing,sellerType:"agency"}],"all",filters).length,0);
  assert.equal(filterFacebookInbox([{...missing,workflowStatus:"rejected"}],"all",filters).length,0);
  assert.equal(filterFacebookInbox([missing],"all",{...filters,query:"nonexistent-street"}).length,0);
+});
+
+test("potential queue keeps incomplete sale evidence with exact reasons and respects selected filters", () => {
+  const incomplete = {...base, listingId:"partial-sale", title:"Oferta z Facebooka", description:null, city:null, rooms:null, price:240000, area:50, listingIntent:"SELL_PROPERTY" as const};
+  const reasons = potentialOpportunityReasons(incomplete);
+  assert.deepEqual(reasons, ["Brak treści posta","Lokalizacja do sprawdzenia","Brak liczby pokoi","Typ budynku do sprawdzenia w źródle"]);
+  assert.deepEqual(filterFacebookInbox([incomplete], "potential", EMPTY_FACEBOOK_INBOX_FILTERS).map(item=>item.listingId), ["partial-sale"]);
+  assert.equal(filterFacebookInbox([incomplete], "potential", {...EMPTY_FACEBOOK_INBOX_FILTERS,maxPrice:200000}).length, 0);
+  assert.equal(filterFacebookInbox([incomplete], "potential", {...EMPTY_FACEBOOK_INBOX_FILTERS,query:"Bracka"}).length, 0);
+  assert.equal(incomplete.workflowStatus, "new", "review tab must not mutate workflow");
+});
+
+test("potential queue uses strict 6100 boundary and never revives inactive, rejected, rental or non-apartment posts", () => {
+  const candidate = {...base, description:null, listingIntent:"SELL_PROPERTY" as const, price:240000, area:50};
+  const excluded: FacebookWatcherListing[] = [
+    {...candidate,price:305000}, {...candidate,price:24999,area:50},
+    {...candidate,price:NaN}, {...candidate,area:0},
+    {...candidate,workflowStatus:"rejected"}, {...candidate,workflowStatus:"crm"},
+    {...candidate,lifecycleStatus:"ARCHIVED"}, {...candidate,lifecycleStatus:"STALE"},
+    {...candidate,availability:"SOLD"}, {...candidate,freshness:"STALE"},
+    {...candidate,locationState:"OUTSIDE_SCOPE"},
+    {...candidate,listingIntent:"RENT_OFFER"}, {...candidate,searchIntent:"WANTED_TO_BUY"},
+    {...candidate,propertyType:"HOUSE"}, {...candidate,description:"Sprzedam dom na działce."},
+    {...candidate,description:"Wynajmę mieszkanie za 2000 zł miesięcznie."},
+    {...candidate,description:"Sprzedam mieszkanie w kamienicy."},
+    {...candidate,description:"Sprzedane mieszkanie w bloku."},
+    {...candidate,title:"Oferta z Facebooka",listingIntent:"UNKNOWN"},
+  ];
+  for (const item of excluded) assert.deepEqual(potentialOpportunityReasons(item), [], JSON.stringify(item));
+  assert.equal(filterFacebookInbox(excluded,"potential",EMPTY_FACEBOOK_INBOX_FILTERS).length, 0);
+  assert.ok(potentialOpportunityReasons({...candidate,price:304999}).length > 0);
+});
+
+test("complete block sale does not enter missing-data queue; cropped description remains explicit", () => {
+  const complete = {...base, listingIntent:"SELL_PROPERTY" as const, description:"Sprzedam dwupokojowe mieszkanie w bloku w Łodzi. Pełny opis.",price:300000,area:50};
+  assert.deepEqual(potentialOpportunityReasons(complete), []);
+  const cropped = {...complete,description:"Sprzedam dwupokojowe mieszkanie w bloku w Łodzi… Zobacz więcej"};
+  assert.deepEqual(potentialOpportunityReasons(cropped), ["Treść posta może być ucięta"]);
 });

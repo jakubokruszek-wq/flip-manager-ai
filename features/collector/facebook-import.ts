@@ -58,10 +58,14 @@ async function upsertListing(supabase: ReturnType<typeof createAdminClient>, pay
     const row = previous.data;
     const priorImages = Array.isArray(row.images) ? row.images.filter((v: unknown): v is string => typeof v === "string") : [];
     const effectivePrice = row.price ?? payload.price, effectiveArea = row.area ?? payload.area;
+    const expandedText = expandedMobilePostText(row.description, payload.content);
     const values = { price_per_sqm: row.price_per_sqm ?? (effectivePrice && effectiveArea ? Math.round(effectivePrice / effectiveArea * 100) / 100 : null), price: row.price ?? payload.price, area: row.area ?? payload.area, rooms: row.rooms ?? payload.rooms,
-      ...(!(typeof row.description === "string" && row.description.trim()) && payload.content ? {description: payload.content} : {}),
+      ...(expandedText ? {description: expandedText} : {}),
       address: row.address ?? payload.location, images: [...new Set([...priorImages, ...payload.imageUrls])].sort((a, b) => Number(a.includes('/facebook-watcher-images/android-text/')) - Number(b.includes('/facebook-watcher-images/android-text/'))).slice(0, 20), last_seen_at: new Date().toISOString() };
-    const saved = await supabase.from("listings").update(values).eq("id", id).eq("source", "facebook").select("id").single();
+    let update = supabase.from("listings").update(values).eq("id", id).eq("source", "facebook");
+    // Do not overwrite text concurrently enriched after our read.
+    if (expandedText && typeof row.description === "string") update = update.eq("description", row.description);
+    const saved = await update.select("id").single();
     if (saved.error || !saved.data) throw new Error("MOBILE_EXISTING_RETRY");
     return { id, status: "updated" };
   }
@@ -102,6 +106,20 @@ async function upsertListing(supabase: ReturnType<typeof createAdminClient>, pay
     throw new Error("Nie udało się zapisać oferty Facebooka.");
   }
   return { id: data.id, status: isRecord(exact) && typeof exact.id === "string" ? "updated" : "created" };
+}
+
+/** Only upgrades text from the same canonical post; never invents or shortens it. */
+export function expandedMobilePostText(previous: unknown, incoming: string | null): string | null {
+  const next = incoming?.trim();
+  if (!next) return null;
+  const prior = typeof previous === "string" ? previous.trim() : "";
+  if (!prior) return next;
+  const normalize = (value: string) => value.normalize("NFC").replace(/\s+/gu, " ").trim();
+  const prefix = normalize(prior.replace(/(?:\.\.\.|…)\s*(?:zobacz więcej|więcej|see more)?\s*$/iu, ""));
+  const normalizedNext = normalize(next);
+  // A substantial unchanged opening protects against unrelated/replaced posts.
+  if (prefix.length < 40 || normalizedNext.length <= normalize(prior).length + 20 || !normalizedNext.startsWith(prefix)) return null;
+  return next;
 }
 
 async function upsertMetadata(supabase: ReturnType<typeof createAdminClient>, listingId: string, payload: NormalizedFacebookImport, mobileSnapshot = false, mobileSaleConfirmed = false): Promise<void> {

@@ -69,7 +69,7 @@ mock.module("@/features/flip-finder/server/search-filters", { namedExports: { ge
 mock.module("@/features/facebook-watcher/facebook-intent", { namedExports: { resolveFacebookListingIntent: () => ({ intent: "SELL_PROPERTY" }) } });
 mock.module("@/features/facebook-watcher/search-quality", { namedExports: { classifyFacebookAvailability: () => "ACTIVE", classifyFacebookPropertyType: () => "APARTMENT" } });
 
-const { importFacebookCollectorPayload } = await import("./facebook-import.ts");
+const { importFacebookCollectorPayload, expandedMobilePostText } = await import("./facebook-import.ts");
 
 test("collector reuses a legacy listing found by canonical Facebook post metadata", async () => {
   state.listingUpsertCalls = 0;
@@ -159,4 +159,33 @@ test("late Android price fills both asking price and unit price without losing d
   await importFacebookCollectorPayload("device-1","retkinia-price",{sourcePostUrl:"https://www.facebook.com/groups/new-route/posts/4486483384955652/",title:"Oferta z Facebooka",content:null,price:339000,area:42.42,rooms:2,imageUrls:["https://storage.test/new.jpg"]},{mobileSnapshot:true,mobileSaleConfirmed:true});
   assert.equal(state.listingUpdates.at(-1)?.price,339000);assert.equal(state.listingUpdates.at(-1)?.price_per_sqm,7991.51);assert.equal("description" in state.listingUpdates.at(-1)!,false);
  }finally{state.mobile=false;state.priorPrice=439000;state.priorArea=50;state.priorDescription=null;}
+});
+
+test("expanded mobile text preserves richer and conflicting descriptions", () => {
+  const opening = "Na sprzedaż mieszkanie w Łodzi przy ulicy Olsztyńskiej, 57 m².";
+  const full = opening + " Trzy pokoje, pierwsze piętro w bloku. Cena 380000 zł.";
+  assert.equal(expandedMobilePostText(opening + "… Zobacz więcej", full), full);
+  assert.equal(expandedMobilePostText(opening + "...", full), full);
+  assert.equal(expandedMobilePostText(full, opening), null);
+  assert.equal(expandedMobilePostText(full, null), null);
+  assert.equal(expandedMobilePostText(opening, "Inne mieszkanie w innej lokalizacji i zupełnie inny autor. ".repeat(3)), null);
+  assert.equal(expandedMobilePostText("Na sprzedaż…", full), null);
+  assert.equal(expandedMobilePostText(null, full), full);
+  assert.equal(expandedMobilePostText(full, full), null);
+});
+
+test("same-post expanded text upgrades a truncated mobile description without changing price or decisions", async () => {
+  const opening = "Na sprzedaż mieszkanie w Łodzi przy ulicy Olsztyńskiej, 57 m².";
+  const full = opening + " Trzy pokoje, pierwsze piętro w bloku. Cena 380000 zł.";
+  state.mobile = true; state.priorDescription = opening + "…"; state.listingUpdates = []; state.reconciliationInputs = [];
+  try {
+    await importFacebookCollectorPayload("device-1", "expanded-post", {
+      sourcePostUrl: "https://www.facebook.com/groups/new-route/posts/4486483384955652/",
+      title: "Oferta z Facebooka", content: full, price: 380000, area: 57, imageUrls: [],
+    }, { mobileSnapshot: true });
+    assert.equal(state.listingUpdates[0].description, full);
+    assert.equal(state.listingUpdates[0].price, state.priorPrice);
+    assert.equal(state.listingUpdates[0].area, state.priorArea);
+    assert.equal(state.reconciliationInputs.length, 0);
+  } finally { state.mobile = false; state.priorDescription = null; }
 });
