@@ -969,4 +969,19 @@ test("Facebook Watcher browser suite: real card UI, workflow mutations and lifec
     assertNoUnexpectedNoise(handle);
   });
 
+  await t.test("potential counter uses candidate publications before duplicate grouping", async(t)=>{
+    const sourcePostUrl="https://www.facebook.com/groups/123456/posts/987654/";
+    const complete=makeListing({listingId:NORMAL_ID,listingIntent:"SELL_PROPERTY",title:"Mieszkanie w Łodzi",price:240000,area:50,description:"Sprzedam mieszkanie w bloku w Łodzi. Pełny opis.",sourcePostUrl,originalUrl:sourcePostUrl});
+    const incomplete={...complete,listingId:FACEBOOK_LINK_ID,description:null,rooms:null};
+    const handle=await setupWatcherPage(browser,baseUrl,{listingsPayload:()=>({listings:[complete,incomplete]})});
+    const {page}=handle;t.after(()=>Promise.all([page.close(),handle.context.close()]));
+    await page.getByText("Oferty: 1 · Publikacje: 2 · Powtórki: 1",{exact:true}).waitFor();
+    const tab=page.getByRole("navigation",{name:"Status ofert Facebook"}).getByRole("button",{name:/^Do sprawdzenia/});
+    assert.match(await tab.innerText(),/Do sprawdzenia\s*1/u);
+    await tab.click();
+    await page.locator(`#facebook-inbox-${FACEBOOK_LINK_ID}`).waitFor({state:"visible"});
+    assert.equal(await page.locator('article[id^="facebook-inbox-"]').count(),1);
+    assert.equal(handle.patchRequests.length,0);assertNoUnexpectedNoise(handle);
+  });
+
 });
