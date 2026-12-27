@@ -749,7 +749,16 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
     // A cold or still-changing first frame must not be lost by scrolling away.
     // One bounded retry, still inside the original capture/time budgets.
     for(let attempt=0;attempt<2&&model.stats.photoPreviewFrames<(automatic?50:20)&&w.performance.now()<scrollEnd-(automatic?8500:5000);attempt++){
-     const shot=viewport.photos(w,core,m.groupId,photoNodes,photoSlots,new Set(model.rows().map(r=>r.postId)),mediaBindings,model.stats,{imageURL,photoLinkId,photoAnchorHref,opaquePhotoLink},new Set(model.rows().filter(r=>!r.usable||r.price===null||r.area===null).map(r=>r.postId)),false,automatic);if(!shot)break;
+     const unready=model.stats.photoUnready+model.stats.photoCssUnready;
+     const shot=viewport.photos(w,core,m.groupId,photoNodes,photoSlots,new Set(model.rows().map(r=>r.postId)),mediaBindings,model.stats,{imageURL,photoLinkId,photoAnchorHref,opaquePhotoLink,marketplacePhotoLink},new Set(model.rows().filter(r=>!r.usable||r.price===null||r.area===null).map(r=>r.postId)),false,automatic);
+     if(!shot){
+      if(attempt===0&&automatic&&model.stats.photoUnready+model.stats.photoCssUnready>unready){
+       await pause(Math.min(350,Math.max(0,scrollEnd-w.performance.now())));
+       if(invalid||!safe(m))return empty('CONTEXT');
+       continue;
+      }
+      break;
+     }
      model.stats.photoPreviewFrames++;const ack=await notify({type:'desktopViewportRequest',nonce:m.nonce,action:'photos',width:shot.width,height:shot.height,tiles:shot.tiles});
      if(invalid||!safe(m))return empty('CONTEXT');
      if(ack?.accepted===true&&ack.count===shot.tiles.length){model.stats.viewportReady=1;model.stats.viewportProbeCode=0;

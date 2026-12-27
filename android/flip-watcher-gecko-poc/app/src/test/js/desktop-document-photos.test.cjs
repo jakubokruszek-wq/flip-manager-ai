@@ -18,7 +18,7 @@ test('rendered image outside all article boundaries uses exact network attachmen
  const wire=JSON.stringify({width:shot.width,height:shot.height,tiles:shot.tiles});for(const privateValue of ['http','PRIVATE_TOKEN',media,'currentSrc'])assert(!wire.includes(privateValue));
 });
 test('document discovery requires current exact evidence and never guesses from geometry',()=>{
- for(const variant of ['missing','unretained','shared','conflict']){const h=env();let b=h.bindings;if(variant==='missing')b=[];if(variant==='unretained')h.allowed.clear();if(variant==='shared')b=[...b,{postId:'550000000000092',ids:[],urls:[url]}];if(variant==='conflict')b=[{postId:id,ids:[media],urls:[]},{postId:'550000000000092',ids:[],urls:[url]}];assert.equal(h.shot(b),null,variant);if(variant==='missing')assert.equal(h.state.imgQueries,0);}
+ for(const variant of ['missing','unretained','shared','conflict']){const h=env();let b=h.bindings;if(variant==='missing')b=[];if(variant==='unretained')h.allowed.clear();if(variant==='shared')b=[...b,{postId:'550000000000092',ids:[],urls:[url]}];if(variant==='conflict')b=[{postId:id,ids:[media],urls:[]},{postId:'550000000000092',ids:[],urls:[url]}];assert.equal(h.shot(b),null,variant);if(variant==='missing')assert.equal(h.audit.photoDocumentBound,0);}
 });
 test('profile,foreign post,other own post and outside-feed images remain refused',()=>{
  for(const href of ['https://www.facebook.com/profile.php?id=777777','https://evil.test/a','https://www.facebook.com/groups/foreign/posts/550000000000091/',`https://www.facebook.com/groups/${group}/posts/550000000000092/`]){const h=env();h.anchor.href=href;assert.equal(h.shot(),null,href);}
@@ -40,4 +40,22 @@ test('data image needs independently known numeric media route andenumeration is
 test('document Marketplace image uses the same exact unique network ownership gate',()=>{
  const h=env();h.anchor.href='https://www.facebook.com/marketplace/item/123456789012345/';const shot=h.shot();assert(shot);assert.equal(shot.tiles[0].postId,id);assert(shot.valid());assert.equal(h.shot([]),null);
  h.anchor.href='https://www.facebook.com/marketplace/item/999999999999999/';assert.equal(shot.valid(),false);
+});
+
+test('image-only group post uses its own numeric album before network media arrives',()=>{
+ const h=env();h.anchor.href+='&set=pcb.'+id;
+ const shot=h.shot([]);assert(shot);assert.deepEqual(shot.tiles.map(t=>t.postId),[id]);
+ assert(shot.valid([]));assert(!shot.valid([{postId:'550000000000092',ids:[media],urls:[]}]));
+ h.anchor.href+='&set=pcb.'+id;assert(!shot.valid([]));
+});
+test('album cannot override a foreign post, blocked region, changed source or ambiguous evidence',()=>{
+ for(const bad of ['a.'+id,'pcb.'+media,'pcb.'+id+'&set=pcb.'+media,'pcb.'+id+'&fbid='+media]){
+  const h=env();h.anchor.href+='&set='+bad;assert.equal(h.shot([]),null);
+ }
+ const h=env();h.anchor.href+='&set=pcb.'+id;
+ h.state.blocked={};assert.equal(h.shot([]),null);h.state.blocked=null;
+ h.image.complete=false;assert.equal(h.shot([]),null);h.image.complete=true;
+ const shot=h.shot([]);assert(shot);h.image.currentSrc+='changed';assert(!shot.valid([]));
+ h.state.unit={querySelectorAll:()=>[{href:'https://www.facebook.com/groups/foreign/posts/'+id+'/'}]};
+ assert.equal(h.shot([]),null);
 });

@@ -123,15 +123,27 @@ function mediaOwners(bindings,allowedIds){
  return {ids,urls};
 }
 // A rendered IMG outside semantic articles can still belong to a retained post.
-// Its owner must come from an unambiguous attachment ID/URL in the network snapshot.
+// A numeric Facebook post album can independently identify a retained group post.
+// The photo's fbid is a media ID, never the ID of the post.
+function postAlbum(href,mediaId){
+ if(!mediaId)return null;
+ try{
+  const u=new URL(href);
+  if(!/^\/photo(?:\.php)?\/?$/.test(u.pathname))return null;
+  const sets=u.searchParams.getAll('set');
+  if(sets.length!==1||u.searchParams.getAll('fbid').length!==1)return null;
+  return /^pcb\.(\d{5,30})$/.exec(sets[0])?.[1]||null;
+ }catch{return null;}
+}
 function mediaOwner(item,lookup){
  const byId=item.mediaId&&lookup.ids.has(item.mediaId)?lookup.ids.get(item.mediaId):undefined;
  const byUrl=item.url&&lookup.urls.has(item.url)?lookup.urls.get(item.url):undefined;
  if(byId===null||byUrl===null||(byId&&byUrl&&byId!==byUrl))return null;
- const owner=byId||byUrl||null;return item.linkedPostId&&item.linkedPostId!==owner?null:owner;
+ const owner=byId||byUrl||item.album||null;
+ if(item.album&&owner!==item.album)return null;return item.linkedPostId&&item.linkedPostId!==owner?null:owner;
 }
 function documentImages(w,core,group,helpers,owners,allowedIds,audit){
- if(!helpers?.imageURL||!helpers.photoAnchorHref||(!owners.ids.size&&!owners.urls.size))return[];
+ if(!helpers?.imageURL||!helpers.photoAnchorHref||!allowedIds.size)return[];
  const count=k=>{if(audit)audit[k]=Math.min(10000,(audit[k]||0)+1);},doc=w.document,result=[];
  const forbidden='[role="dialog"],[role="alertdialog"],[role="comment"],[data-testid*="comment"]:not([data-testid="commentable_feed_story"]),[data-ad-rendering-role*="comment"],form,input,textarea,[contenteditable="true"],video,[role="menu"],[role="listbox"],[role="complementary"],aside,nav,header';
  const images=doc.querySelectorAll('img');
@@ -149,11 +161,13 @@ function documentImages(w,core,group,helpers,owners,allowedIds,audit){
   if(typeof raw!=='string'||raw.length>8192)continue;
   const url=helpers.imageURL(raw);
   if(!url&&!(mediaId&&/^data:image\/(?:png|jpeg|webp|gif|svg\+xml)[;,]/i.test(raw)))continue;
-  const item={url,mediaId,linkedPostId,networkRequired:true},id=mediaOwner(item,owners);
+  const album=postAlbum(href,mediaId);
+  const item={url,mediaId,album,linkedPostId,networkRequired:true},id=mediaOwner(item,owners);
   if(!id||!allowedIds.has(id)){count('photoIdentityRejected');continue;}
   const unit=node.closest('[data-pagelet*="FeedUnit"],[data-testid="post_container"]');
   const ownUnit=()=>{if(!unit)return true;const nodes=unit.querySelectorAll('a[href]');if(nodes.length>100)return false;const links=Array.from(nodes);return !links.map(a=>core.parsePostLink(helpers.photoAnchorHref(a))).filter(Boolean).some(p=>p.sourceType!=='GROUP'||p.sourceId!==group||p.postId!==id);};
   if(!ownUnit())continue;
+  if(album&&(!url||!anchor||node.closest('[data-ad-rendering-role="profile_name"],[role="navigation"]')))continue;
   const rect=node.getBoundingClientRect();if(rect.width<200||rect.height<100){count('photoSizeRejected');continue;}
   const ready=()=>node.isConnected!==false&&node.ownerDocument===doc&&!containers.owner(node)&&!node.closest(forbidden)&&node.closest('[role="feed"],[data-pagelet*="Feed"],main,[role="main"]')===region&&node.closest('[data-pagelet*="FeedUnit"],[data-testid="post_container"]')===unit&&node.closest('a[href]')===anchor&&helpers.photoAnchorHref(anchor)===href&&ownUnit()&&node.complete===true&&node.naturalWidth>0;
   count('photoDocumentBound');result.push({node,item,source,ready,container:region,id});
