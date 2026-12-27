@@ -73,3 +73,32 @@ test('story_message is scoped to the exact card and unmarked or borrowed text is
  const message={innerText:'Na sprzedaż mieszkanie 57m2 za 379000 zł',closest:s=>s==='[role="article"],article'?card:null};
  assert.equal(p.ownMessageText(card),message.innerText);message.closest=s=>s==='[role="article"],article'?{}:null;assert.equal(p.ownMessageText(card),'');
 });
+
+test('a later collapsed own DOM message never erases an expanded same-post description',()=>{
+ const m=p.createModel(core,fields,group,true),opening='Sprzedam mieszkanie w Łodzi na ulicy Olsztyńskiej. ';
+ const full=opening+'57m2, 3 pokoje. Cena 380000 zł. Pierwsze piętro w bloku.';
+ const add=text=>m.add({postId:id,permalink:url,text,media:[]},'DOM');
+ add(opening+'…');add(full);add(opening+'… Zobacz więcej');
+ assert.equal(m.postTexts()[0].text,full);
+ assert.equal(m.rows()[0].price,380000);
+ assert.equal(m.rows()[0].area,57);
+});
+
+test('long descriptions share the bounded payload instead of starving later exact posts',()=>{
+ const m=p.createModel(core,fields,group,true);
+ for(let i=0;i<20;i++){const postId=String(550000000000100+i),text='Sprzedam mieszkanie 50m2. Cena 250000 zł. '+('Własny opis mieszkania. '.repeat(600)).slice(0,11800);
+  m.add({postId,permalink:url.replace(id,postId),text,media:[]},'DOM');}
+ const texts=m.postTexts();
+ assert.equal(texts.length,20);
+ assert.equal(new Set(texts.map(r=>r.postId)).size,20);
+ assert(texts.reduce((sum,r)=>sum+r.text.length,0)<=64000);
+ for(const row of texts){assert(row.text.endsWith('…'));assert(row.text.length<=3200);assert(row.permalink.endsWith('/'+row.postId+'/'));}
+});
+
+test('ordinary posts retain their complete own text; network and borrowed messages are not saved as DOM',()=>{
+ const m=p.createModel(core,fields,group,true),text='Sprzedam mieszkanie 50m2. Cena 250000 zł. Pełny własny opis.';
+ m.add({postId:id,permalink:url,text,media:[]},'NETWORK');assert.deepEqual(m.postTexts(),[]);
+ m.add({postId:id,permalink:url,text,media:[]},'DOM');assert.equal(m.postTexts()[0].text,text);
+ m.add({postId:id,permalink:url,text:'Komentarz innego autora',media:[],__structuredDiagnostics:{structuredTextPath:'shared_story.message'}},'NETWORK');
+ assert.equal(m.postTexts()[0].text,text);
+});

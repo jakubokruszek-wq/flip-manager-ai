@@ -310,7 +310,13 @@ function createModel(core,fields,group,collectPostText=false){
    // text and OCR transcriptions never become the original post description.
    if(collectPostText&&stored&&layer==='DOM'&&typeof record.text==='string'){
     const text=record.text.trim().slice(0,12000);
-    if(text&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(text))postTexts.set(row.postId,text);
+    if(text&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(text)){
+     const previous=postTexts.get(row.postId);
+     // Feed virtualization may collapse an already-expanded own message.
+     // Never let that later prefix erase the fuller text of this exact post.
+     const prefix=v=>v.replace(/(?:\.{3}|…)\s*(?:(?:zobacz więcej|wyświetl więcej|see more)\s*)?$/iu,'').replace(/\s+/gu,' ').trim();
+     if(!previous||!prefix(previous).startsWith(prefix(text))||prefix(text).length>=prefix(previous).length)postTexts.set(row.postId,text);
+    }
    }
   }}
  function hydration(texts){const source={sourceType:'GROUP',sourceId:group,sourceUrl:'https://www.facebook.com/groups/'+group+'/',allowGroupRedirect:false};
@@ -325,7 +331,12 @@ function createModel(core,fields,group,collectPostText=false){
   return result;
  }
  return {add,merge,hydration,mediaBindings,stats,postTexts:()=>{
-  let chars=0;return [...postTexts].filter(([id,text])=>rows.has(id)&&(chars+=text.length)<=64000).map(([postId,text])=>({postId,permalink:'https://www.facebook.com/groups/'+group+'/posts/'+postId+'/',text}));
+  const entries=[...postTexts].filter(([id])=>rows.has(id));
+  const total=entries.reduce((sum,[,text])=>sum+text.length,0);
+  // Share the existing bounded transport fairly: a few long posts must not
+  // silently exclude every later post. Explicit ellipsis preserves partiality.
+  const cap=total>64000?Math.floor(64000/entries.length):12000;
+  return entries.map(([postId,text])=>({postId,permalink:'https://www.facebook.com/groups/'+group+'/posts/'+postId+'/',text:text.length>cap?text.slice(0,cap-1).replace(/[\uD800-\uDBFF]$/u,'')+'…':text}));
  },rows:()=>[...rows.values()].map(r=>({...r})),clear(){rows.clear();postTexts.clear();blocked.clear();photoEvidence.clear();hydrationSeen.clear();hydrationBytes=0;Object.assign(stats,zero());}};
 }
 // Snapshot signatures belong only to the currently retained bounded rows.
