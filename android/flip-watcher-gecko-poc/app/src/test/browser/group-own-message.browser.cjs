@@ -19,7 +19,7 @@ const base=path.resolve("android/flip-watcher-gecko-poc/app/src/main/extension")
     if(expanded&&typeof expanded==="object"){await new Promise(r=>setTimeout(r,500));p.readDOM(window,model,core,group);}}
    const full=model.postTexts()[0]?.text;
    if(after){document.getElementById("body").textContent=after;p.readDOM(window,model,core,group);}
-   return {rows:model.rows(),texts:model.postTexts(),clicked,full,debug:{ownText:p.ownMessageText(document.querySelector("article")),rect:document.querySelector("[dir=auto]")?.getBoundingClientRect().toJSON(),fields:fields.previewFields({postText:document.querySelector("[dir=auto]")?.innerText??""}),cardId:p.ownCardId(document.querySelector("article"),core,group)}};
+   return {previews:p.plainTextPreviewNodes(document.querySelector('article'),id).length,rows:model.rows(),texts:model.postTexts(),clicked,full,debug:{ownText:p.ownMessageText(document.querySelector("article")),rect:document.querySelector("[dir=auto]")?.getBoundingClientRect().toJSON(),fields:fields.previewFields({postText:document.querySelector("[dir=auto]")?.innerText??""}),cardId:p.ownCardId(document.querySelector("article"),core,group)}};
   },{group,id,more,after});
   try{await expected(result);}catch(error){console.error(JSON.stringify({name,result}));throw error;}passed++;console.log("PASS "+name);
  }
@@ -30,7 +30,13 @@ const base=path.resolve("android/flip-watcher-gecko-poc/app/src/main/extension")
   await check("unmarked own full body",text,r=>{assert.equal(r.texts[0].text,full);assert.equal(r.rows[0].price,319000);});
   await check("own delayed disclosure before numeric fields",'<div dir="auto" id="body">'+prefix+'… <button onclick="setTimeout(()=>{document.getElementById(\'body\').textContent='+JSON.stringify(full).replaceAll('"','&quot;')+'},450)">Zobacz więcej</button></div><div role="comment"><div dir="auto">Sprzedam mieszkanie 999m2 999999 zł</div></div>',r=>{assert.equal(r.clicked,1);assert.equal(r.texts[0].text,full);assert.equal(r.rows[0].price,319000);assert(!r.texts[0].text.includes("999999"));},{more:true,after:prefix+"…"});
   await check("collapsed own view preserves expanded text",text,r=>{assert.equal(r.texts[0].text,full);assert.equal(r.full,full);},{after:prefix+"…"});
+  const split='<section><div dir="auto">'+prefix+'</div><div dir="auto">42 m2. 2 pokoje.</div><div dir="auto">Cena 319000 zł.</div></section>';
+  await check("split sale without photos",split,r=>{assert.equal(r.rows[0].price,319000);assert.equal(r.rows[0].area,42);assert.equal(r.previews,1);});
+  await check("inline key emoji and collapsed spaces",'<div dir="auto"><img width="16" height="16" alt="🔑">'+full.replace("Cena ","Cena   ")+'</div>',r=>{assert.equal(r.rows[0].price,319000);assert.equal(r.previews,1);});
+  await check("deep own description",'<div>'.repeat(16)+text+'</div>'.repeat(16),r=>assert.equal(r.texts[0].text,full));
   for(const [name,body] of [
+   ["price from comment",'<section><div dir="auto">'+prefix+' 42 m2</div><div role="comment" dir="auto">Cena 999999 zł</div></section>'],
+   ["two unrelated prices",'<section><div dir="auto">'+prefix+' 42 m2</div><div dir="auto">Cena 310000 zł</div><div dir="auto">Cena 420000 zł</div></section>'],
    ["comment body",'<div role="comment">'+text+'</div>'],
    ["quoted body",'<blockquote>'+text+'</blockquote>'],
    ["form body",'<form>'+text+'<input></form>'],
