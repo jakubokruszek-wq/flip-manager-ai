@@ -15,7 +15,7 @@ object BackgroundPosterOcr {
     suspend fun run(rows:List<DesktopRow>,alive:()->Boolean,available:(String)->Int,
                     read:suspend(String,Int)->String?,project:suspend(String,List<String>)->DesktopRow?,
                     now:()->Long,progress:(String)->Unit={},
-                    retryPoster:(suspend(String)->String?)?=null):List<DesktopRow> {
+                    retryPoster:(suspend(String)->String?)?=null, audit:(String,String)->Unit={_,_->}):List<DesktopRow> {
         val start=now();var count=0
         val result=rows.toMutableList()
         for((index,row) in rows.withIndex()){
@@ -25,13 +25,14 @@ object BackgroundPosterOcr {
             val texts=mutableListOf<String>()
             for(slot in 0 until available(row.postId).coerceIn(0,3)){
                 if(!alive()||now()-start>=45000||count>=20)break
-                count++;progress("OCR")
+                count++;audit(row.postId,"attempt");progress("OCR")
                 val text=try{withTimeoutOrNull((45000-(now()-start)).coerceIn(1,12000)){read(row.postId,slot)}?.take(12000)?.trim()}catch(e:CancellationException){throw e}catch(_:Exception){null}
+                if(!text.isNullOrBlank())audit(row.postId,"text")
                 if(!text.isNullOrBlank()&&texts.sumOf{it.length}+text.length<=24000)texts.add(text)
             }
             if(texts.isNotEmpty()&&alive()){
                 val projected=try{project(row.postId,texts)}catch(e:CancellationException){throw e}catch(_:Exception){null}
-                if(alive())result[index]=merge(row,projected)
+                if(alive()){result[index]=merge(row,projected);if(OfferQuality.confirmedSale(result[index]))audit(row.postId,"sale")}
             }
         }
         // Give original crops priority. A retry uses the same time and image budgets.
@@ -41,13 +42,14 @@ object BackgroundPosterOcr {
             val remaining=45000-(now()-start)
             if(remaining<=0)break
             count++
+            audit(row.postId,"attempt")
             progress("OCR")
             try{
                 val candidate=withTimeoutOrNull(minOf(remaining,12000L)){
                     val text=retryPoster(row.postId)?.trim()?.take(12000)
-                    if(text.isNullOrEmpty()||!alive())null else project(row.postId,listOf(text))
+                    if(text.isNullOrEmpty()||!alive())null else {audit(row.postId,"text");project(row.postId,listOf(text))}
                 }
-                if(alive()&&candidate?.price!=null&&candidate.area!=null)result[index]=merge(row,candidate)
+                if(alive()&&candidate?.price!=null&&candidate.area!=null){result[index]=merge(row,candidate);if(OfferQuality.confirmedSale(result[index]))audit(row.postId,"sale")}
             }catch(e:CancellationException){throw e}catch(_:Exception){continue}
         }
         return result

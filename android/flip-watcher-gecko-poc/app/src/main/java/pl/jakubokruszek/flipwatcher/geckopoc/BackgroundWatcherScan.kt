@@ -125,6 +125,13 @@ class BackgroundWatcherScan(private val context:Context) {
                 check(live()&&result.reason=="DONE"){load.reason?:"SCAN_"+result.reason}
                 val sourceRows=checkNotNull(result.reply).rows
                 fun feedCrops(id:String)=images.ocrRows(id).ifEmpty{images.uploadRows(id)}
+                val ocrAudit=mutableMapOf<String,Int>()
+                fun recordOcr(id:String,event:String){
+                    val index=sourceRows.indexOfFirst{it.postId==id}
+                    if(index !in 0..49)return
+                    val key="ocr"+event.replaceFirstChar{it.uppercase()}+(if(index<25)"Low" else "High")
+                    ocrAudit[key]=(ocrAudit[key]?:0) or (1 shl (index%25))
+                }
                 val feedRows=BackgroundPosterOcr.run(sourceRows,::live,{feedCrops(it).size},
                     read={id,slot->feedCrops(id).getOrNull(slot)?.let{crop->
                         val owned=if(crop.width<=192&&crop.height<=144)
@@ -134,7 +141,7 @@ class BackgroundWatcherScan(private val context:Context) {
                     }},
                     project={id,texts->GeckoHost.background.ocrFields(id,texts,true,group.id)},
                     now={android.os.SystemClock.elapsedRealtime()},progress=progress,
-                    retryPoster={id->feedCrops(id).firstOrNull()?.let{LocalOcr.readOwned(LocalOcr.posterCopy(it))}})
+                    retryPoster={id->feedCrops(id).firstOrNull()?.let{LocalOcr.readOwned(LocalOcr.posterCopy(it))}},audit=::recordOcr)
                 check(live()){load.reason?:"CANCELLED"}
                 channel.viewportBridge?.close()
                 // Reuse the source deadline for exact-permalink recovery and new crops.
@@ -174,7 +181,7 @@ class BackgroundWatcherScan(private val context:Context) {
                 val counts=channel.lastViewportCaptureCounts
                 val keys=listOf("groupCaptureAttempts","groupCaptureInactive","groupCaptureAspect","groupCaptureFrame","groupCaptureLate","groupCaptureError","groupCapturePending","groupCaptureCommitted")
                 SavedResult(System.currentTimeMillis(),rows,emptyList(),photos,texts,
-                    checkNotNull(result.reply).stats+detailStats+mapOf("dataNoText" to rows.count{it.qualification=="NO_TEXT"})+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to frames(),"groupSurfaceResets" to surfaceResets,"groupRenderTextFallback" to if(rendered)0 else 1,"groupReaderErrors" to checkNotNull(surface).acquisitionErrors,"renderRuntimePaused" to (GeckoBackgroundLease.snapshot()["runtimePaused"]?:0))+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
+                    checkNotNull(result.reply).stats+detailStats+ocrAudit+mapOf("dataNoText" to rows.count{it.qualification=="NO_TEXT"})+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to frames(),"groupSurfaceResets" to surfaceResets,"groupRenderTextFallback" to if(rendered)0 else 1,"groupReaderErrors" to checkNotNull(surface).acquisitionErrors,"renderRuntimePaused" to (GeckoBackgroundLease.snapshot()["runtimePaused"]?:0))+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
             }catch(e:Exception){throw RenderDiagnostics.failure(context,"GROUP",e,observation,surface,surfaceResets)}finally {
                 releaseFeed()
                 images.clear()

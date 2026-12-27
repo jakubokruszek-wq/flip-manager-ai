@@ -13,7 +13,7 @@ object WatcherCaptureReport {
     // optional detail counters; never reject an otherwise valid report at 161 fields.
     internal fun evidenceStats(stats:Map<String,Int>):Map<String,Int> {
         if(stats.size<=152)return stats
-        val essential=setOf("photoDetailRow1","photoDetailRow2","photoDetailRow3","photoDetailReason1","photoDetailReason2","photoDetailReason3","groupRenderedFrames","profileRenderedFrames","groupSurfaceResets","profileSurfaceResets","groupRenderTextFallback","profileRenderTextFallback","groupReaderErrors","profileReaderErrors","renderRuntimePaused","pageVisible","pageFocused","verified","desktop","viewportReady","scrollMoves","scrollSteps","profileIdReason")
+        val essential=setOf("ocrAttemptLow","ocrAttemptHigh","ocrTextLow","ocrTextHigh","ocrSaleLow","ocrSaleHigh","photoDetailRow1","photoDetailRow2","photoDetailRow3","photoDetailReason1","photoDetailReason2","photoDetailReason3","groupRenderedFrames","profileRenderedFrames","groupSurfaceResets","profileSurfaceResets","groupRenderTextFallback","profileRenderTextFallback","groupReaderErrors","profileReaderErrors","renderRuntimePaused","pageVisible","pageFocused","verified","desktop","viewportReady","scrollMoves","scrollSteps","profileIdReason")
         return stats.entries.sortedBy{if(it.key in essential)0 else if(it.value!=0)1 else 2}.take(152).associate{it.key to it.value}
     }
     fun cycle(key:String)="capture-2/reader6/"+key

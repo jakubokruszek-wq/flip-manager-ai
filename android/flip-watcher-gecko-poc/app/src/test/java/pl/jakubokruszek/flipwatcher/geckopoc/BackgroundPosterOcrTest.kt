@@ -5,6 +5,15 @@ import org.junit.Test
 class BackgroundPosterOcrTest {
  private fun row()=DesktopRow("1655103482946823","https://www.facebook.com/groups/297408205383031/posts/1655103482946823/","DOM",null,"NONE",null,null,null,null,null,"UNKNOWN",false,1,"NO_TEXT")
  private fun sale()=row().copy(price=368000.0,priceSource="THOUSANDS_TOTAL",area=62.4,intent="SELL_PROPERTY",usable=true,qualification="CANDIDATE")
+ @Test fun auditDistinguishesAttemptTextAndConfirmedSale()=runBlocking {
+  val events=mutableListOf<String>()
+  val unknown=row()
+  val result=BackgroundPosterOcr.run(listOf(unknown),{true},{1},
+   read={_,_->"Sprzedam 37m2"},project={_,_->sale()},now={0},
+   audit={id,event->assertEquals(unknown.postId,id);events.add(event)})
+  assertEquals(listOf("attempt","text","sale"),events)
+  assertEquals("SELL_PROPERTY",result.first().intent)
+ }
  @Test fun retryOnlyUnresolvedOwnPosterWithinBudget()=runBlocking {
   var retries=0
   val unknown=row()
