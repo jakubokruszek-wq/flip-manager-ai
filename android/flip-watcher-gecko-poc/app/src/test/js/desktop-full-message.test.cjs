@@ -102,3 +102,18 @@ test('ordinary posts retain their complete own text; network and borrowed messag
  m.add({postId:id,permalink:url,text:'Komentarz innego autora',media:[],__structuredDiagnostics:{structuredTextPath:'shared_story.message'}},'NETWORK');
  assert.equal(m.postTexts()[0].text,text);
 });
+
+test('delayed expansion is read before the source scrolls away, within its existing deadline',async()=>{
+ const h=env();let clock=0,expandedAt=null;
+ const full='Sprzedam mieszkanie 42m2. Cena 319000 zł. 2 pokoje. ul. Testowa 12.';
+ h.button.click=()=>{expandedAt=clock+450;};
+ const nonce='12345678-1234-1234-1234-123456789012';
+ Object.assign(h.w,{location:{href:`https://www.facebook.com/groups/${group}/`},performance:{timeOrigin:1000,now:()=>clock},scrollY:0,scrollBy(){},setTimeout(fn,ms){queueMicrotask(()=>{clock+=ms;if(expandedAt!==null&&clock>=expandedAt)h.message.innerText=full;fn();});return 1},FlipDesktopNotice:require('../../main/extension/desktop-notice.js'),FlipVisiblePosts:{watch:()=>()=>{}}});
+ h.doc.querySelectorAll=s=>s==='[role="article"],article'?[h.card]:[];
+ h.doc.scrollingElement={scrollHeight:800,clientHeight:800};
+ h.card.getBoundingClientRect=()=>({width:700,height:100,left:0,right:700,top:0,bottom:100});
+ const send=async m=>m.type==='desktopContext'?{active:true,nonce}:m.type==='confirmDesktop'?{confirmed:true}:m.type==='readDesktop'?{status:'OK',rows:[],stats:{...p.zero(),verified:1}}:{};
+ const r=await p.run(h.w,{consent:true,messageConsent:true,includePostText:true,nonce,groupId:group,documentAfter:500,remainingMs:6000,baselineScroll:true},core,fields,()=>true,send,()=>{});
+ assert.equal(r.status,'OK');assert.equal(r.stats.textExpanded,1);
+ assert.equal(r.postTexts[0].text,full);assert(clock<=6000);
+});

@@ -693,12 +693,16 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
     const expanded=await expandOwnMessage(w,core,m.groupId,new Set(model.rows().map(r=>r.postId)),textExpansions,model.stats,active,()=>!invalid&&safe(m));
     if(expanded==='CONTEXT')return empty('CONTEXT');
     if(expanded&&typeof expanded==='object'){
-     await pause(Math.min(150,Math.max(0,scrollEnd-w.performance.now())));if(!await active())return empty('CONTEXT');
-     const cards=containers.list(w.document);if(cards.length>100)return empty('CONTEXT');
-     const current=Array.from(cards).filter(c=>c.ownerDocument===w.document&&c.isConnected!==false&&!containers.owner(c.parentElement)&&!c.closest(textForbidden)&&ownCardId(c,core,m.groupId)===expanded.id);
-     if(current.length!==1)return empty('CONTEXT');
-     if(ownMessageText(current[0]).length>expanded.before.length)model.stats.textExpanded++;
-     readDOM(w,model,core,m.groupId);
+     // React may populate the expanded message after the first frame.
+     // Wait within the original source deadline before scrolling it away.
+     for(let attempt=0;attempt<6&&w.performance.now()<scrollEnd;attempt++){
+      await pause(Math.min(150,Math.max(0,scrollEnd-w.performance.now())));if(!await active())return empty('CONTEXT');
+      const cards=containers.list(w.document);if(cards.length>100)return empty('CONTEXT');
+      const current=Array.from(cards).filter(c=>c.ownerDocument===w.document&&c.isConnected!==false&&!containers.owner(c.parentElement)&&!c.closest(textForbidden)&&ownCardId(c,core,m.groupId)===expanded.id);
+      if(current.length!==1)return empty('CONTEXT');
+      readDOM(w,model,core,m.groupId);
+      if(ownMessageText(current[0]).length>expanded.before.length){model.stats.textExpanded++;break;}
+     }
     }
    }
    model.stats.viewportHeight=Math.min(10000,Math.round(w.innerHeight));model.stats.visualViewportHeight=Math.min(10000,Math.round(w.visualViewport?.height||w.innerHeight));
