@@ -151,7 +151,7 @@ function hasListingMedia(n){
  const images=Array.from(n.querySelectorAll('img'));
  return images.length>32||images.some(img=>{
   const rect=img.getBoundingClientRect();
-  return !(rect.width>0&&rect.width<=32&&rect.height>0&&rect.height<=32&&
+  return !(rect.width<=32&&rect.height<=32&&img.width<=32&&img.height<=32&&
    /^\p{Extended_Pictographic}[\uFE0F\u200D\p{Emoji_Modifier}\p{Extended_Pictographic}]*$/u.test(img.alt||''));
  });
 }
