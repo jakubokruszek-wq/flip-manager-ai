@@ -68,6 +68,7 @@ jobs:
             npx playwright install --with-deps chromium
           fi
           node android/flip-watcher-gecko-poc/app/src/test/browser/profile-preview.browser.cjs
+          node android/flip-watcher-gecko-poc/app/src/test/browser/group-own-message.browser.cjs
 
   build:
     name: Compile, unit tests, APK

@@ -504,7 +504,7 @@ function plainOwnMessageNodes(card){
   const controls=Array.from(n.querySelectorAll('button,[role="button"]'));
   if(controls.length>1||controls.some(button=>containers.owner(button)!==card||button.closest(textForbidden)||button.closest('a[href]')||button.hasAttribute?.('href')||!disclosureBinding(button,n,card)))continue;
   const style=w.getComputedStyle(n),r=n.getBoundingClientRect();
-  if(style.display==='none'||/hidden|collapse/.test(style.visibility)||Number(style.opacity??1)<=0||r.width<200||r.height<20)continue;
+  if(style.display==='none'||/hidden|collapse/.test(style.visibility)||Number(style.opacity??1)<=0||r.width<200||r.height<=0)continue;
   const text=ownMessageNodeText(n,card);
   if(text.length<25||text.length>12000)continue;
   const f=fields.previewFields({postText:text});
