@@ -132,12 +132,13 @@ class BackgroundWatcherScan(private val context:Context) {
                     val key="ocr"+event.replaceFirstChar{it.uppercase()}+(if(index<25)"Low" else "High")
                     ocrAudit[key]=(ocrAudit[key]?:0) or (1 shl (index%25))
                 }
+                val firstImages=mutableMapOf<String,Bitmap>()
                 val feedRows=BackgroundPosterOcr.run(sourceRows,::live,{feedCrops(it).size},
                     read={id,slot->feedCrops(id).getOrNull(slot)?.let{crop->
                         val owned=if(crop.width<=192&&crop.height<=144)
                             Bitmap.createScaledBitmap(crop,crop.width*3,crop.height*3,true)
                         else crop.copy(Bitmap.Config.ARGB_8888,false)
-                        owned?.let{LocalOcr.readOwned(it)}
+                        owned?.let{if(!fixture&&slot==0)firstImages[id]=crop;LocalOcr.readOwned(it)}
                     }},
                     project={id,texts->GeckoHost.background.ocrFields(id,texts,true,group.id)},
                     now={android.os.SystemClock.elapsedRealtime()},progress=progress,
@@ -176,6 +177,17 @@ class BackgroundWatcherScan(private val context:Context) {
                 val byId=projected.associateBy{it.postId}
                 val rows=enriched.map{byId[it.postId]?:it}
                 check(live()){load.reason?:"CANCELLED"}
+                if(firstImages.isNotEmpty())withContext(Dispatchers.IO){
+                    runCatching{WatcherOutbox(context).use{db->
+                        for((index,row) in rows.withIndex()){
+                            if(android.os.SystemClock.elapsedRealtime()>=sourceDeadline-5000L)break
+                            val crop=firstImages[row.postId]?:continue
+                            if(crop.isRecycled||row.intent!="UNKNOWN")continue
+                            val mask=ocrAudit[if(index<25)"ocrTextLow" else "ocrTextHigh"]?:0
+                            OcrGallery.keep(db,group,row,crop,(mask and (1 shl (index%25)))!=0)
+                        }
+                    }}
+                }
                 val photos=BackgroundPhotoEncoding.encode(rows,images)
                 check(live()){load.reason?:"CANCELLED"}
                 val counts=channel.lastViewportCaptureCounts

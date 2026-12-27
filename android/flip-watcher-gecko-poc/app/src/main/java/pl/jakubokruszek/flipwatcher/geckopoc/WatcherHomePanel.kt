@@ -28,6 +28,7 @@ internal class WatcherHomePanel(context:Context,onStart:()->Unit,onStop:()->Unit
         add(body,WatcherUi.label(context,"Oferty z Facebooka w jednym miejscu",14f,muted=true),2)
         val scan=WatcherUi.column(context,18,true);add(scan,badge,0);add(scan,phase,8);add(scan,progress);add(scan,counts)
         add(scan,start,16);add(scan,stop,8);add(scan,action("Zobacz postęp i wyniki","workspace.progress",false,onProgress),8)
+        add(scan,action("Zdjęcia bez rozpoznanej oferty","workspace.ocr.gallery"){(context as? androidx.lifecycle.LifecycleOwner)?.let{OcrGallery.show(context,it)}},8)
         add(scan,WatcherUi.label(context,"Skan działa w tle. Po uruchomieniu Watcher przejdzie na pulpit telefonu.",13f,muted=true),10);add(body,scan,20)
         val plan=WatcherUi.column(context);add(plan,WatcherUi.label(context,"Harmonogram",18f,bold=true),0);add(plan,hours,8);add(plan,next,4);add(plan,action("Zmień liczbę i godziny skanów","workspace.schedule.edit",false,onSchedule));add(body,plan,14)
         val manager=WatcherUi.column(context);add(manager,WatcherUi.label(context,"Połączenie z Managerem",18f,bold=true),0);add(manager,connection,8);add(manager,action("Połącz lub synchronizuj","workspace.connect",false,onConnection));add(body,manager,14)

@@ -14,6 +14,27 @@ class BackgroundMissingPhotoInstrumentedTest {
     private val context:Context=ApplicationProvider.getApplicationContext()
     private val group="1234567890123";private val id="1655103482946827"
     private fun row()=DesktopRow(id,"https://www.facebook.com/groups/$group/posts/$id/","DOM",319000.0,"EXPLICIT_TOTAL",42.0,2,null,null,null,"SELL_PROPERTY",true,0,"CANDIDATE")
+    @Test fun galleryRoundTripUsesFirstCropAndLocalClear(){
+        val isolated=object:android.content.ContextWrapper(context){
+            override fun openOrCreateDatabase(name:String,mode:Int,factory:android.database.sqlite.SQLiteDatabase.CursorFactory?,errorHandler:android.database.DatabaseErrorHandler?)=
+                super.openOrCreateDatabase("ocr-gallery-test.db",mode,factory,errorHandler)
+            override fun getDatabasePath(name:String)=super.getDatabasePath("ocr-gallery-test.db")
+        }
+        val bitmap=android.graphics.Bitmap.createBitmap(160,120,android.graphics.Bitmap.Config.ARGB_8888)
+        try{
+            WatcherOutbox(isolated).use{db->
+                OcrGallery.keep(db,WatcherGroup(group,"Test"),row(),bitmap,false)
+                assertFalse(bitmap.isRecycled)
+                val entry=checkNotNull(db.preview("gallery/$group/$id"))
+                assertFalse(entry.getBoolean("text"))
+                val bytes=android.util.Base64.decode(entry.getString("jpeg"),android.util.Base64.NO_WRAP)
+                val copy=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size)
+                assertEquals(480,copy.width);assertEquals(360,copy.height);copy.recycle()
+                assertEquals(context.getDatabasePath("ocr-gallery-test.db").absolutePath,db.writableDatabase.path)
+                db.clearPreviews();assertTrue(db.previewKeys().isEmpty())
+            }
+        }finally{bitmap.recycle();context.deleteDatabase("ocr-gallery-test.db")}
+    }
     private fun server(transform:(String)->String={it})=LoopbackFixtureServer(pages=mapOf("/groups/$group/posts/$id/" to "background-detail-photo")){name->runCatching{transform(context.assets.open(name).bufferedReader().use{it.readText()})}.getOrNull()}
     @Test fun unreadFeedRowRecoversBoundDescriptionOnExactDetail()=runBlocking {
         val server=server()

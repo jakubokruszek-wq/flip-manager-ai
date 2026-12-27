@@ -71,6 +71,34 @@ class WatcherOutbox(context:Context):SQLiteOpenHelper(context,"watcher-outbox-v1
         return String(c.doFinal(bytes.copyOfRange(12,bytes.size)),Charsets.UTF_8)
     }
     /** Body is frozen BEFORE HTTP, with an idempotency key independent of retry time or scan. */
+    // Separate encrypted local cache. No queue state or upload path.
+    private fun gallery():SQLiteDatabase=writableDatabase.apply{
+        execSQL("CREATE TABLE IF NOT EXISTS ocr_gallery (id TEXT PRIMARY KEY, source TEXT NOT NULL, saved_at INTEGER NOT NULL, body BLOB NOT NULL)")
+    }
+    internal fun keepPreview(group:String,post:String,content:JSONObject){
+        val id="gallery/$group/$post"
+        val bytes=seal(id,content.toString().toByteArray())
+        if(bytes.size>800000)return
+        val db=gallery()
+        db.beginTransaction()
+        try{
+            db.execSQL("INSERT OR REPLACE INTO ocr_gallery(id,source,saved_at,body) VALUES(?,?,?,?)",arrayOf<Any>(id,group,System.currentTimeMillis(),bytes))
+            db.execSQL("DELETE FROM ocr_gallery WHERE rowid NOT IN (SELECT rowid FROM ocr_gallery ORDER BY rowid DESC LIMIT 100)")
+            db.execSQL("DELETE FROM ocr_gallery WHERE saved_at<?",arrayOf<Any>(System.currentTimeMillis()-86400000L))
+            db.setTransactionSuccessful()
+        }finally{db.endTransaction()}
+    }
+    internal fun previewKeys():List<Pair<String,Long>>{
+        val db=gallery()
+        db.delete("ocr_gallery","saved_at<?",arrayOf((System.currentTimeMillis()-86400000L).toString()))
+        return db.rawQuery("SELECT id,saved_at FROM ocr_gallery ORDER BY rowid DESC",null).use{c->
+            buildList{while(c.moveToNext())add(c.getString(0) to c.getLong(1))}
+        }
+    }
+    internal fun preview(id:String):JSONObject?=gallery().rawQuery("SELECT body FROM ocr_gallery WHERE id=?",arrayOf(id)).use{c->
+        if(c.moveToFirst())JSONObject(open(id,c.getBlob(0)))else null
+    }
+    internal fun clearPreviews(){gallery().delete("ocr_gallery",null,null)}
     fun enqueue(device:String,group:WatcherGroup,value:SavedResult) {
         require(SavedResultCodec.rows(JSONArray(value.rows.map(SavedResultCodec::row)),group.id,true,group.type=="PROFILE")==value.rows)
         val db=writableDatabase;db.beginTransaction()
@@ -195,6 +223,7 @@ class WatcherOutbox(context:Context):SQLiteOpenHelper(context,"watcher-outbox-v1
             val values=ContentValues().apply{put("state","deleted");put("body",ByteArray(0))}
             db.update("outbox",values,"source=? AND state!='deleted' AND $age",arrayOf(source,before.toString()))
             cleanupReports(source,before,includeUnknown)
+            gallery().delete("ocr_gallery","source=? AND saved_at<?",arrayOf(source,before.toString()))
             db.setTransactionSuccessful();return actual
         }finally{db.endTransaction()}
     }
@@ -203,6 +232,7 @@ class WatcherOutbox(context:Context):SQLiteOpenHelper(context,"watcher-outbox-v1
         val sources=readableDatabase.rawQuery("SELECT DISTINCT source FROM outbox WHERE source IS NOT NULL AND state!='deleted' AND saved_at<?",arrayOf(before.toString())).use{c->buildList{while(c.moveToNext())add(c.getString(0))}}
         for(source in sources)cleanup(source,before,cleanupPreview(source,before))
         cleanupReports(null,before,false)
+        gallery().delete("ocr_gallery","saved_at<?",arrayOf(before.toString()))
         writableDatabase.delete("journal","at<?",arrayOf(before.toString()))
     }
     private fun cleanupReports(source:String?,before:Long,includeUnknown:Boolean){
