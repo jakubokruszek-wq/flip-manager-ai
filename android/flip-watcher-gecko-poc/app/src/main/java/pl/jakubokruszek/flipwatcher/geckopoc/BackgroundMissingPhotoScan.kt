@@ -26,12 +26,19 @@ internal class BackgroundMissingPhotoScan(private val context:Context) {
     }
     private suspend fun runTargets(group:String,rows:List<DesktopRow>,images:DesktopThumbnails,sourceDeadline:Long,
                                    alive:()->Boolean,progress:(String)->Unit,fixtureOrigin:String?):Map<String,Int> = withContext(Dispatchers.Main){
-        BackgroundMissingPhotoPolicy.run(rows,group,{images.rows(it).isNotEmpty()},sourceDeadline,alive,
-            {android.os.SystemClock.elapsedRealtime()}){row,attempt->
+        // Store only a numeric rotation position. No post text, URLs or photos.
+        val rotation=if(fixtureOrigin==null)context.getSharedPreferences("detail_rotation",Context.MODE_PRIVATE) else null
+        val start=rotation?.getInt(group,0)?:0
+        var attemptedUnread=0
+        val stats=BackgroundMissingPhotoPolicy.run(rows,group,{images.rows(it).isNotEmpty()},sourceDeadline,alive,
+            {android.os.SystemClock.elapsedRealtime()},offset=start){row,attempt->
+            if(row.qualification=="NO_TEXT")attemptedUnread++
             progress("READING")
             val target=fixtureOrigin?.let{"$it/groups/$group/posts/${row.postId}/"}?:row.permalink
             capture(group,row,target,images,fixtureOrigin!=null,alive,attempt)
         }
+        if(attemptedUnread>0)rotation?.edit()?.putInt(group,(start+attemptedUnread)%1000000)?.apply()
+        stats
     }
     internal suspend fun captureFixture(group:String,row:DesktopRow,target:String,images:DesktopThumbnails,alive:()->Boolean)=
         withContext(Dispatchers.Main){require(java.net.URI(target).host=="127.0.0.1");capture(group,row,target,images,true,alive,PhotoDetailAttempt())}

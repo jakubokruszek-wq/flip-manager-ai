@@ -14,7 +14,8 @@ object BackgroundPosterOcr {
     }
     suspend fun run(rows:List<DesktopRow>,alive:()->Boolean,available:(String)->Int,
                     read:suspend(String,Int)->String?,project:suspend(String,List<String>)->DesktopRow?,
-                    now:()->Long,progress:(String)->Unit={}):List<DesktopRow> {
+                    now:()->Long,progress:(String)->Unit={},
+                    retryPoster:(suspend(String)->String?)?=null):List<DesktopRow> {
         val start=now();var count=0
         val result=rows.toMutableList()
         for((index,row) in rows.withIndex()){
@@ -32,6 +33,22 @@ object BackgroundPosterOcr {
                 val projected=try{project(row.postId,texts)}catch(e:CancellationException){throw e}catch(_:Exception){null}
                 if(alive())result[index]=merge(row,projected)
             }
+        }
+        // Give original crops priority. A retry uses the same time and image budgets.
+        if(retryPoster!=null)for((index,row) in result.withIndex()){
+            if(!alive()||now()-start>=45000||count>=20)break
+            if(row.qualification!="NO_TEXT"||row.intent!="UNKNOWN"||available(row.postId)==0)continue
+            val remaining=45000-(now()-start)
+            if(remaining<=0)break
+            count++
+            progress("OCR")
+            try{
+                val candidate=withTimeoutOrNull(minOf(remaining,12000L)){
+                    val text=retryPoster(row.postId)?.trim()?.take(12000)
+                    if(text.isNullOrEmpty()||!alive())null else project(row.postId,listOf(text))
+                }
+                if(alive()&&candidate?.price!=null&&candidate.area!=null)result[index]=merge(row,candidate)
+            }catch(e:CancellationException){throw e}catch(_:Exception){continue}
         }
         return result
     }

@@ -112,10 +112,17 @@ class BackgroundWatcherScan(private val context:Context) {
                 val result=DesktopSessionPreview.run(browser,channel,trial,nonce,actualTarget,{current},{load.ready&&live()},fastScroll=true,fixture=fixture,groupId=group.id,alive=::live,includePostText=true,windowMs=150_000)
                 check(live()&&result.reason=="DONE"){load.reason?:"SCAN_"+result.reason}
                 val sourceRows=checkNotNull(result.reply).rows
-                val feedRows=BackgroundPosterOcr.run(sourceRows,::live,{images.ocrRows(it).size},
-                    read={id,slot->images.ocrRows(id).getOrNull(slot)?.copy(Bitmap.Config.ARGB_8888,false)?.let{LocalOcr.readOwned(it)}},
+                fun feedCrops(id:String)=images.ocrRows(id).ifEmpty{images.uploadRows(id)}
+                val feedRows=BackgroundPosterOcr.run(sourceRows,::live,{feedCrops(it).size},
+                    read={id,slot->feedCrops(id).getOrNull(slot)?.let{crop->
+                        val owned=if(crop.width<=192&&crop.height<=144)
+                            Bitmap.createScaledBitmap(crop,crop.width*3,crop.height*3,true)
+                        else crop.copy(Bitmap.Config.ARGB_8888,false)
+                        owned?.let{LocalOcr.readOwned(it)}
+                    }},
                     project={id,texts->GeckoHost.background.ocrFields(id,texts,true,group.id)},
-                    now={android.os.SystemClock.elapsedRealtime()},progress=progress)
+                    now={android.os.SystemClock.elapsedRealtime()},progress=progress,
+                    retryPoster={id->feedCrops(id).firstOrNull()?.let{LocalOcr.readOwned(LocalOcr.posterCopy(it))}})
                 check(live()){load.reason?:"CANCELLED"}
                 channel.viewportBridge?.close()
                 // Reuse the source deadline for exact-permalink recovery and new crops.

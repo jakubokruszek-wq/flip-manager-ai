@@ -33,17 +33,26 @@ internal object BackgroundMissingPhotoPolicy {
     const val TOTAL_MS=40_000L
     const val POST_MS=15_000L
     const val SAVE_RESERVE_MS=15_000L
-    fun candidates(rows:List<DesktopRow>,group:String,hasPhoto:(String)->Boolean):List<DesktopRow> {
+    fun candidates(rows:List<DesktopRow>,group:String,offset:Int=0,hasPhoto:(String)->Boolean):List<DesktopRow> {
         val own=rows.take(50).filter{ReviewDataGate.matches(it.permalink,group,it.postId)}
         val sales=own.filter{OfferQuality.confirmedSale(it)&&!hasPhoto(it.postId)}
         val unread=own.filter{it.intent=="UNKNOWN"&&it.qualification=="NO_TEXT"&&!it.usable}
             .sortedByDescending{it.photos>0||hasPhoto(it.postId)}
-        return (sales+unread).distinctBy{it.postId}.take(MAX_POSTS)
+        // Interleave the front and middle of the feed before advancing on later scans.
+        val split=(unread.size+1)/2
+        val order=buildList<DesktopRow>{
+            for(index in 0 until split){
+                add(unread[index])
+                unread.getOrNull(index+split)?.let{add(it)}
+            }
+        }
+        val start=if(order.isEmpty())0 else offset.coerceAtLeast(0)%order.size
+        return (sales+order.drop(start)+order.take(start)).distinctBy{it.postId}.take(MAX_POSTS)
     }
 
     suspend fun run(rows:List<DesktopRow>,group:String,hasPhoto:(String)->Boolean,sourceDeadline:Long,
-                    alive:()->Boolean,now:()->Long,read:suspend(DesktopRow,PhotoDetailAttempt)->Boolean):Map<String,Int> {
-        val queue=candidates(rows,group,hasPhoto);val started=now()
+                    alive:()->Boolean,now:()->Long,offset:Int=0,read:suspend(DesktopRow,PhotoDetailAttempt)->Boolean):Map<String,Int> {
+        val queue=candidates(rows,group,offset,hasPhoto);val started=now()
         val end=minOf(started+TOTAL_MS,sourceDeadline-SAVE_RESERVE_MS)
         val attempts=mutableListOf<PhotoDetailAttempt>();var completed=0;var failed=0;var unresolved=0
         for(row in queue){

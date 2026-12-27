@@ -4,6 +4,11 @@ const core=globalThis.FlipFacebookCollectorCore,p=require('../../main/extension/
 const id='550000000000081',nonce='12345678-1234-1234-1234-123456789012';
 const message=texts=>({nonce,consent:true,groupId:'lodzsprzedazzakupwynajem',postId:id,texts});
 const read=(texts,reader=ocr.create())=>reader.project(message(texts),core,f,p);
+test('white lettering on Bałuty poster with attached currency and split lines',()=>{
+ const r=read(['SPRZEDAM: Mieszkanie\n2-pokojowe półrozkładowe\nz balkonem do remontu\n37m²\nCENA: 249 000zł\nŁódź-Bałuty']).rows[0];
+ assert.equal(r.intent,'SELL_PROPERTY');assert.equal(r.price,249000);
+ assert.equal(r.area,37);assert.equal(r.rooms,2);assert.equal(r.district,'Bałuty');
+});
 test('OCR unit price and visible area are separate heuristic fields without returning raw text',()=>{
  const r=read(['Sprzedam mieszkanie 65m2. 5383 zł/m2. Łódź-Śródmieście']);assert.equal(r.status,'OK');assert.equal(r.rows[0].area,65);assert.equal(r.rows[0].priceSource,'DERIVED_FROM_PRICE_PER_M2');assert.equal(r.rows[0].price,349895);assert.equal(r.rows[0].rooms,null);assert(!JSON.stringify(r).includes('Sprzedam'));assert(!('text'in r.rows[0]));
 });

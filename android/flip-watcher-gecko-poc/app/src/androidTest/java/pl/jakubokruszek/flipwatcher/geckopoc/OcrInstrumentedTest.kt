@@ -19,6 +19,31 @@ import org.junit.runner.RunWith
 class OcrInstrumentedTest{
  @org.junit.Before fun clearSavedBefore(){ArchiveTestSupport.clear(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext)}
  @org.junit.After fun clearSavedAfter(){ArchiveTestSupport.clear(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext)}
+ @Test fun brightPosterRetryProjectsPriceAreaAndRooms()=runBlocking {
+  withTimeout(40000){
+   ActivityScenario.launch(GeckoTestHostActivity::class.java).use{scenario->
+    lateinit var activity:GeckoTestHostActivity
+    scenario.onActivity{activity=it}
+    withContext(Dispatchers.Main){
+     GeckoHost.collectorExtension(activity)
+     assertTrue(GeckoHost.background.awaitPort(15000))
+     val source=Bitmap.createBitmap(800,650,Bitmap.Config.ARGB_8888)
+     try{
+      val canvas=Canvas(source)
+      canvas.drawColor(Color.rgb(45,65,41))
+      val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.WHITE;textSize=46f;typeface=android.graphics.Typeface.DEFAULT_BOLD}
+      listOf("SPRZEDAM: Mieszkanie","2-pokojowe do remontu","37 m2","CENA: 249 000 zl","Łódź-Bałuty").forEachIndexed{i,line->canvas.drawText(line,25f,80f+i*125f,paint)}
+      val text=LocalOcr.readOwned(LocalOcr.posterCopy(source))
+      assertFalse(source.isRecycled)
+      val result=GeckoHost.background.ocrFields(row().postId,listOf(text),true)
+      assertEquals(text,249000.0,result?.price)
+      assertEquals(text,37.0,result?.area)
+      assertEquals(text,2,result?.rooms)
+     }finally{source.recycle()}
+    }
+   }
+  }
+ }
  @Test fun consumedLargeCropsCanBeReleasedWithoutRecyclingVisibleThumbnails(){
   val store=DesktopThumbnails();val thumbnail=Bitmap.createBitmap(100,100,Bitmap.Config.ARGB_8888);val crop=Bitmap.createBitmap(800,400,Bitmap.Config.ARGB_8888)
   try{assertTrue(store.put("550000000000091",0,thumbnail,crop));assertTrue(store.ocrBytes>0);store.clearOcr();assertEquals(0,store.ocrBytes);assertTrue(crop.isRecycled);assertFalse(thumbnail.isRecycled);assertSame(thumbnail,store.rows("550000000000091").single());store.clearOcr()}

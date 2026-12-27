@@ -5,6 +5,14 @@ import org.junit.Test
 class BackgroundPosterOcrTest {
  private fun row()=DesktopRow("1655103482946823","https://www.facebook.com/groups/297408205383031/posts/1655103482946823/","DOM",null,"NONE",null,null,null,null,null,"UNKNOWN",false,1,"NO_TEXT")
  private fun sale()=row().copy(price=368000.0,priceSource="THOUSANDS_TOTAL",area=62.4,intent="SELL_PROPERTY",usable=true,qualification="CANDIDATE")
+ @Test fun retryOnlyUnresolvedOwnPosterWithinBudget()=runBlocking {
+  var retries=0
+  val unknown=row()
+  val projected=sale().copy(price=249000.0,area=37.0,rooms=2)
+  val result=BackgroundPosterOcr.run(listOf(unknown,sale().copy(postId="1655103482946824")),{true},{1},
+   read={_,_->""},project={_,_->projected},now={0},retryPoster={id->assertEquals(unknown.postId,id);retries++;"Sprzedam 37m2 249000 zł"})
+  assertEquals(1,retries);assertEquals(249000.0,result.first().price);assertEquals(37.0,result.first().area)
+ }
  @Test fun exactPosterBecomesSaleWithActualPhotoAndPreservesUnknownRooms(){val merged=BackgroundPosterOcr.merge(row(),sale());assertEquals(368000.0,merged.price);assertEquals(62.4,merged.area);assertNull(merged.rooms);assertNull(OfferQuality.reason(merged,1));assertEquals("PHOTO_REQUIRED",OfferQuality.reason(merged,0))}
  @Test fun wrongPostGroupConflictingDomAndNegativeIntentNeverPromote(){
   assertEquals(row(),BackgroundPosterOcr.merge(row(),sale().copy(postId="999999")))

@@ -16,6 +16,13 @@ class BackgroundMissingPhotoPolicyTest {
         val picked=BackgroundMissingPhotoPolicy.candidates(listOf(foreign,unread,media,sale),group){false}
         assertEquals(listOf(sale,media,unread),picked)
     }
+    @Test fun sevenUnreadPostsRotateAcrossScansEvenWithTheSameFeedOrder(){
+        val unread=(1..7).map{row("165510348294682$it").copy(intent="UNKNOWN",qualification="NO_TEXT",usable=false,photos=if(it==2)1 else 0)}
+        val batches=listOf(0,3,6).map{offset->BackgroundMissingPhotoPolicy.candidates(unread,group,offset){false}}
+        assertEquals(unread[1],batches.first().first())
+        assertTrue(unread[4] in batches.first())
+        assertEquals(unread.toSet(),batches.flatten().toSet())
+    }
     @Test fun onlyMissingConfirmedOwnSalesAreSelectedAndQueueIsBounded(){
         val rows=listOf(row(),row(),row("1655103482946828"),row("1655103482946829").copy(intent="RENT_OFFER"),row("1655103482946830").copy(qualification="CONFLICT"),row("1655103482946831").copy(permalink="https://www.facebook.com/groups/999999/posts/1655103482946831/"))+ (40..49).map{row("16551034829468$it")}
         val selected=BackgroundMissingPhotoPolicy.candidates(rows,group){it=="1655103482946828"}

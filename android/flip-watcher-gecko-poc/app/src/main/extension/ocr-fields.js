@@ -7,13 +7,16 @@ function create(){const used=new Set();return{project(m,core,fields,preview){
  const model=preview.createModel(core,fields,m.groupId);
  try{for(const original of m.texts){
   // Explicit plural area unit only; do not reinterpret distances "metry od/do" or guess digits.
-  const text=original.replace(/\bzl\b/giu,'zł').replace(/(\d+(?:[.,]\d+)?)\s+metr(?:y|ów|ow)\b(?!\s+(?:od|do)\b)/giu,'$1 m2').replace(/(\d)\s*m\s*2\b/giu,'$1 m²').replace(/\/\s*m\s*2\b/giu,'/m²').replace(/\bcena\s*:?\s*(?=\d[\d .,]*\s*(?:zł|zl|pln)\s*\/\s*m[²2](?![0-9]))/giu,'');
+  const text=original
+   .replace(/(\d)\s*[-–—]\s*pokojowe\b/giu,'$1 pokoje')
+   .replace(/(\d)\s*(?:zł|zl)(?![\p{L}\d])/giu,'$1 zł')
+   .replace(/\bzl\b/giu,'zł').replace(/(\d+(?:[.,]\d+)?)\s+metr(?:y|ów|ow)\b(?!\s+(?:od|do)\b)/giu,'$1 m2').replace(/(\d)\s*m\s*2\b/giu,'$1 m²').replace(/\/\s*m\s*2\b/giu,'/m²').replace(/\bcena\s*:?\s*(?=\d[\d .,]*\s*(?:zł|zl|pln)\s*\/\s*m[²2](?![0-9]))/giu,'');
   model.add({postId:m.postId,permalink:'https://www.facebook.com/groups/'+m.groupId+'/posts/'+m.postId+'/',text,media:[]},'DOM');
  }
  const rows=model.rows(),stats=preview.zero();
  const evidence=m.texts.join('\n');
  for(const r of rows){
-  if(!/\b(?:[1-9]|1[0-9]|20)\s*[-–]?\s*poko[ji]/iu.test(evidence))r.rooms=null;
+  if(!/\b(?:[1-9]|1[0-9]|20)\s*[-–—]?\s*poko[ji]/iu.test(evidence))r.rooms=null;
   if(!/\d(?:[.,]\d+)?\s*m\s*[²2]|\d(?:[.,]\d+)?\s+metr(?:y|ów|ow)\b(?!\s+(?:od|do)\b)/iu.test(evidence))r.area=null;
   if(r.price===null&&r.area===null&&r.rooms===null&&r.qualification==='CANDIDATE')r.qualification='MISSING_FIELDS';
  }
