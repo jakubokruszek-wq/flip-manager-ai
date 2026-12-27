@@ -210,7 +210,7 @@ jobs:
         if: github.ref == 'refs/heads/codex/android-frame-signal-114' || github.ref == 'refs/heads/codex/android-manual-start-116' || github.ref == 'refs/heads/codex/android-home-crash-117' || github.ref == 'refs/heads/codex/android-memory-118' || github.ref == 'refs/heads/codex/android-recovery-119' || github.ref == 'refs/heads/codex/android-profile-repair-120' || github.ref == 'refs/heads/codex/android-photo-profile-121' || github.ref == 'refs/heads/codex/android-profile-photo-122' || github.ref == 'refs/heads/codex/android-workspace-123' || github.ref == 'refs/heads/codex/android-profile-structured-124' || github.ref == 'refs/heads/codex/android-profile-stream-125' || github.ref == 'refs/heads/codex/android-full-post-144'
         run: |
           echo "ORG_GRADLE_PROJECT_GECKO_POC_VERSION_CODE=$((8000 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
-          git fetch --depth=1 origin 4bc39673e8f6fb0eba08294cef441f14bc4b3240
+          git fetch --depth=1 origin 940776563b0ac10d8b56b45282667c83a1b0fa24
           git worktree add ../watcher-upgrade-133 FETCH_HEAD
           (cd ../watcher-upgrade-133/android/flip-watcher-gecko-poc && ./gradlew --no-daemon assembleDebug -PGECKO_POC_VERSION_CODE=8813)
           (cd android/flip-watcher-gecko-poc && ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest -PGECKO_POC_VERSION_CODE=$((8000 + ${{ github.run_number }})))
