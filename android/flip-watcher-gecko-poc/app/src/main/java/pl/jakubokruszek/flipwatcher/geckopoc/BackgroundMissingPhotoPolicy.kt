@@ -64,14 +64,17 @@ internal object BackgroundMissingPhotoPolicy {
             else if(result&&attempt.reason==PhotoDetailReason.CAPTURED)completed++
             else {if(attempt.reason==0)attempt.reason=PhotoDetailReason.EXCEPTION;unresolved++}
         }
+        // One-based index into the report's posts array, zero if no attempt.
+        // Feed enrichment maps without sorting, so each reason stays attributable.
+        fun position(index:Int)=if(index in attempts.indices)rows.indexOfFirst{it.postId==queue[index].postId}+1 else 0
         // 17 detail fields +126 reader +10 renderer +1 elapsed +2 capture time +4 queue =160.
         return mapOf("photoDetailCandidates" to queue.size,"photoDetailAttempts" to attempts.size,
             "photoDetailCompleted" to completed,"photoDetailFailed" to failed,"photoDetailUnresolved" to unresolved,
             "photoDetailElapsedMs" to (now()-started).coerceIn(0,TOTAL_MS).toInt(),
             "photoDetailReason1" to (attempts.getOrNull(0)?.reason?:0),"photoDetailReason2" to (attempts.getOrNull(1)?.reason?:0),"photoDetailReason3" to (attempts.getOrNull(2)?.reason?:0),
             "photoDetailFrames" to attempts.sumOf{it.frames}.coerceIn(0,100_000_000),"photoDetailReadyMs" to (attempts.maxOfOrNull{it.readyMs}?:0),
-            "photoDetailBoundCards" to attempts.sumOf{it.boundCards}.coerceIn(0,10000),"photoDetailImages" to attempts.sumOf{it.images}.coerceIn(0,1500),
-            "photoDetailImageRejected" to attempts.sumOf{it.imageRejected}.coerceIn(0,10000),"photoDetailReaderStage" to (attempts.maxOfOrNull{it.readerStage}?:0),
+            "photoDetailRow1" to position(0),"photoDetailRow2" to position(1),
+            "photoDetailRow3" to position(2),"photoDetailReaderStage" to (attempts.maxOfOrNull{it.readerStage}?:0),
             "photoDetailReadAttempts" to attempts.sumOf{it.readAttempts},"photoDetailImageAttempts" to attempts.sumOf{it.imageAttempts})
     }
 }

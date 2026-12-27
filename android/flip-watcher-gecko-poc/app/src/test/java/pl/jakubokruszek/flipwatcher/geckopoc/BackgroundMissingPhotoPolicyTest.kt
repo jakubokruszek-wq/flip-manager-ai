@@ -39,6 +39,20 @@ class BackgroundMissingPhotoPolicyTest {
         assertEquals(PhotoDetailReason.CAPTURED,stats["photoDetailReason3"])
         assertEquals(17,stats.size)
     }
+    @Test fun detailReasonsPointToOriginalRowsAcrossRotations()=runBlocking {
+        val unread=(1..7).map{row("165510348294682$it").copy(intent="UNKNOWN",qualification="NO_TEXT",usable=false)}
+        val feed=listOf(row().copy(intent="RENT_OFFER"))+unread
+        for(offset in 0..6){
+            val ids=mutableListOf<String>()
+            val stats=BackgroundMissingPhotoPolicy.run(feed,group,{false},175000,{true},{0},offset){r,a->
+                ids.add(r.postId)
+                a.finish(PhotoDetailReason.OWNER_FILTER)
+            }
+            assertEquals(3,ids.size)
+            ids.forEachIndexed{i,id->assertEquals(id,feed[stats.getValue("photoDetailRow${i+1}")-1].postId)}
+            if(offset==0)assertEquals(6,stats["photoDetailRow2"])
+        }
+    }
     @Test fun sourceDeadlineReserveAndCancellationPreventFurtherWork()=runBlocking {
         var calls=0;val rows=listOf(row())
         val stats=BackgroundMissingPhotoPolicy.run(rows,group,{false},29999,{true},{0}){_,attempt->calls++;attempt.finish(PhotoDetailReason.CAPTURED)}

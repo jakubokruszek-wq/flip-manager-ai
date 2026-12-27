@@ -43,8 +43,8 @@ function create(){const used=new Set();return {async read(w,m,core,preview,exact
   let u;try{u=new URL(preview.photoAnchorHref(a)||'',w.location.href);}catch{return null;}
   if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash||!['facebook.com','www.facebook.com','m.facebook.com'].includes(u.hostname)||u.searchParams.has('comment_id')||u.searchParams.has('reply_comment_id'))return null;
   const direct=exact(u.href,m.groupId,m.postId,false);
-  // pcb is the explicit enclosing post on this photo link; fbid remains media-only.
-  const album=/^\/photo(?:\.php)?\/?$/i.test(u.pathname)&&u.searchParams.getAll('set').length===1&&u.searchParams.get('set')==='pcb.'+m.postId&&u.searchParams.getAll('fbid').length===1&&/^\d{5,30}$/.test(u.searchParams.get('fbid')||'')&&!u.searchParams.has('story_fbid');
+  // pcb and gm identify the explicit enclosing post on this photo link; fbid remains media-only.
+  const album=/^\/photo(?:\.php)?\/?$/i.test(u.pathname)&&u.searchParams.getAll('set').length===1&&['pcb.'+m.postId,'gm.'+m.postId].includes(u.searchParams.get('set'))&&u.searchParams.getAll('fbid').length===1&&/^\d{5,30}$/.test(u.searchParams.get('fbid')||'')&&!u.searchParams.has('story_fbid');
   if(!direct&&!album)return null;
   const scope=n.closest('main,[role="main"]')||n.closest('[role="dialog"]');
   if(!scope||scope.ownerDocument!==w.document||scope.isConnected===false||!scope.contains(n)||scope.closest(excluded))return null;

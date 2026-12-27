@@ -211,3 +211,11 @@ test('a FeedUnit with foreign post identity or excluded image never supplies a c
  const foreign=ownFeedUnitEnv();foreign.anchor.href=link.replace(id,'550000000000092');assert.equal((await foreign.run()).count,0);assert.equal(foreign.calls.length,0);
  const comment=ownFeedUnitEnv(),closest=comment.image.closest;comment.image.closest=s=>s.includes('[role="comment"]')?{}:closest(s);assert.equal((await comment.run()).count,0);assert.equal(comment.calls.length,0);
 });
+
+
+test('group photo link with matching own Story asset can use another image rendition',async()=>{
+ const h=ownAssetEnv(true);h.photoAnchor.href=h.photoAnchor.href.replace('pcb.','gm.');
+ const r=await h.run();assert.equal(r.reason,'CAPTURED');assert.equal(r.details.anchorOwner,1);
+ const b=ownAssetEnv(true);b.photoAnchor.href=b.photoAnchor.href.replace('pcb.'+id,'gm.550000000000092');
+ assert.equal((await b.run()).count,0);
+});

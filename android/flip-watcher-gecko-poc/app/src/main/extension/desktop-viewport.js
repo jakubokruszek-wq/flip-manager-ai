@@ -130,9 +130,10 @@ function postAlbum(href,mediaId){
  try{
   const u=new URL(href);
   if(!/^\/photo(?:\.php)?\/?$/.test(u.pathname))return null;
+  if(u.hash||['comment_id','reply_comment_id','story_fbid'].some(k=>u.searchParams.has(k)))return null;
   const sets=u.searchParams.getAll('set');
   if(sets.length!==1||u.searchParams.getAll('fbid').length!==1)return null;
-  return /^pcb\.(\d{5,30})$/.exec(sets[0])?.[1]||null;
+  return /^(?:pcb|gm)\.(\d{5,30})$/.exec(sets[0])?.[1]||null;
  }catch{return null;}
 }
 function mediaOwner(item,lookup){

@@ -59,3 +59,14 @@ test('album cannot override a foreign post, blocked region, changed source or am
  h.state.unit={querySelectorAll:()=>[{href:'https://www.facebook.com/groups/foreign/posts/'+id+'/'}]};
  assert.equal(h.shot([]),null);
 });
+
+
+test('group album identifies a retained post without treating comments or replies as photos',()=>{
+ const h=env();h.anchor.href+='&set=gm.'+id;
+ const shot=h.shot([]);assert(shot);assert.equal(shot.tiles[0].postId,id);
+ for(const tail of ['&comment_id=123456','&reply_comment_id=123456','&story_fbid=123456','#reply','&set=gm.'+id]){
+  const b=env();b.anchor.href+='&set=gm.'+id+tail;assert.equal(b.shot([]),null);
+ }
+ h.anchor.href=h.anchor.href.replace('gm.'+id,'gm.550000000000092');
+ assert(!shot.valid([]));assert.equal(h.shot([]),null);
+});
