@@ -10,8 +10,11 @@ import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 
-/** One fresh document per exact saved group permalink. Feed text and facts stay untouched. */
+/** One fresh document per exact saved group permalink. Recover only exact, independently confirmed sales. */
 internal class BackgroundMissingPhotoScan(private val context:Context) {
+    val recovered=mutableMapOf<String,ReviewPostReply>()
+    val captured=mutableSetOf<String>()
+
     suspend fun run(group:String,rows:List<DesktopRow>,images:DesktopThumbnails,sourceDeadline:Long,
                     alive:()->Boolean,progress:(String)->Unit={}):Map<String,Int> =
         runTargets(group,rows,images,sourceDeadline,alive,progress,null)
@@ -92,7 +95,7 @@ internal class BackgroundMissingPhotoScan(private val context:Context) {
                 attempt.stage=3;delay(if(readAttempt==0)400 else 600)
                 if(!bound())return stopped()
                 attempt.readAttempts++
-                val detail=channel.reviewPost(row,current,true,group)
+                val detail=channel.recoverPost(row,current,group)
                 if(!bound())return stopped()
                 if(detail==null)return attempt.finish(when(channel.reviewFailureReason){
                     "REPLY_TIMEOUT"->PhotoDetailReason.REPLY_TIMEOUT;"READER_ERROR"->PhotoDetailReason.READER_ERROR
@@ -109,6 +112,15 @@ internal class BackgroundMissingPhotoScan(private val context:Context) {
                 val detailRow=detail.row?:return attempt.finish(PhotoDetailReason.ROW_MISMATCH)
                 if(detailRow.postId!=row.postId||detailRow.permalink!=row.permalink)return attempt.finish(PhotoDetailReason.ROW_MISMATCH)
                 if(!detail.bound){reason=PhotoDetailReason.OWN_POST_MISSING;continue}
+                if(detail.textRead&&OfferQuality.confirmedSale(detailRow)&&
+                    BackgroundPosterOcr.merge(row,detailRow).let{OfferQuality.confirmedSale(it)}){
+                    val previous=recovered[row.postId]
+                    if(previous==null||previous.ownText==null&&detail.ownText!=null)recovered[row.postId]=detail
+                }
+                if(images.rows(row.postId).isNotEmpty()){
+                    if(detail.textRead)break
+                    continue
+                }
                 attempt.stage=4;attempt.imageAttempts++
                 val accepted=channel.reviewBackgroundImages(row,current,surface,staged,group,::bound)
                 currentCoroutineContext().ensureActive()
@@ -120,7 +132,9 @@ internal class BackgroundMissingPhotoScan(private val context:Context) {
                 if(reason==PhotoDetailReason.CAPTURED){
                     attempt.stage=5
                     if(staged.rows(row.postId).size!=1)return attempt.finish(PhotoDetailReason.IMAGE_PROTOCOL)
-                    return attempt.finish(if(images.replacePostFrom(row.postId,staged))PhotoDetailReason.CAPTURED else PhotoDetailReason.COPY_FAILED)
+                    if(!images.replacePostFrom(row.postId,staged))return attempt.finish(PhotoDetailReason.COPY_FAILED)
+                    captured.add(row.postId)
+                    return attempt.finish(PhotoDetailReason.CAPTURED)
                 }
                 // A missing root/media source at interactive can hydrate shortly.
                 // Occlusion/ambiguous ownership are final; retries cannot make them proof.

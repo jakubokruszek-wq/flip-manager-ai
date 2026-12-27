@@ -8,6 +8,14 @@ import org.junit.Test
 class BackgroundMissingPhotoPolicyTest {
     private val group="1234567890123"
     private fun row(id:String="1655103482946827")=DesktopRow(id,"https://www.facebook.com/groups/$group/posts/$id/","DOM",319000.0,"EXPLICIT_TOTAL",42.0,2,null,null,null,"SELL_PROPERTY",true,0,"CANDIDATE")
+    @Test fun prioritizeConfirmedSalesThenUnreadWithMediaAndRejectForeignPosts(){
+        val unread=row().copy(intent="UNKNOWN",qualification="NO_TEXT",usable=false,price=null,area=null)
+        val media=row("1655103482946828").copy(intent="UNKNOWN",qualification="NO_TEXT",usable=false,photos=1)
+        val sale=row("1655103482946829")
+        val foreign=unread.copy(permalink=unread.permalink.replace(group,"9999999"))
+        val picked=BackgroundMissingPhotoPolicy.candidates(listOf(foreign,unread,media,sale),group){false}
+        assertEquals(listOf(sale,media,unread),picked)
+    }
     @Test fun onlyMissingConfirmedOwnSalesAreSelectedAndQueueIsBounded(){
         val rows=listOf(row(),row(),row("1655103482946828"),row("1655103482946829").copy(intent="RENT_OFFER"),row("1655103482946830").copy(qualification="CONFLICT"),row("1655103482946831").copy(permalink="https://www.facebook.com/groups/999999/posts/1655103482946831/"))+ (40..49).map{row("16551034829468$it")}
         val selected=BackgroundMissingPhotoPolicy.candidates(rows,group){it=="1655103482946828"}

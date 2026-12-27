@@ -112,23 +112,46 @@ class BackgroundWatcherScan(private val context:Context) {
                 val result=DesktopSessionPreview.run(browser,channel,trial,nonce,actualTarget,{current},{load.ready&&live()},fastScroll=true,fixture=fixture,groupId=group.id,alive=::live,includePostText=true,windowMs=150_000)
                 check(live()&&result.reason=="DONE"){load.reason?:"SCAN_"+result.reason}
                 val sourceRows=checkNotNull(result.reply).rows
-                val rows=BackgroundPosterOcr.run(sourceRows,::live,{images.ocrRows(it).size},
+                val feedRows=BackgroundPosterOcr.run(sourceRows,::live,{images.ocrRows(it).size},
                     read={id,slot->images.ocrRows(id).getOrNull(slot)?.copy(Bitmap.Config.ARGB_8888,false)?.let{LocalOcr.readOwned(it)}},
                     project={id,texts->GeckoHost.background.ocrFields(id,texts,true,group.id)},
                     now={android.os.SystemClock.elapsedRealtime()},progress=progress)
                 check(live()){load.reason?:"CANCELLED"}
                 channel.viewportBridge?.close()
-                // The feed result already exists. Only unresolved recognized sales get
-                // a bounded exact-permalink pass; detail failures cannot erase that result.
+                // Reuse the source deadline for exact-permalink recovery and new crops.
                 browser.setFocused(false);browser.setActive(false)
-                val detailStats=if(fixture||!rendered)emptyMap()else BackgroundMissingPhotoScan(context).run(group.id,rows,images,sourceDeadline,::live,progress)
+                val recovery=BackgroundMissingPhotoScan(context)
+                val detailStats=if(fixture||!rendered)emptyMap()else recovery.run(group.id,feedRows,images,sourceDeadline,::live,progress)
+                val texts=checkNotNull(result.reply).postTexts.toMutableMap()
+                var remaining=64000-texts.values.sumOf{it.length}
+                val enriched=feedRows.map{row->
+                    val detail=recovery.recovered[row.postId]?:return@map row
+                    val merged=BackgroundPosterOcr.merge(row,detail.row)
+                    val body=detail.ownText
+                    if(OfferQuality.confirmedSale(merged)&&body!=null&&body.length in 25..remaining&&row.postId !in texts){
+                        texts[row.postId]=body
+                        remaining-=body.length
+                    }
+                    merged
+                }
+                val budget=sourceDeadline-android.os.SystemClock.elapsedRealtime()-BackgroundMissingPhotoPolicy.SAVE_RESERVE_MS
+                val fresh=enriched.filter{it.postId in recovery.captured}
+                val projected=if(fresh.isEmpty()||budget<=0)emptyList() else kotlinx.coroutines.withTimeoutOrNull(minOf(budget,12000L)){
+                    fun crops(id:String)=images.ocrRows(id).ifEmpty{images.rows(id)}
+                    BackgroundPosterOcr.run(fresh,::live,{crops(it).size},
+                        read={id,slot->crops(id).getOrNull(slot)?.copy(Bitmap.Config.ARGB_8888,false)?.let{LocalOcr.readOwned(it)}},
+                        project={id,values->GeckoHost.background.ocrFields(id,values,true,group.id)},
+                        now={android.os.SystemClock.elapsedRealtime()},progress=progress)
+                }.orEmpty()
+                val byId=projected.associateBy{it.postId}
+                val rows=enriched.map{byId[it.postId]?:it}
                 check(live()){load.reason?:"CANCELLED"}
                 val photos=BackgroundPhotoEncoding.encode(rows,images)
                 check(live()){load.reason?:"CANCELLED"}
                 val counts=channel.lastViewportCaptureCounts
                 val keys=listOf("groupCaptureAttempts","groupCaptureInactive","groupCaptureAspect","groupCaptureFrame","groupCaptureLate","groupCaptureError","groupCapturePending","groupCaptureCommitted")
-                SavedResult(System.currentTimeMillis(),rows,emptyList(),photos,checkNotNull(result.reply).postTexts,
-                    checkNotNull(result.reply).stats+detailStats+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to frames(),"groupSurfaceResets" to surfaceResets,"groupRenderTextFallback" to if(rendered)0 else 1,"groupReaderErrors" to checkNotNull(surface).acquisitionErrors,"renderRuntimePaused" to (GeckoBackgroundLease.snapshot()["runtimePaused"]?:0))+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
+                SavedResult(System.currentTimeMillis(),rows,emptyList(),photos,texts,
+                    checkNotNull(result.reply).stats+detailStats+mapOf("dataNoText" to rows.count{it.qualification=="NO_TEXT"})+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to frames(),"groupSurfaceResets" to surfaceResets,"groupRenderTextFallback" to if(rendered)0 else 1,"groupReaderErrors" to checkNotNull(surface).acquisitionErrors,"renderRuntimePaused" to (GeckoBackgroundLease.snapshot()["runtimePaused"]?:0))+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
             }catch(e:Exception){throw RenderDiagnostics.failure(context,"GROUP",e,observation,surface,surfaceResets)}finally {
                 observer?.cancel()
                 runCatching{channel.close()};runCatching{surface?.close()};images.clear()

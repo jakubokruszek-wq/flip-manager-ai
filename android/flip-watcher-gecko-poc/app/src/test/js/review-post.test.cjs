@@ -11,6 +11,14 @@ function env(){const doc={title:'Own post',readyState:'complete',visibilityState
  doc.createTreeWalker=()=>{let done=false;return{nextNode(){if(done)return null;done=true;return text}}};
  return{w,doc,m,card,anchor,marker,text,run:(r=reader.create())=>r.read(w,m,core,f,p)};
 }
+test('background recovery only returns the exact own text with explicit opt-in',()=>{
+ const h=env();
+ assert.equal(h.run().postTexts,undefined);
+ h.m.includePostText=true;
+ assert.deepEqual(h.run().postTexts,[{postId:id,permalink:link,text:h.text.textContent}]);
+ h.anchor.href=link.replace(id,'550000000000092');
+ assert.equal(h.run().postTexts,undefined);
+});
 test('own exact permalink reads full fields and merges the existing RAM row',()=>{const h=env(),r=h.run();assert.equal(r.status,'OK');assert.equal(r.bound,1);assert.equal(r.textRead,1);assert.equal(r.rows[0].price,319000);assert.equal(r.rows[0].area,42);assert.equal(r.rows[0].rooms,2);assert.equal(r.rows[0].street,'Testowa 12');assert(!('text'in r.rows[0]));assert(!JSON.stringify(r).includes('Sprzedam'));});
 test('new consent exact context visibility and security gates precede DOM reads',()=>{for(const kind of ['consent','grant','location','id','hidden','focus','title','form']){const h=env();if(kind==='consent')h.m.consent=false;if(kind==='grant')h.m.reviewConsent=false;if(kind==='location')h.w.location.href=link.replace(group,'foreign');if(kind==='id')h.m.postId='550000000000092';if(kind==='hidden')h.doc.hidden=true;if(kind==='focus')h.doc.hasFocus=()=>false;if(kind==='title')h.doc.title='Logowanie';if(kind==='form')h.doc.querySelector=()=>({});h.doc.querySelectorAll=()=>{throw Error('must not inspect')};assert.equal(h.run().status,'STOP',kind);}});
 test('URL identity alone never promotes arbitrary suggested article text',()=>{const h=env();h.anchor.href=link.replace(id,'550000000000092');let reads=0;h.doc.createTreeWalker=()=>{reads++;throw Error('wrong target')};const r=h.run();assert.equal(r.status,'OK');assert.equal(r.bound,0);assert.equal(r.textRead,0);assert.equal(r.rows[0].price,null);assert.equal(reads,0);});

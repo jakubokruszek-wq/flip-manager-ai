@@ -15,6 +15,19 @@ class BackgroundMissingPhotoInstrumentedTest {
     private val group="1234567890123";private val id="1655103482946827"
     private fun row()=DesktopRow(id,"https://www.facebook.com/groups/$group/posts/$id/","DOM",319000.0,"EXPLICIT_TOTAL",42.0,2,null,null,null,"SELL_PROPERTY",true,0,"CANDIDATE")
     private fun server(transform:(String)->String={it})=LoopbackFixtureServer(pages=mapOf("/groups/$group/posts/$id/" to "background-detail-photo")){name->runCatching{transform(context.assets.open(name).bufferedReader().use{it.readText()})}.getOrNull()}
+    @Test fun unreadFeedRowRecoversBoundDescriptionOnExactDetail()=runBlocking {
+        val server=server()
+        val images=DesktopThumbnails(50)
+        try {
+            val empty=row().copy(price=null,area=null,rooms=null,priceSource="NONE",intent="UNKNOWN",usable=false,qualification="NO_TEXT")
+            val scan=BackgroundMissingPhotoScan(context)
+            withTimeout(30000){scan.runFixture(group,listOf(empty),images,
+                android.os.SystemClock.elapsedRealtime()+175000,{true},"http://127.0.0.1:${server.port}")}
+            val detail=checkNotNull(scan.recovered[id])
+            assertEquals("Sprzedam mieszkanie Łódź 42m2 cena 319000 zł",detail.ownText)
+            assertEquals(319000.0,BackgroundPosterOcr.merge(empty,detail.row).price)
+        }finally{images.clear();server.close()}
+    }
     @Test fun exactOwnDetailScrollsOffscreenImageIntoViewAndCopiesOnlyOwnedPixels()=runBlocking {
         val server=server();val images=DesktopThumbnails(50)
         try {

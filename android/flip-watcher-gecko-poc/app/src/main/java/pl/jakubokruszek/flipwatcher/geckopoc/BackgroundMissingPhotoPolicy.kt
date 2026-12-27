@@ -33,9 +33,13 @@ internal object BackgroundMissingPhotoPolicy {
     const val TOTAL_MS=40_000L
     const val POST_MS=15_000L
     const val SAVE_RESERVE_MS=15_000L
-    fun candidates(rows:List<DesktopRow>,group:String,hasPhoto:(String)->Boolean)=rows.take(50)
-        .filter{it.intent=="SELL_PROPERTY"&&it.qualification=="CANDIDATE"&&it.usable&&!hasPhoto(it.postId)&&ReviewDataGate.matches(it.permalink,group,it.postId)}
-        .distinctBy{it.postId}.take(MAX_POSTS)
+    fun candidates(rows:List<DesktopRow>,group:String,hasPhoto:(String)->Boolean):List<DesktopRow> {
+        val own=rows.take(50).filter{ReviewDataGate.matches(it.permalink,group,it.postId)}
+        val sales=own.filter{OfferQuality.confirmedSale(it)&&!hasPhoto(it.postId)}
+        val unread=own.filter{it.intent=="UNKNOWN"&&it.qualification=="NO_TEXT"&&!it.usable}
+            .sortedByDescending{it.photos>0||hasPhoto(it.postId)}
+        return (sales+unread).distinctBy{it.postId}.take(MAX_POSTS)
+    }
 
     suspend fun run(rows:List<DesktopRow>,group:String,hasPhoto:(String)->Boolean,sourceDeadline:Long,
                     alive:()->Boolean,now:()->Long,read:suspend(DesktopRow,PhotoDetailAttempt)->Boolean):Map<String,Int> {

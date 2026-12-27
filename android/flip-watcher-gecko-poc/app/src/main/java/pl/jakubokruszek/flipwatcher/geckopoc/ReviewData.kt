@@ -67,20 +67,22 @@ object ReviewEvidence{
  }
  fun report(e:Map<String,Int>)=if(e.isEmpty())"" else "\nOstatnia zwalidowana odpowiedź czytnika (liczniki, nie posty):"+(if("selectedBlocks" in e)"\nOdczyt celowany: bloki ${e["selectedBlocks"]} • struktury posta ${e["selectedStories"]} • rekordy z selekcji ${e["selectedCoreRecords"]} • odrzucone konteksty ${e["selectorRejected"]} • niepełny ${e["selectorIncomplete"]} • źródło (×1024 znaków) ${e["sourceKiB"]}." else "")+(if("recordReturned" in e)"\nParser: bloki danych ${e["parsedDataBlocks"]} • pozostałe ${e["parsedOtherBlocks"]} • zwrócone rekordy ${e["recordReturned"]} • przyjęte ${e["recordAccepted"]} (bez tekstu ${e["recordNoText"]}). Odrzucone: format ${e["recordInvalid"]} • inne ID ${e["recordOtherId"]} • permalink ${e["recordLinkRejected"]} • cytat/udostępnienie ${e["recordShared"]}.\nOgraniczenia: duże bloki ${e["scriptOversize"]} • bajty ${e["scriptByteLimit"]} • czas ${e["scriptTimeLimit"]} • liczba skryptów ${e["scriptNodeLimit"]} • parsowania ${e["scriptParseLimit"]} • rekordy ${e["recordLimit"]}." else "")+"\narticle ${e["articleNodes"]} • powiązane ${e["boundCards"]} • zagnieżdżone ${e["nestedCards"]} • odrzucony rodzic ${e["foreignParents"]} • bloki treści ${e["messageNodes"]}.\nSkrypty: znalezione ${e["scriptNodes"]} • zgodne ${e["scriptMatched"]} • parsowane ${e["scriptParsed"]} • pominięte ${e["scriptSkipped"]} • limit pracy ${e["budgetLimited"]}. Etap ${e["readerStage"]}/6 • wyjątek ${e["readerErrors"]}."+(if("hrefExact" in e)"\nPowiązanie kart: href ${e["hrefExact"]} • interaktywny adres ${e["attrExact"]} • bez adresu ${e["identityMissing"]} • inna grupa ${e["foreignGroup"]} • inny post ${e["foreignPost"]} • link komentarza/treści ${e["commentIdentity"]} • wykluczone ${e["excludedCards"]}." else "")+(if("canonicalSeen" in e)"\nDowód dokumentu: metadane ${e["canonicalSeen"]} • zgodne ${e["canonicalExact"]} • sprzeczne ${e["canonicalConflict"]} • główne karty ${e["primaryCandidates"]} • powiązanie kanoniczne ${e["canonicalBound"]}. Odrzucone linki: komentarz/hash ${e["rejectQuery"]} • obszar treści/komentarza ${e["rejectRegion"]}." else "")
 }
-data class ReviewPostReply(val safe:Boolean,val row:DesktopRow?,val bound:Boolean,val textRead:Boolean,val reason:String="DONE",val evidence:Map<String,Int> = emptyMap())
+data class ReviewPostReply(val safe:Boolean,val row:DesktopRow?,val bound:Boolean,val textRead:Boolean,val reason:String="DONE",val evidence:Map<String,Int> = emptyMap(),val ownText:String?=null)
 object ReviewDataProtocol{
     fun row(row:DesktopRow)=JSONObject().put("postId",row.postId).put("permalink",row.permalink).put("layer",row.layer).put("price",row.price?:JSONObject.NULL).put("priceSource",row.priceSource).put("area",row.area?:JSONObject.NULL).put("rooms",row.rooms?:JSONObject.NULL).put("district",row.district?:JSONObject.NULL).put("neighborhood",row.neighborhood?:JSONObject.NULL).put("street",row.street?:JSONObject.NULL).put("intent",row.intent).put("usable",row.usable).put("photos",row.photos).put("qualification",row.qualification)
-    fun parse(j:JSONObject?,nonce:String,id:String,group:String):ReviewPostReply?=runCatching{
+    fun parse(j:JSONObject?,nonce:String,id:String,group:String,allowText:Boolean=false):ReviewPostReply?=runCatching{
         if(j==null)return null
-        val keys=j.keys().asSequence().toSet();val required=setOf("type","nonce","status","reason","rows","stats","bound","textRead")
+        val keys=j.keys().asSequence().toSet().let{if(allowText)it-"postTexts" else it}
+        val required=setOf("type","nonce","status","reason","rows","stats","bound","textRead")
         if((keys!=required&&keys!=required+"evidence")||j.optString("type")!="reviewPostResult"||j.optString("nonce")!=nonce)return null
         val evidence=if(j.has("evidence"))ReviewEvidence.parse(j.getJSONObject("evidence"))?:return null else emptyMap()
         val bound=j.opt("bound");val text=j.opt("textRead");if(bound !is Int||text !is Int||bound !in 0..1||text !in 0..bound)return null
         val common=JSONObject(j.toString());common.remove("bound");common.remove("textRead");common.remove("evidence");common.put("type","desktopPreviewResult")
-        val parsed=DesktopProtocol.parse(common,nonce,group)?:return null
+        if(j.has("postTexts")&&(bound!=1||text!=1))return null
+        val parsed=DesktopProtocol.parse(common,nonce,group,allowPostText=allowText)?:return null
         if(parsed.status!="OK")return ReviewPostReply(false,null,false,false,parsed.reason,evidence)
         if(parsed.rows.size!=1||parsed.rows.single().postId!=id)return null
-        ReviewPostReply(true,parsed.rows.single(),bound==1,text==1,parsed.reason,evidence)
+        ReviewPostReply(true,parsed.rows.single(),bound==1,text==1,parsed.reason,evidence,parsed.postTexts[id])
     }.getOrNull()
 }
 
