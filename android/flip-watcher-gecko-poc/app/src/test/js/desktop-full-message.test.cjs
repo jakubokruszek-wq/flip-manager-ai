@@ -117,3 +117,35 @@ test('delayed expansion is read before the source scrolls away, within its exist
  assert.equal(r.status,'OK');assert.equal(r.stats.textExpanded,1);
  assert.equal(r.postTexts[0].text,full);assert(clock<=6000);
 });
+
+function unmarkedEnv(){
+ const h=env();globalThis.FlipDesktopFields=fields;h.doc.defaultView=h.w;
+ Object.assign(h.message,{ownerDocument:h.doc,parentElement:h.card,isConnected:true,getBoundingClientRect:()=>({width:700,height:100,left:0,right:700,top:0,bottom:100})});
+ h.card.querySelectorAll=s=>s==='a[href]'?[h.anchor]:s==='[dir="auto"]'?[h.message]:[];
+ return h;
+}
+test('unmarked own sale may be expanded before price and metrage are visible',async()=>{
+ const h=unmarkedEnv();h.message.innerText='Sprzedam mieszkanie w Łodzi na ulicy Testowej… Zobacz więcej';
+ assert.match(p.ownMessageText(h.card),/Sprzedam mieszkanie/);
+ assert.equal((await h.run()).id,id);
+ assert.equal(h.calls(),1);
+ assert.match(p.ownMessageText(h.card),/319000 zł/);
+});
+test('unmarked disclosure rejects comments, unknown actions, multiple controls and non-sale bodies',async()=>{
+ for(const bad of ['comment','action','multi','wanted','link','hidden']){
+  const h=unmarkedEnv();h.message.innerText='Sprzedam mieszkanie w Łodzi na ulicy Testowej… Zobacz więcej';
+  if(bad==='comment')h.message.closest=s=>s==='[role="article"],article'?h.card:s.includes('[role="comment"]')?{}:null;
+  if(bad==='action')h.button.innerText='Zobacz komentarze';
+  if(bad==='multi')h.message.querySelectorAll=()=>[h.button,{...h.button}];
+  if(bad==='wanted')h.message.innerText='Szukam mieszkania w Łodzi na ulicy Testowej… Zobacz więcej';
+  if(bad==='link')h.button.hasAttribute=()=>true;
+  if(bad==='hidden')h.w.getComputedStyle=()=>({display:'none',visibility:'visible',opacity:'1'});
+  assert.equal(p.ownMessageText(h.card),'',bad);assert.equal(await h.run(),'NONE',bad);assert.equal(h.calls(),0,bad);
+ }
+});
+test('unmarked long own descriptions keep text beyond 2000 characters',()=>{
+ const h=unmarkedEnv();h.message.querySelectorAll=()=>[];
+ h.message.innerText='Sprzedam mieszkanie 42m2. Cena 319000 zł. '+('Szczegóły mieszkania. '.repeat(130))+'Koniec własnego opisu.';
+ assert(h.message.innerText.length>2000);
+ assert.equal(p.ownMessageText(h.card),h.message.innerText);
+});

@@ -500,13 +500,18 @@ function plainOwnMessageNodes(card){
   let ancestor=n,depth=0;
   while(ancestor&&ancestor!==card&&depth++<12&&ancestor.isConnected!==false&&ancestor.ownerDocument===doc)ancestor=ancestor.parentElement;
   if(ancestor!==card)continue;
-  if(n.querySelector?.('a,button,[role="button"],img,svg,video,iframe,article,[role="article"],'+textForbidden))continue;
+  if(n.querySelector?.('a,img,svg,video,iframe,article,[role="article"],'+textForbidden))continue;
+  const controls=Array.from(n.querySelectorAll('button,[role="button"]'));
+  if(controls.length>1||controls.some(button=>containers.owner(button)!==card||button.closest(textForbidden)||button.closest('a[href]')||button.hasAttribute?.('href')||!disclosureBinding(button,n,card)))continue;
   const style=w.getComputedStyle(n),r=n.getBoundingClientRect();
   if(style.display==='none'||/hidden|collapse/.test(style.visibility)||Number(style.opacity??1)<=0||r.width<200||r.height<20)continue;
   const text=ownMessageNodeText(n,card);
-  if(text.length<25||text.length>2000||!/[0-9]+(?:[.,][0-9]+)?\s*m\s*[²2]/iu.test(text)||!/(?:zł|PLN)/iu.test(text))continue;
+  if(text.length<25||text.length>12000)continue;
   const f=fields.previewFields({postText:text});
-  if(f.intent!=='SELL_PROPERTY'||f.usable!==true||!(f.price>=50000&&f.area>=10&&f.area<=500))continue;
+  const pricedApartment=f.price>=50000&&f.area>=10&&f.area<=500;
+  // A unique own sale body may be truncated before its price/metrage.
+  // Its bound in-place disclosure is evidence to read more, never a price.
+  if(f.intent!=='SELL_PROPERTY'||(!pricedApartment&&controls.length!==1))continue;
   found.push(n);
  }
  const outer=found.filter(n=>!found.some(other=>other!==n&&other.contains?.(n)));
