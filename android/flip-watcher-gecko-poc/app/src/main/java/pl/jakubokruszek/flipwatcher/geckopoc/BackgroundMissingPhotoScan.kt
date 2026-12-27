@@ -76,7 +76,7 @@ internal class BackgroundMissingPhotoScan(private val context:Context) {
             browser.loadUri(target)
             var ready=false;attempt.stage=2
             val readyStarted=android.os.SystemClock.elapsedRealtime()
-            val until=readyStarted+11000
+            val until=readyStarted+16_000L
             while(live()&&android.os.SystemClock.elapsedRealtime()<until){
                 if(gate.currentUrl!=null&&channel.isConnected&&channel.connectionGeneration>generation&&channel.connectedUrl==gate.currentUrl&&surface.renderedFrames>0){
                     val probe=channel.probe(1500)

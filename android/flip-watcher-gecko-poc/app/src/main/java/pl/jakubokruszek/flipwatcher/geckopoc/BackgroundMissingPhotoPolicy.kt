@@ -32,6 +32,9 @@ internal object BackgroundMissingPhotoPolicy {
     const val MAX_POSTS=3
     const val TOTAL_MS=40_000L
     const val POST_MS=15_000L
+    // Allow slow first paints to borrow time from the third optional attempt.
+    // Preserve 15s for a second attempt when a full budget is available.
+    fun attemptBudget(remaining:Long)=minOf(22_000L,remaining)
     const val SAVE_RESERVE_MS=15_000L
     fun candidates(rows:List<DesktopRow>,group:String,offset:Int=0,hasPhoto:(String)->Boolean):List<DesktopRow> {
         val own=rows.take(50).filter{ReviewDataGate.matches(it.permalink,group,it.postId)}
@@ -58,7 +61,7 @@ internal object BackgroundMissingPhotoPolicy {
         for(row in queue){
             if(!alive()||end-now()<POST_MS)break
             val attempt=PhotoDetailAttempt();attempts.add(attempt)
-            val result=try{withTimeoutOrNull(minOf(POST_MS,end-now())){read(row,attempt)}}
+            val result=try{withTimeoutOrNull(attemptBudget(end-now())){read(row,attempt)}}
                 catch(e:CancellationException){throw e}catch(_:Exception){attempt.reason=PhotoDetailReason.EXCEPTION;null}
             if(result==null){if(attempt.reason!=PhotoDetailReason.EXCEPTION)attempt.reason=PhotoDetailReason.timeout(attempt.stage);failed++}
             else if(result&&attempt.reason==PhotoDetailReason.CAPTURED)completed++

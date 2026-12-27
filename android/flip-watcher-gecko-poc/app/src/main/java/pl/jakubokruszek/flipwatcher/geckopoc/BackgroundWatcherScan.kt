@@ -50,6 +50,18 @@ class BackgroundWatcherScan(private val context:Context) {
             var current:String?=null;var initial=true;val load=BackgroundDocumentLoad("GROUP")
             val channel=CollectorChannel(browser,fixtureMode=fixture)
             var surface:BackgroundViewport?=null
+            var feedClosed=false
+            fun releaseFeed(){
+                if(feedClosed)return
+                observer?.cancel()
+                browser.navigationDelegate=null
+                browser.progressDelegate=null
+                runCatching{channel.close()}
+                runCatching{surface?.close()}
+                runCatching{browser.stop()}
+                runCatching{browser.setActive(false)}
+                runCatching{browser.close()}.onSuccess{feedClosed=true}
+            }
             fun live()=alive()&&load.reason==null
             fun frames()=if(fixture&&suppressRenderEvidence)0 else surface?.renderedFrames?:0
             browser.navigationDelegate=object:GeckoSession.NavigationDelegate {
@@ -127,6 +139,10 @@ class BackgroundWatcherScan(private val context:Context) {
                 channel.viewportBridge?.close()
                 // Reuse the source deadline for exact-permalink recovery and new crops.
                 browser.setFocused(false);browser.setActive(false)
+                // The exact-bound crops and reply are owned by this scan. Release the
+                // feed renderer before allocating a second full Gecko display.
+                releaseFeed()
+                check(live()){load.reason?:"CANCELLED"}
                 val recovery=BackgroundMissingPhotoScan(context)
                 val detailStats=if(fixture||!rendered)emptyMap()else recovery.run(group.id,feedRows,images,sourceDeadline,::live,progress)
                 val texts=checkNotNull(result.reply).postTexts.toMutableMap()
@@ -160,9 +176,8 @@ class BackgroundWatcherScan(private val context:Context) {
                 SavedResult(System.currentTimeMillis(),rows,emptyList(),photos,texts,
                     checkNotNull(result.reply).stats+detailStats+mapOf("dataNoText" to rows.count{it.qualification=="NO_TEXT"})+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to frames(),"groupSurfaceResets" to surfaceResets,"groupRenderTextFallback" to if(rendered)0 else 1,"groupReaderErrors" to checkNotNull(surface).acquisitionErrors,"renderRuntimePaused" to (GeckoBackgroundLease.snapshot()["runtimePaused"]?:0))+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
             }catch(e:Exception){throw RenderDiagnostics.failure(context,"GROUP",e,observation,surface,surfaceResets)}finally {
-                observer?.cancel()
-                runCatching{channel.close()};runCatching{surface?.close()};images.clear()
-                runCatching{browser.stop()};runCatching{browser.setActive(false)};runCatching{browser.close()}
+                releaseFeed()
+                images.clear()
             }
         }
     }

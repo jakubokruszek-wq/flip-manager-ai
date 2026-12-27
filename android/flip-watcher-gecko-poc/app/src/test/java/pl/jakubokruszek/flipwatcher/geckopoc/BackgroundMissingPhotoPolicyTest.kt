@@ -61,6 +61,11 @@ class BackgroundMissingPhotoPolicyTest {
         try{BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{true},{0}){_,_->throw CancellationException("STOP")};fail("Cancellation must propagate")}
         catch(_:CancellationException){}
     }
+    @Test fun aSlowFirstLoadLeavesRoomForAnotherPostAndCannotExtendTheBudget(){
+        assertEquals(22000L,BackgroundMissingPhotoPolicy.attemptBudget(40000L))
+        assertEquals(18000L,BackgroundMissingPhotoPolicy.attemptBudget(18000L))
+        assertEquals(15000L,BackgroundMissingPhotoPolicy.attemptBudget(15000L))
+    }
     @Test fun sharedBudgetStopsAfterSlowDetailsInsteadOfExtendingSource()=runBlocking {
         val rows=(27..29).map{row("16551034829468$it")};var now=0L;var calls=0
         val stats=BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{true},{now}){_,attempt->calls++;now+=15000;attempt.finish(PhotoDetailReason.NO_IMAGE)}
