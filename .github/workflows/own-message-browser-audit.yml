@@ -27,5 +27,7 @@ jobs:
           else
             npx playwright install --with-deps chromium
           fi
+      - name: Apply exact candidate reader for audit
+        run: cp candidate-reader/desktop-preview.js reader/android/flip-watcher-gecko-poc/app/src/main/extension/desktop-preview.js
       - name: Real DOM ownership and delayed message audit
         run: node .github/scripts/audit-group-body.cjs
