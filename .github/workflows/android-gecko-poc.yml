@@ -228,6 +228,14 @@ jobs:
           avd-name: gecko-schema-recovery
           force-avd-creation: true
           script: |
+            (
+              sleep 20m
+              echo "Regression watchdog expired" >&2
+              adb logcat -d -s AndroidRuntime:E TestRunner:* GeckoPocTest:I > watchdog-logcat.txt || true
+              kill -TERM "$PPID" || true
+            ) &
+            watchdog_pid=$!
+            trap 'kill "$watchdog_pid" 2>/dev/null || true' EXIT
             if [ '${{ github.ref }}' = 'refs/heads/codex/android-frame-signal-114' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-manual-start-116' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-home-crash-117' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-memory-118' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-recovery-119' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-profile-repair-120' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-photo-profile-121' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-profile-photo-122' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-workspace-123' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-profile-structured-124' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-profile-stream-125' ] || [ '${{ github.ref }}' = 'refs/heads/codex/android-full-post-144' ]; then sh scripts/rollback-upgrade.sh; fi
             # New image/text behavior fails early before the long existing regression suite.
             timeout 15m ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=pl.jakubokruszek.flipwatcher.geckopoc.FullPostTextInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.PostPreviewRecoveryInstrumentedTest,pl.jakubokruszek.flipwatcher.geckopoc.TextPosterInstrumentedTest || (adb logcat -d -s AndroidRuntime:E TestRunner:* GeckoPocTest:I > logcat-tests.txt; cat logcat-tests.txt; exit 1)
