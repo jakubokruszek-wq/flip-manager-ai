@@ -947,4 +947,26 @@ test("Facebook Watcher browser suite: real card UI, workflow mutations and lifec
     await page.getByText("Oferty: 4 · Publikacje: 8 · Powtórki: 4",{exact:true}).waitFor();assert.equal(calls,2);assertNoUnexpectedNoise(handle);
   });
 
+  await t.test("potential queue identifies missing facts without changing workflow, links or confirmed offers", async(t)=>{
+    const candidate=makeListing({listingId:NORMAL_ID,title:"Oferta z Facebooka",description:null,city:null,rooms:null,price:240000,area:50,pricePerM2:4800,pricePerSqm:4800,listingIntent:"SELL_PROPERTY",sourcePostUrl:"https://www.facebook.com/groups/123456/posts/987654/",originalUrl:"https://www.facebook.com/groups/123456/posts/987654/"});
+    const boundary=makeListing({listingId:FACEBOOK_LINK_ID,price:305000,area:50,listingIntent:"SELL_PROPERTY",description:null});
+    const complete=makeListing({listingId:RESTORABLE_ID,price:250000,area:50,listingIntent:"SELL_PROPERTY",description:"Sprzedam mieszkanie w bloku w Łodzi. Pełny opis."});
+    const handle=await setupWatcherPage(browser,baseUrl,{listingsPayload:()=>({listings:[candidate,boundary,complete]})});
+    const {page}=handle;t.after(()=>Promise.all([page.close(),handle.context.close()]));
+    await page.setViewportSize({width:390,height:844});
+    const tabs=page.getByRole("navigation",{name:"Status ofert Facebook"});
+    await tabs.getByRole("button",{name:/^Do sprawdzenia/}).click();
+    await page.getByText("Potencjalne oferty poniżej 6 100 zł/m²",{exact:true}).waitFor();
+    assert.equal(await page.locator('article[id^="facebook-inbox-"]').count(),1);
+    const card=page.locator(`#facebook-inbox-${NORMAL_ID}`);
+    await card.getByText("Do sprawdzenia w źródle",{exact:true}).waitFor();
+    assert.match(await card.innerText(),/Brak treści posta/);
+    assert.equal(await card.getByRole("link",{name:"Facebook",exact:true}).getAttribute("href"),candidate.sourcePostUrl);
+    await tabs.getByRole("button",{name:/^Wszystkie/}).click();
+    await page.waitForFunction(()=>document.querySelectorAll('article[id^="facebook-inbox-"]').length===3);
+    assert.equal(handle.patchRequests.length,0);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    assertNoUnexpectedNoise(handle);
+  });
+
 });
