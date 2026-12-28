@@ -24,7 +24,7 @@ object WatcherCaptureReport {
         if(value.rows.isEmpty())return "NO_POST_EVIDENCE"
         if(s["groupRenderTextFallback"]==1||s["profileRenderTextFallback"]==1)return "RENDER_TEXT_ONLY"
         if((s["scrollMoves"]?:0)==0&&value.rows.size<50)return "SCROLL_NOT_CONFIRMED"
-        if(value.rows.any{(DesktopSummary.eligible(it)||DesktopPresentation.reviewable(it))&&value.photos.none{p->p.postId==it.postId}})return "SALE_PHOTO_MISSING"
+        if(value.rows.any{OfferQuality.confirmedSale(it)&&OfferQuality.reason(it,value.photos.count{p->p.postId==it.postId&&!p.crop},value.postTexts[it.postId])=="PHOTO_REQUIRED"})return "SALE_PHOTO_MISSING"
         return ""
     }
     fun create(context:Context,cycle:String,run:String,group:WatcherGroup,value:SavedResult?,issue:String,elapsedMs:Long=0,queueStats:Map<String,Int> = emptyMap(),failureStats:Map<String,Int> = emptyMap()):JSONObject {

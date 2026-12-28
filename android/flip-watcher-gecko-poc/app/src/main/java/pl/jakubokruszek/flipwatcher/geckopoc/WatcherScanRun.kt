@@ -180,7 +180,7 @@ internal open class WatcherScanRun(val applicationContext:Context,val id:java.ut
                             }?:error("SOURCE_TIMEOUT")
                             if(userStopped())break
                             WatcherScanStatus.update(context,run){it.copy(phase="SAVING")}
-                            val offers=scanned.rows.filter{DesktopSummary.eligible(it)||DesktopPresentation.reviewable(it)}
+                            val offers=scanned.rows.filter(OfferQuality::queueCandidate)
                             val ids=offers.map{it.postId}.toSet()
                             val result=scanned.copy(rows=offers,photos=scanned.photos.filter{it.postId in ids})
                             if(result.rows.isNotEmpty()){

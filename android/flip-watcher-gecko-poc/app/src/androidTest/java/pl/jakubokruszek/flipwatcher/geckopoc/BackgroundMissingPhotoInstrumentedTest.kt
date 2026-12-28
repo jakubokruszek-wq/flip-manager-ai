@@ -14,6 +14,31 @@ class BackgroundMissingPhotoInstrumentedTest {
     private val context:Context=ApplicationProvider.getApplicationContext()
     private val group="1234567890123";private val id="1655103482946827"
     private fun row()=DesktopRow(id,"https://www.facebook.com/groups/$group/posts/$id/","DOM",319000.0,"EXPLICIT_TOTAL",42.0,2,null,null,null,"SELL_PROPERTY",true,0,"CANDIDATE")
+    @Test fun saleWithoutNumbersReachesPendingOnlyWithStoredEvidence(){
+        val isolated=object:android.content.ContextWrapper(context){
+            override fun openOrCreateDatabase(name:String,mode:Int,factory:android.database.sqlite.SQLiteDatabase.CursorFactory?,errorHandler:android.database.DatabaseErrorHandler?)=
+                super.openOrCreateDatabase("sale-queue-test.db",mode,factory,errorHandler)
+            override fun getDatabasePath(name:String)=super.getDatabasePath("sale-queue-test.db")
+        }
+        val bitmap=android.graphics.Bitmap.createBitmap(160,120,android.graphics.Bitmap.Config.ARGB_8888)
+        try{
+            WatcherOutbox(isolated).use{db->
+                val sale=row().copy(price=null,priceSource="NONE",area=null,rooms=null,photos=1)
+                val selected=listOf(sale).filter(OfferQuality::queueCandidate)
+                assertEquals(listOf(sale),selected)
+                val result=SavedResult(System.currentTimeMillis(),selected,emptyList(),emptyList())
+                val source=WatcherGroup(group,"Test")
+                db.enqueue("fixture",source,result)
+                assertNull(db.next("fixture",System.currentTimeMillis()))
+                db.enqueue("fixture",source,result.copy(photos=listOf(ResultArchive.photo(id,0,false,bitmap))))
+                val body=org.json.JSONObject(checkNotNull(db.next("fixture",System.currentTimeMillis())).body)
+                assertEquals(1,body.getJSONArray("photos").length())
+                val sent=body.getJSONObject("row")
+                assertEquals(id,sent.getString("postId"))
+                for(field in listOf("price","area","rooms"))assertTrue(sent.isNull(field))
+            }
+        }finally{bitmap.recycle();context.deleteDatabase("sale-queue-test.db")}
+    }
     @Test fun galleryRoundTripUsesFirstCropAndLocalClear(){
         val isolated=object:android.content.ContextWrapper(context){
             override fun openOrCreateDatabase(name:String,mode:Int,factory:android.database.sqlite.SQLiteDatabase.CursorFactory?,errorHandler:android.database.DatabaseErrorHandler?)=
