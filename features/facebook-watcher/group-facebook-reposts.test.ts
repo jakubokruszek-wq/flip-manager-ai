@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { groupFacebookReposts } from "./group-facebook-reposts.ts";
+import { groupFacebookReposts, stackFacebookCards } from "./group-facebook-reposts.ts";
 import type { FacebookWatcherListing } from "./types.ts";
 const image=(post:string,hash="a".repeat(64))=>`https://project.supabase.co/storage/v1/object/public/facebook-watcher-images/android/11111111-1111-1111-1111-111111111111/${post}/${hash}.jpg`;
 const item=(id:string,patch:Partial<FacebookWatcherListing>={})=>({listingId:id,source:"facebook",price:300000,area:50,rooms:2,floor:2,city:"Łódź",district:null,neighborhood:null,street:null,workflowStatus:"review",status:"active",groupName:id,sourcePostUrl:`https://facebook.com/groups/${id}/posts/123456/`,originalUrl:null,images:[image(id)],...patch} as FacebookWatcherListing);
@@ -179,4 +179,20 @@ test("photo URL parsing is bounded per grouping pass and never stays stale acros
  assert.equal(groupFacebookReposts(records).length,120);assert.ok(parses<=records.length*3,`${parses} URL parses`);
  const pair=[records[0],{...records[1],images:[records[0].images[0]]}];assert.equal(groupFacebookReposts(pair).length,1);
  pair[1].images[0]=records[2].images[0];assert.equal(groupFacebookReposts(pair).length,2);
+});
+
+test("similar sparse cards stay individually accessible, including deep links",()=>{
+  const cards=Array.from({length:11},(_,i)=>item(String(i),{price:380000,area:57,rooms:null}));
+  const {leaders,more}=stackFacebookCards(cards);
+  assert.deepEqual(leaders,[cards[0]]);
+  assert.deepEqual(more.get("0"),cards.slice(1));
+  assert.ok(stackFacebookCards(cards,"8").leaders.includes(cards[8]));
+  assert.equal(cards[0].relatedPosts,undefined);
+});
+test("unknown facts cannot bridge conflicting homes or decisions",()=>{
+  const cards=[item("a",{floor:null}),item("b"),item("c",{floor:3}),item("d",{workflowStatus:"rejected"})];
+  assert.deepEqual(stackFacebookCards(cards).leaders.map(x=>x.listingId),["a","c","d"]);
+  const sparse=["x","y"].map(id=>item(id,{price:null,area:51.41,district:"Bałuty"}));
+  assert.equal(stackFacebookCards(sparse).leaders.length,1);
+  assert.equal(stackFacebookCards(sparse.map(x=>({...x,district:null}))).leaders.length,2);
 });

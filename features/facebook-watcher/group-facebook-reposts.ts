@@ -163,3 +163,41 @@ function possibleRepost(a:FacebookWatcherListing,b:FacebookWatcherListing):boole
 }
 
 }
+
+/** A display stack only. Keep individual cards and source links, including
+ * separate galleries, when there is too little evidence to infer identity. */
+export function stackFacebookCards(cards: FacebookWatcherListing[], linked?:string|null) {
+  const leaders:FacebookWatcherListing[]=[];
+  const more=new Map<string,FacebookWatcherListing[]>();
+  const buckets=new Map<string,FacebookWatcherListing[][]>();
+  const normal=(v:unknown)=>String(v??"").normalize("NFKC").toLocaleLowerCase("pl").trim().replace(/\s+/gu," ");
+  const location=["street","neighborhood","district"] as const;
+  const facts=[...location,"city","floor","rooms"] as const;
+  for(const card of cards){
+    const priced=card.price!=null&&card.price>0;
+    const precise=card.area!=null&&!Number.isInteger(card.area)&&!!card.rooms&&location.some(k=>normal(card[k]));
+    if(card.source!=="facebook"||!card.area||card.area<=0||(!priced&&!precise)||
+       (linked&&(card.listingId===linked||card.relatedPosts?.some(p=>p.listingId===linked)))){
+      leaders.push(card);
+      continue;
+    }
+    const key=JSON.stringify([card.status,card.workflowStatus,card.area,card.price]);
+    const choices=buckets.get(key)??[];
+    const stack=choices.find(group=>group.every(other=>
+      facts.every(k=>other[k]==null||card[k]==null||normal(other[k])===normal(card[k]))&&
+      (priced||location.some(k=>normal(card[k])&&normal(card[k])===normal(other[k])))&&
+      (!card.description?.trim()||!other.description?.trim()||normal(card.description)===normal(other.description))
+    ));
+    if(stack){
+      stack.push(card);
+      const id=stack[0].listingId;
+      if(!more.has(id))more.set(id,[]);
+      more.get(id)!.push(card);
+    }else{
+      leaders.push(card);
+      choices.push([card]);
+      buckets.set(key,choices);
+    }
+  }
+  return {leaders,more};
+}
