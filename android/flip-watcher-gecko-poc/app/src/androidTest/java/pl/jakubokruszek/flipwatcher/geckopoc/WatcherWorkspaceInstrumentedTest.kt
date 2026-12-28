@@ -31,6 +31,7 @@ class WatcherWorkspaceInstrumentedTest {
                     assertTrue(tab.isEnabled)
                     tab.performClick()
                     assertTrue(root(a).findViewWithTag<View>("poc.browser").isShown)
+                    assertTrue(root(a).findViewWithTag<Button>("poc.tool.signIn").isShown)
                 }
             }
         }finally{WatcherAutomation.lock.unlock()}

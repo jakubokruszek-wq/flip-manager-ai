@@ -1287,6 +1287,22 @@ open class PocActivity : ComponentActivity() {
         if (::banner.isInitialized) render()
     }
 
+    private fun chooseFacebookLogin() {
+        if (busyInBrowser()) return
+        if (session == null) { loginFromHome(); return }
+        val original = session
+        AlertDialog.Builder(this)
+            .setTitle("Logowanie do Facebooka")
+            .setMessage("Jeśli profil się nie wczytuje, spróbuj strony mobilnej. Facebook może przekierować na zwykłą stronę. Po zalogowaniu wybierz „Otwórz grupę”.")
+            .setPositiveButton("Strona mobilna") { _, _ ->
+                if (session === original && !busyInBrowser()) load("https://m.facebook.com/login/", true)
+            }
+            .setNegativeButton("Zwykła strona") { _, _ ->
+                if (session === original && !busyInBrowser()) load(PocPolicy.LOGIN_URL, true)
+            }
+            .setNeutralButton("Anuluj", null).show()
+    }
+
     private fun load(target: String, login: Boolean) {
         selectContentTab(false)
         finishShare("MANUAL_NAVIGATION", clear = true)
@@ -1762,7 +1778,7 @@ open class PocActivity : ComponentActivity() {
             watcherBusy -> "Synchronizacja grup z Watcherem…"
             stop != null -> stop
             !open -> "Sesja zamknięta. „Otwórz sesję” uruchamia przeglądarkę tylko dla grupy ${PocPolicy.APPROVED_GROUP_ID}."
-            loginRequested && kind == PageKind.LOGIN -> "Logowanie ręczne na stronie Facebooka. Po zalogowaniu użyj „Wróć do grupy”."
+            loginRequested && kind == PageKind.LOGIN -> "Logowanie ręczne na stronie Facebooka. Po zalogowaniu użyj „Otwórz grupę”."
             ocrBusy -> "OCR lokalnie • obrazy ${ocrLast?.images?:0}/20 • bez uploadu"
             reviewBusy&&reviewPhotosActive -> "Zapis zdjęć ofert: $reviewPosition/$reviewTotal • lokalnie, bez OCR"
             reviewBusy&&reviewOcrActive&&reviewPosition==0 -> "Etap 1/2: OCR zdjęć z pamięci • tylko lokalnie"
@@ -1783,6 +1799,7 @@ open class PocActivity : ComponentActivity() {
         val canScan = open && !reviewWorking() && !desktopBusy && !shareBusy && !responseBusy && !scanning && stop == null && !preferences.getBoolean(groupPreference(KEY_ONE_SCAN_USED), false) && PocPolicy.canScan(kind) && channel?.isConnected == true
         buttons["open"]?.isEnabled = !watcherBusy
         buttons["open"]?.text = if(ocrBusy) "Przerwij OCR" else if(reviewClosing) "Kończenie uzupełniania" else if(reviewBusy&&reviewPhotosActive) "Przerwij zdjęcia" else if(reviewBusy) "Przerwij uzupełnianie" else if(desktopBusy) "Przerwij próbę" else if (open) "Zamknij sesję" else "Otwórz sesję"
+        buttons["signIn"]?.isEnabled = !busyInBrowser() && !scanning
         listOf("group", "login", "back").forEach { buttons[it]?.isEnabled = open && !reviewWorking() && !desktopBusy && !scanning }
         listOf("scan", "scan3").forEach { buttons[it]?.isEnabled = canScan }
         buttons["responses"]?.isEnabled = open && !reviewWorking() && !desktopBusy && !responseBusy && !visibleBusy && !scanning && !inspectingDom && kind == PageKind.APPROVED_GROUP && progress == 100 && channel?.isConnected == true
@@ -1830,7 +1847,7 @@ open class PocActivity : ComponentActivity() {
             WatcherUi.button(this)
             tag = "poc.tool.$key"
             setOnClickListener {
-                if (key in setOf("open", "group", "tools")) onClick()
+                if (key in setOf("open", "group", "tools", "signIn")) onClick()
                 else { diagnosticsDialog?.dismiss(); window.decorView.post { if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
                     if(key !in setOf("desktopResult","reviewResult","ocrResult","lastShareLinkResult","results","beaconNoGo","savedOcr","photoDiagnosis"))selectContentTab(false)
                     onClick()
@@ -1956,6 +1973,7 @@ open class PocActivity : ComponentActivity() {
             addView(automationSummary)
             browserControls=row(
                 button("open", "Otwórz sesję") { if(ocrBusy)cancelOcr("CANCELLED") else if(reviewClosing)Unit else if(reviewBusy)cancelReview("CANCELLED") else if(desktopBusy)finishDesktop("CANCELLED",show=false) else if(session==null)askConsentAndOpen()else closeSession() },
+                button("signIn", "Zaloguj się") { chooseFacebookLogin() },
                 button("group", "Otwórz grupę") { load(PocPolicy.APPROVED_GROUP_URL,login=false) }
             ).apply{visibility=View.GONE}
             addView(browserControls)
