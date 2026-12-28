@@ -91,6 +91,11 @@ internal open class WatcherScanRun(val applicationContext:Context,val id:java.ut
                         val slot=if(requested==null)windowKey else WatcherCaptureReport.cycle("manual/"+requested)
                         activeSlot=slot
                         if(userStopped())return@withTimeout
+                        fun pauseForAuth(reason:String):Boolean {
+                            if(reason !in setOf("LOGIN_REQUIRED","CHECKPOINT","CAPTCHA"))return false
+                            check(prefs.edit().putString("auth_pause_slot",slot).putString("auth_pause_reason",reason).commit())
+                            return true
+                        }
                         val credentials=credentials(context)?:error("PAIRING_REQUIRED")
                         if(!WatcherUpload.nativeFixtureMode&&!GeckoHost.fixtureRuntimeAllowed&&WatcherProcess.scanner){
                             runCatching{SavedCleanup.applyServerEvents(context,WatcherUpload.historyChanges(credentials,prefs.getLong("last_cleanup_event",0)))}.onFailure{queue.log("HISTORY_CLEANUP_SYNC_RETRY")}
@@ -141,6 +146,11 @@ internal open class WatcherScanRun(val applicationContext:Context,val id:java.ut
                         }
                         if(!networkReady()){begin();networkPaused=true;WatcherScanStatus.finish(context,run,"RETRY","NETWORK_UNAVAILABLE");return@withTimeout}
                         flush()
+                        if(prefs.getString("auth_pause_slot",null)==slot){
+                            budgetReached=false
+                            WatcherScanStatus.finish(context,run,"PARTIAL",prefs.getString("auth_pause_reason",null)?:"LOGIN_REQUIRED")
+                            return@withTimeout
+                        }
                         // Uploads use frozen snapshots and do not own the browser: drain even with UI visible.
                         if(alreadyCompleted||!scheduleDue||budgetReached){WatcherScanStatus.finish(context,run,if(budgetReached)"RETRY"else"UPLOAD_DONE",if(budgetReached)"BATCH_CONTINUE"else lastIssue);return@withTimeout}
                         if(blockedByWindow()){queue.log("WAITING_FOR_BACKGROUND");WatcherScanStatus.finish(context,run,"WAITING_UI","WAITING_FOR_BACKGROUND");return@withTimeout}
@@ -193,6 +203,7 @@ internal open class WatcherScanRun(val applicationContext:Context,val id:java.ut
                             val prior=queue.attemptedSources(slot).contains(group.key)
                             val evidence=WatcherCaptureReport.create(context,slot,run,group,scanned,issue,android.os.SystemClock.elapsedRealtime()-groupClock,queue.transferCounts())
                             queue.report(credentials.deviceId,slot,group.key,evidence)
+                            if(pauseForAuth(issue)){lastIssue=issue;deliverReport();break}
                             // One bounded retry for degraded capture; do not spin forever on the same source.
                             if(SourceRetryPolicy.closeCapture(issue,prior)){queue.completeScan(slot,group.key);if(requested!=null)queue.completeScan(windowKey,group.key)}
                             else{lastIssue=issue;queue.log(issue)}
@@ -217,6 +228,7 @@ internal open class WatcherScanRun(val applicationContext:Context,val id:java.ut
                                 val evidence=WatcherCaptureReport.create(context,slot,run,group,null,lastIssue,android.os.SystemClock.elapsedRealtime()-groupClock,queue.transferCounts(),(e as? ProfileReadFailure)?.stats?:(e as? RenderObservationFailure)?.stats?:emptyMap())
                                 runCatching{queue.report(credentials.deviceId,slot,group.key,evidence)}
                                 deliverReport()
+                                if(pauseForAuth(lastIssue))break
                                 if(SourceRetryPolicy.closeFailure(lastIssue,hadAttempt)){queue.completeScan(slot,group.key);if(requested!=null)queue.completeScan(windowKey,group.key)}
                                 updateCounts{it.copy(phase="PREPARING",reason=lastIssue)}
                                 if(SourceRetryPolicy.pauseForNetwork(lastIssue)){networkPaused=true;break}

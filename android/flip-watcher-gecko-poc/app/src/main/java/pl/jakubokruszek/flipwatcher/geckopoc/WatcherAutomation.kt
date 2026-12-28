@@ -61,6 +61,7 @@ object WatcherAutomation {
         check(state.phase!="STOPPED"){"SCAN_STOPPED_BY_USER"}
         check(!(state.phase in setOf("DONE","PARTIAL")&&state.total>0&&state.done>=state.total)){"SCAN_ALREADY_FINISHED"}
         WatcherScanSchedule.start(context)
+        check(preferences(context).edit().remove("auth_pause_slot").commit())
         // Preserve the pending manual cycle and every durable source receipt.
         enqueue(WatcherProcess.request(context)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -126,7 +127,7 @@ object WatcherAutomation {
     fun requestScan(context:Context){
         check(enabled(context)){"AUTOMATION_DISABLED"}
         val request=java.util.UUID.randomUUID().toString()
-        check(preferences(context).edit().putString("requested_scan",request).putString(ManualScanHandoff.KEY,request).commit())
+        check(preferences(context).edit().remove("auth_pause_slot").putString("requested_scan",request).putString(ManualScanHandoff.KEY,request).commit())
         WatcherScanStatus.request(context)
         onBackground(context)
     }
