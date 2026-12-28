@@ -1292,14 +1292,13 @@ open class PocActivity : ComponentActivity() {
     private fun chooseFacebookLogin() {
         if (busyInBrowser()) return
         if(session==null){loginFromHome();return}
-        val original = session ?: return
-        val options = arrayOf("Zwykła strona", "Strona mobilna", "Odśwież bez wylogowania", "Zresetuj przeglądarkę…", "Wersja komputerowa")
+        val original = session
+        val options = arrayOf("Zwykła strona", "Strona mobilna", "Odśwież bez wylogowania", "Zresetuj przeglądarkę…")
         AlertDialog.Builder(this).setTitle("Logowanie do Facebooka")
             .setItems(options) { _, choice ->
                 if (session === original && !busyInBrowser()) when(choice) {
-                    0 -> { original.settings.userAgentMode=GeckoSessionSettings.USER_AGENT_MODE_MOBILE; load(PocPolicy.LOGIN_URL,true) }
-                    1 -> { original.settings.userAgentMode=GeckoSessionSettings.USER_AGENT_MODE_MOBILE; load("https://m.facebook.com/login/", true) }
-                    4 -> { original.settings.userAgentMode=GeckoSessionSettings.USER_AGENT_MODE_DESKTOP; load(PocPolicy.LOGIN_URL,true) }
+                    0 -> load(PocPolicy.LOGIN_URL,true)
+                    1 -> load("https://m.facebook.com/login/", true)
                     2 -> repairFacebook(false)
                     3 -> AlertDialog.Builder(this)
                         .setTitle("Usunąć dane przeglądarki Watchera?")

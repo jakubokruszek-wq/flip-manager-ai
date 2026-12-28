@@ -836,7 +836,7 @@ jobs:
           pathlib.Path('SHA256SUMS').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in [apk,out]))
           PY
           cat > notes.txt <<'NOTES'
-          Watcher 0.5.160 dodaje komputerowy widok logowania i pauzę skanu po żądaniu uwierzytelnienia.
+          Watcher 0.5.160 dodaje pauzę skanu po żądaniu uwierzytelnienia.
           Zachowano 90 sekund przewijania źródła, wiązanie zdjęć i tekstu z własnym postem, harmonogram, sesję i retencję 14 dni. Opublikowany APK jest niezmienionym artefaktem po testach parsera, JVM i ukierunkowanych testach Androida 16, w tym aktualizacji z zachowaniem danych. Testy są syntetyczne; skuteczność na Facebooku potwierdzi następny skan telefonu.
           Instaluj jako aktualizację bez odinstalowywania i czyszczenia danych.
           NOTES
