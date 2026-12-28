@@ -295,7 +295,7 @@ class DesktopPreviewInstrumentedTest {
                         return@withContext
                     }
                     assertEquals("DONE",result.reason);val reply=result.reply!!
-                    if(noticeWindow){assertEquals(1,reply.stats.getValue("noticeDetected"));assertEquals(1,reply.stats.getValue("noticeClosed"));assertTrue(noticeDismissed.get());assertEquals(if(noticeVariant==1)2 else if(noticeVariant==2)3 else 1,reply.stats.getValue("noticeNameSource"))}
+                    if(noticeWindow){assertEquals(1,reply.stats.getValue("noticeDetected"));assertEquals(1,reply.stats.getValue("noticeClosed"));assertTrue(noticeDismissed.get());assertEquals(if(noticeVariant==1)2 else if(noticeVariant==2||noticeVariant==3)3 else 1,reply.stats.getValue("noticeNameSource"))}
                     android.util.Log.i("GeckoPocTest","NATIVE_CAPTURE_COUNTS ${channel.lastViewportCaptureCounts.joinToString(",")}")
                     android.util.Log.i("GeckoPocTest","VIEWPORT_BEFORE_ASSERT deep=$deep networkOnly=$networkOnly cssPhotos=$cssPhotos fastScroll=$fastScroll svgPhotos=$svgPhotos delegated=$delegated baseline=$baseline gesture=$gesture notice=$noticeWindow variant=$noticeVariant pictures=${images.count} newOffer=${reply.rows.any{it.postId=="550000000000096"}} ${DesktopSummary.create("DONE",trial.requests,reply).report()}")
                     if(fastScroll){assertEquals(1,reply.stats.getValue("scrollFast"));assertEquals(500,reply.stats.getValue("scrollCadenceMs"));assertEquals(0,reply.stats.getValue("gestureRequested"));assertEquals(0,reply.stats.getValue("gestureTouches"))}
