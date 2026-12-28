@@ -11,7 +11,7 @@ async function ocrImage(file: File): Promise<File> {
     return blob ? new File([blob], "ocr.jpg", { type: "image/jpeg" }) : file;
   } finally { bitmap.close(); }
 }
-export async function recognizeInvoice(file: File, onProgress: (message: string) => void, signal?: AbortSignal) {
+export async function recognizeImageText(file: File, onProgress: (message: string) => void, signal?: AbortSignal) {
   if (!file.type.startsWith("image/")) throw new Error("Odczyt OCR obsługuje zdjęcia JPG, PNG i WebP. PDF możesz dołączyć jako dokument i wpisać kwotę.");
   onProgress("Przygotowanie zdjęcia i silnika OCR…");
   const image = await ocrImage(file);
@@ -35,6 +35,11 @@ export async function recognizeInvoice(file: File, onProgress: (message: string)
     }).then(async value => { if (finished || signal?.aborted) { await value.terminate(); throw new Error("Anulowano odczyt."); } worker = value; return value; });
     await Promise.race([created, cancelled]);
     const result = await Promise.race([worker!.recognize(image), cancelled]);
-    return { text: result.data.text, ...invoiceDraft(result.data.text) };
+    return result.data.text;
   } finally { finished = true; clearTimeout(timer); signal?.removeEventListener("abort", cancel); await worker?.terminate(); }
+}
+
+export async function recognizeInvoice(file: File, onProgress: (message: string) => void, signal?: AbortSignal) {
+  const text = await recognizeImageText(file, onProgress, signal);
+  return { text, ...invoiceDraft(text) };
 }
