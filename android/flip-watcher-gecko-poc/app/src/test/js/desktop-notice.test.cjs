@@ -72,3 +72,24 @@ test('late content cancels corner close',async()=>{
  const h=cornerFixture();h.args.onKnown=()=>h.dialog.childNodes.unshift({nodeType:3,data:'Logowanie'});
  assert.equal((await close(h.w,h.args)).status,'BLOCKED');assert.equal(h.clicks(),0);
 });
+
+function roleOverlay(){
+ const h=cornerFixture();h.button.tagName='DIV';h.button.getAttribute=k=>k==='role'?'button':null;
+ h.button.childNodes=[{nodeType:3,data:'Zamknij'}];
+ h.dialog.querySelectorAll=q=>q==='[role="button"]'?[h.button]:[];
+ return h;
+}
+test('single role button closes an otherwise empty overlay even after a short timer',async()=>{
+ const h=roleOverlay();let first=true;
+ const r=await close(h.w,{...h.args,pause:async ms=>{await h.args.pause(first?ms-1:ms);first=false}});
+ assert.equal(r.status,'CLOSED');assert.equal(h.clicks(),1);assert.equal(h.clock(),4000);
+});
+test('role buttons cannot dismiss prompts with text or extra choices',async()=>{
+ for(const mode of ['text','extra','toggle']){
+  const h=roleOverlay();
+  if(mode==='text')h.dialog.childNodes.unshift({nodeType:3,data:'Wybierz opcję'});
+  if(mode==='extra')h.dialog.querySelectorAll=q=>q==='button'?[{...h.button,tagName:'BUTTON'}]:q==='[role="button"]'?[h.button]:[];
+  if(mode==='toggle')h.button.hasAttribute=k=>k==='aria-pressed';
+  assert.equal((await close(h.w,h.args)).status,'BLOCKED');assert.equal(h.clicks(),0);
+ }
+});

@@ -12,13 +12,13 @@ function visible(w,n){
  const r=n.getBoundingClientRect(),s=w.getComputedStyle(n);
  return r.width>0&&r.height>0&&r.bottom>0&&r.top<w.innerHeight&&r.right>0&&r.left<w.innerWidth&&s.display!=='none'&&!/hidden|collapse/.test(s.visibility)&&Number(s.opacity)>0&&n.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true})!==false;
 }
-function text(n,max=1024){
+function text(n,max=1024,omit=null){
  let value='',seen=0;const stack=[n];
  while(stack.length){
   if(++seen>200)return null;const node=stack.pop();
   if(node.nodeType===3){const part=node.data??node.nodeValue;if(typeof part!=='string'||value.length+part.length>max)return null;value+=part+' ';}
   else if(node===n||node.nodeType===1){
-   if(node.tagName==='BUTTON')continue;
+   if(node.tagName==='BUTTON'||node===omit)continue;
    const children=node.childNodes||[];if(children.length+stack.length+seen>200)return null;
    for(let i=children.length-1;i>=0;i--)stack.push(children[i]);
   }
@@ -51,6 +51,9 @@ function inspect(w,settled=false){
  // Never read a form or a post's content to classify a notice.
  if(dialog.closest('article,[role="article"],[role="feed"],form,[inert]')||dialog.querySelector('article,[role="article"],[role="feed"],form,input,textarea,select,iframe,frame,object,embed,a[href],[contenteditable="true"],[inert]')||dialog.querySelectorAll('*').length>200)return reject(3);
  const named=accessible(w,dialog),body=text(dialog);
+ const roles=Array.from(dialog.querySelectorAll('[role="button"]'));
+ const native=Array.from(dialog.querySelectorAll('button'));
+ const buttons=Array.from(new Set([...native,...roles]));
  if(named.invalid||body===null)return reject(8);
  if(sensitive.test(named.name+' '+(dialog.getAttribute('aria-label')||'')+' '+body))return reject(3);
  // Standard accessible names and the exact published boilerplate, not a generic Close match.
@@ -58,22 +61,29 @@ function inspect(w,settled=false){
  const corner=!canonical&&!message;
  if(corner){
   // Only after settling on a group page. Do not infer consent from a generic close label.
-  if(!settled||nodes.length!==1||!/^https:\/\/(www\.|m\.)?facebook\.com\/groups\/[^/?#]+(?:\/|$)/.test(w.location?.href||'')||
-     named.name||normalize(body)||dialog.getAttribute('aria-label')||dialog.getAttribute('aria-labelledby')||
-     dialog.getAttribute('aria-describedby')||dialog.querySelector('img,video,canvas,svg,[role="button"],[role="link"],[role="checkbox"],[aria-live],[aria-labelledby],[aria-describedby]'))return reject(1);
+  if(!settled||nodes.length!==1||!/^https:\/\/(www\.|m\.)?facebook\.com\/groups\/[^/?#]+(?:\/|$)/.test(w.location?.href||''))return reject(1);
+  if(named.name||dialog.getAttribute('aria-label')||dialog.getAttribute('aria-labelledby')||
+     dialog.getAttribute('aria-describedby'))return reject(1,false,named.source);
+  if(dialog.querySelector('img,video,canvas,svg,[role="link"],[role="checkbox"],[aria-live],[aria-labelledby],[aria-describedby]'))return reject(3);
  }
  const source=corner?0:canonical?named.source:3;
- const buttons=Array.from(dialog.querySelectorAll('button'));
- if(buttons.length!==1)return reject(4,true,source);
+
+ if(buttons.length!==1)return reject(4,!corner,source);
+ if(!corner&&native.length!==1)return reject(4,true,source);
  const button=buttons[0];
  if(!['close','zamknij'].includes(normalize(button.textContent))||button.disabled||button.form||button.hasAttribute('formaction'))return reject(5,true,source);
  if(!visible(w,button)||w.getComputedStyle(button).pointerEvents==='none')return reject(6,true,source);
  const r=button.getBoundingClientRect(),hit=w.document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
  if(corner){
+  const rest=text(dialog,1024,button);
+  if(rest===null||normalize(rest))return reject(1);
   const label=button.getAttribute?.('aria-label');
+  const role=button.getAttribute?.('role');
+  if(role&&role!=='button'||!['BUTTON','DIV','SPAN'].includes(button.tagName)||
+     button.hasAttribute('aria-pressed')||button.hasAttribute('aria-haspopup')||button.hasAttribute('aria-expanded'))return reject(5);
   if(normalize(button.textContent)!=='zamknij'||(label&&normalize(label)!=='zamknij')||
-     button.getAttribute?.('aria-disabled')==='true'||button.getAttribute?.('role')||
-     r.left<0||r.top<0||r.left>16||r.top>16||r.width>120||r.height>52)return reject(1);
+     button.getAttribute?.('aria-disabled')==='true'||
+     r.left<0||r.top<0||r.left>16||r.top>16||r.width>120||r.height>52)return reject(6);
  }
  if(!hit||!(hit===button||button.contains(hit)))return reject(7,true,source);
  return {...base,blocked:true,known:true,reason:0,source,button};
@@ -84,9 +94,9 @@ async function dismiss(w,{safe,pause,deadline,onKnown=()=>{}}){
  let found=inspect(w);if(!found.blocked)return result('CLEAR',0,0,found);
  // Wait for a transient overlay to settle without interacting with unknown dialogs.
  const until=Math.min(deadline,w.performance.now()+4000);
- for(let i=0;i<16&&!found.button&&[1,2,4,6,7].includes(found.reason);i++){
+ for(let i=0;i<18&&!found.button&&[1,2,4,6,7].includes(found.reason);i++){
   const left=until-w.performance.now();if(left<=0)break;
-  await pause(Math.min(250,left));
+  await pause(Math.max(1,Math.min(250,Math.ceil(left))));
   if(!safe())return result('CONTEXT',0,0,{},12);
   if(w.performance.now()>=deadline)return result('BLOCKED',0,0,found,11);
   found=inspect(w);
