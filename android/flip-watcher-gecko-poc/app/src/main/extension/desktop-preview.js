@@ -703,7 +703,7 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
   // Reserve time for final extraction and native delivery within the original deadline.
   const finalReserve=automatic?5000:1500;
   const scrollStart=w.performance.now(),scrollEnd=m.gestureScroll===true&&!gestureTarget?scrollStart:Math.min(scrollStart+scrollMs,end-finalReserve);
-  let noTargetStreak=0,lastTailAt=-Infinity,nativeFailures=0,lastMoved=null;const photoSlots=new Map(),viewport=baseline?null:w.FlipDesktopViewport;let mediaBindings=[];const snapshots=new Map(),textExpansions=new Set();
+  let noTargetStreak=0,lastTailAt=-Infinity,nativeFailures=0,lastMoved=null;const photoSlots=new Map(),viewport=baseline?null:w.FlipDesktopViewport;let mediaBindings=[];const snapshots=new Map(),textExpansions=new Set(),captionRetries=new Set();
   model.stats.viewportModule=Number(!!viewport);
   model.stats.viewportGranted=Number(m.viewportConsent===true||m.photosConsent===true);
   if(viewport&&model.stats.viewportGranted){
@@ -779,7 +779,19 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
       const valid=shot.network?latest?.status==='OK'&&shot.valid(latest.media):shot.valid();
       const commit=await notify({type:'desktopViewportRequest',nonce:m.nonce,action:valid&&safe(m)?'commit':'drop',frameId:ack.requestId});
       if(invalid||!safe(m))return empty('CONTEXT');
-      if(commit?.accepted===true&&commit.count===shot.tiles.length){for(const key of shot.keys)key.done=true;model.stats.photoPreviews+=commit.count;if(attempt===0)continue;break;}
+      if(commit?.accepted===true&&commit.count===shot.tiles.length){for(const key of shot.keys)key.done=true;model.stats.photoPreviews+=commit.count;
+       // A photo can paint before the matching post body. Re-read while the card is still mounted.
+       if(automatic&&m.messageConsent===true&&captionRetries.size<8&&w.performance.now()<scrollEnd-600){
+        const ids=new Set(shot.tiles.map(tile=>tile.postId));
+        const pending=model.rows().filter(r=>ids.has(r.postId)&&r.qualification==='NO_TEXT'&&!captionRetries.has(r.postId));
+        if(pending.length){
+         for(const row of pending)captionRetries.add(row.postId);
+         await pause(450);
+         if(!await active())return empty('CONTEXT');
+         readDOM(w,model,core,m.groupId);
+        }
+       }
+       if(attempt===0)continue;break;}
      }
      if(attempt===0){await pause(Math.min(150,Math.max(0,scrollEnd-w.performance.now())));if(invalid||!safe(m))return empty('CONTEXT');}
     }

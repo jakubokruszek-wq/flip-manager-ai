@@ -8,6 +8,19 @@ import org.junit.Test
 class BackgroundMissingPhotoPolicyTest {
     private val group="1234567890123"
     private fun row(id:String="1655103482946827")=DesktopRow(id,"https://www.facebook.com/groups/$group/posts/$id/","DOM",319000.0,"EXPLICIT_TOTAL",42.0,2,null,null,null,"SELL_PROPERTY",true,0,"CANDIDATE")
+    @Test fun missingCaptionsGetAChanceEvenWithSalesAndShuffledFeed(){
+        val photos=(1..7).map{row("422343265125809$it").copy(intent="UNKNOWN",qualification="NO_TEXT",usable=false,photos=1,price=null,area=null)}
+        val sales=(1..3).map{row("165510348294682$it")}
+        val tried=mutableListOf<String>()
+        repeat(7){i->
+            val feed=sales+if(i%2==0)photos else photos.reversed()
+            val picks=BackgroundMissingPhotoPolicy.candidates(feed,group,rank={tried.indexOf(it)}){false}
+            assertEquals(3,picks.size)
+            assertTrue(picks[1] in photos)
+            tried.add(picks[1].postId)
+        }
+        assertEquals(photos.map{it.postId}.toSet(),tried.toSet())
+    }
     @Test fun prioritizeConfirmedSalesThenUnreadWithMediaAndRejectForeignPosts(){
         val unread=row().copy(intent="UNKNOWN",qualification="NO_TEXT",usable=false,price=null,area=null)
         val media=row("1655103482946828").copy(intent="UNKNOWN",qualification="NO_TEXT",usable=false,photos=1)

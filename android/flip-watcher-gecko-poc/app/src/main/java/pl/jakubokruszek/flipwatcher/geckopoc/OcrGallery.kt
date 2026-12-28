@@ -30,7 +30,8 @@ internal object OcrGallery {
         val prev=Button(ctx).apply{text="Wstecz";WatcherUi.button(this)}
         val next=Button(ctx).apply{text="Dalej";WatcherUi.button(this)}
         panel.addView(prev,LinearLayout.LayoutParams(0,-2,1f));panel.addView(next,LinearLayout.LayoutParams(0,-2,1f))
-        body.addView(info);body.addView(panel);body.addView(image,LinearLayout.LayoutParams(-1,-2))
+        val open=Button(ctx).apply{text="Otwórz post na Facebooku";WatcherUi.button(this)}
+        body.addView(info);body.addView(panel);body.addView(open);body.addView(image,LinearLayout.LayoutParams(-1,-2))
         body.addView(WatcherUi.label(ctx,"Pierwsza próba OCR • kopia JPEG. Tylko na telefonie, do 100 zdjęć. Wpisy starsze niż doba są usuwane przy zapisie lub otwarciu galerii.",13f,muted=true))
         val dialog=AlertDialog.Builder(ctx).setTitle("Zdjęcia bez rozpoznanej oferty")
             .setView(ScrollView(ctx).apply{addView(body)}).setPositiveButton("Zamknij",null)
@@ -41,6 +42,7 @@ internal object OcrGallery {
         var task:Job?=null
         fun load(position:Int,reset:Boolean=false){
             task?.cancel()
+            open.isEnabled=false;open.setOnClickListener(null)
             prev.isEnabled=false;next.isEnabled=false;clear.isEnabled=false
             image.setImageDrawable(null);info.text="Wczytywanie…"
             task=owner.lifecycleScope.launch{
@@ -64,6 +66,15 @@ internal object OcrGallery {
                     }
                     info.text="${page+1} / ${keys.size}  ·  $date\n${data.getString("name")}\nPost ${id.substringAfterLast('/')}\n$status  ·  ${bitmap.width} × ${bitmap.height}"
                     image.setImageBitmap(bitmap)
+                    val match=Regex("gallery/([A-Za-z0-9._-]{1,150})/([0-9]{1,30})").matchEntire(id)
+                    if(match!=null&&match.groupValues[1] !in listOf(".","..")){
+                        val url="https://www.facebook.com/groups/${match.groupValues[1]}/posts/${match.groupValues[2]}/"
+                        open.setOnClickListener{
+                            try{ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)))}
+                            catch(_:Exception){android.widget.Toast.makeText(ctx,"Nie udało się otworzyć posta.",android.widget.Toast.LENGTH_SHORT).show()}
+                        }
+                        open.isEnabled=true
+                    }
                 }catch(e:CancellationException){throw e}
                 catch(_:Exception){info.text="Nie udało się otworzyć podglądu."}
                 finally{if(isActive){prev.isEnabled=page>0;next.isEnabled=page<keys.lastIndex;clear.isEnabled=keys.isNotEmpty()}}
