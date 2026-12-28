@@ -28,7 +28,15 @@ object LocalOcr{
  private val active=java.util.concurrent.atomic.AtomicBoolean(false)
  suspend fun readOwned(bitmap:Bitmap):String=suspendCancellableCoroutine{continuation->
   if(!active.compareAndSet(false,true)){if(!bitmap.isRecycled)bitmap.recycle();continuation.resumeWithException(IllegalStateException("OCR_BUSY"));return@suspendCancellableCoroutine}
-  val client=try{TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)}catch(_:Exception){if(!bitmap.isRecycled)bitmap.recycle();active.set(false);continuation.resumeWithException(IllegalStateException("OCR_FAILED"));return@suspendCancellableCoroutine}
+  val client=try{
+   try{TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)}
+   catch(e:IllegalStateException){
+    if(!WatcherProcess.scanner)throw e
+    // ML Kit's manifest provider runs in the default process only.
+    WatcherProcess.initializeScannerOcr()
+    TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+   }
+  }catch(_:Exception){if(!bitmap.isRecycled)bitmap.recycle();active.set(false);continuation.resumeWithException(IllegalStateException("OCR_INIT"));return@suspendCancellableCoroutine}
   try{client.process(InputImage.fromBitmap(bitmap,0)).addOnCompleteListener{task->
    val value=runCatching{if(task.isSuccessful)task.result.text.take(12000) else null}.getOrNull()
    if(!bitmap.isRecycled)bitmap.recycle();runCatching{client.close()};active.set(false)

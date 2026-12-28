@@ -19,6 +19,14 @@ import org.junit.runner.RunWith
 class OcrInstrumentedTest{
  @org.junit.Before fun clearSavedBefore(){ArchiveTestSupport.clear(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext)}
  @org.junit.After fun clearSavedAfter(){ArchiveTestSupport.clear(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext)}
+ @Test fun scannerProcessReadsPoster(){
+  val ctx=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+  val out=checkNotNull(ctx.contentResolver.call(android.net.Uri.parse("content://"+ctx.packageName+".ocr-test"),"fixture",null,null))
+  assertTrue(out.getBoolean("scanner"))
+  assertTrue(out.getBoolean("price"))
+  assertTrue(out.getBoolean("area"))
+  assertTrue(out.getBoolean("sale"))
+ }
  @Test fun brightPosterRetryProjectsPriceAreaAndRooms()=runBlocking {
   withTimeout(40000){
    ActivityScenario.launch(GeckoTestHostActivity::class.java).use{scenario->

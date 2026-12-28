@@ -184,7 +184,11 @@ class BackgroundWatcherScan(private val context:Context) {
                             val crop=firstImages[row.postId]?:continue
                             if(crop.isRecycled||row.intent!="UNKNOWN")continue
                             val mask=ocrAudit[if(index<25)"ocrTextLow" else "ocrTextHigh"]?:0
-                            OcrGallery.keep(db,group,row,crop,(mask and (1 shl (index%25)))!=0)
+                            val suffix=if(index<25)"Low" else "High"
+                            val error=listOf("Init","Busy","Timeout","Error").firstOrNull{kind->
+                                ((ocrAudit["ocr"+kind+suffix]?:0) and (1 shl (index%25)))!=0
+                            }
+                            OcrGallery.keep(db,group,row,crop,(mask and (1 shl (index%25)))!=0,error)
                         }
                     }}
                 }

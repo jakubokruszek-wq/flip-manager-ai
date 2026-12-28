@@ -26,7 +26,7 @@ object BackgroundPosterOcr {
             for(slot in 0 until available(row.postId).coerceIn(0,3)){
                 if(!alive()||now()-start>=45000||count>=20)break
                 count++;audit(row.postId,"attempt");progress("OCR")
-                val text=try{withTimeoutOrNull((45000-(now()-start)).coerceIn(1,12000)){read(row.postId,slot)}?.take(12000)?.trim()}catch(e:CancellationException){throw e}catch(_:Exception){null}
+                val text=try{withTimeoutOrNull((45000-(now()-start)).coerceIn(1,12000)){read(row.postId,slot)}?.take(12000)?.trim()?:run{audit(row.postId,"timeout");null}}catch(e:CancellationException){throw e}catch(e:Exception){audit(row.postId,when(e.message){"OCR_INIT"->"init";"OCR_BUSY"->"busy";else->"error"});null}
                 if(!text.isNullOrBlank())audit(row.postId,"text")
                 if(!text.isNullOrBlank()&&texts.sumOf{it.length}+text.length<=24000)texts.add(text)
             }

@@ -14,6 +14,10 @@ internal object WatcherProcess {
     private val name by lazy { if(android.os.Build.VERSION.SDK_INT>=28)Application.getProcessName()else java.io.File("/proc/self/cmdline").inputStream().use{stream->ByteArray(256).let{buffer->val count=stream.read(buffer);String(buffer,0,count.coerceAtLeast(0)).substringBefore('\u0000')}} }
     private lateinit var app:Context
     fun install(context:Context){app=context.applicationContext}
+    internal fun initializeScannerOcr(){
+        check(scanner)
+        com.google.mlkit.common.MlKit.initialize(app)
+    }
     fun main(context:Context)=name==context.applicationInfo.processName
     val scanner:Boolean get()=name.endsWith(SUFFIX)
     fun uri(context:Context):Uri=Uri.parse("content://${context.packageName}.watcher-control")

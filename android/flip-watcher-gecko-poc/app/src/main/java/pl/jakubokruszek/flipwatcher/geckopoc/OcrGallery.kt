@@ -12,12 +12,12 @@ import kotlinx.coroutines.*
 import org.json.JSONObject
 
 internal object OcrGallery {
-    fun keep(db:WatcherOutbox,group:WatcherGroup,row:DesktopRow,crop:Bitmap,text:Boolean){
+    fun keep(db:WatcherOutbox,group:WatcherGroup,row:DesktopRow,crop:Bitmap,text:Boolean,error:String?=null){
         val b=if(crop.width<=192&&crop.height<=144)Bitmap.createScaledBitmap(crop,crop.width*3,crop.height*3,true)else crop
         try{
             val jpg=ResultArchive.photo(row.postId,0,true,b).jpeg
             if(jpg.size>580000)return
-            db.keepPreview(group.id,row.postId,JSONObject().put("name",group.name).put("text",text)
+            db.keepPreview(group.id,row.postId,JSONObject().put("name",group.name).put("text",text).put("error",error)
                 .put("jpeg",Base64.encodeToString(jpg,Base64.NO_WRAP)))
         }finally{if(b!==crop)b.recycle()}
     }
@@ -55,7 +55,13 @@ internal object OcrGallery {
                         json to checkNotNull(BitmapFactory.decodeByteArray(bytes,0,bytes.size))
                     }
                     val date=java.text.SimpleDateFormat("dd.MM HH:mm",java.util.Locale.getDefault()).format(java.util.Date(time))
-                    val status=if(data.getBoolean("text"))"Odczytano tekst bez potwierdzenia sprzedaży" else "OCR nie zwrócił tekstu"
+                    val status=if(data.getBoolean("text"))"Odczytano tekst bez potwierdzenia sprzedaży" else when(data.optString("error")){
+                        "Init"->"Nie udało się uruchomić OCR"
+                        "Busy"->"OCR zajęty poprzednim obrazem"
+                        "Timeout"->"Upłynął czas oczekiwania na OCR"
+                        "Error"->"Błąd przetwarzania obrazu"
+                        else->"OCR nie zwrócił tekstu"
+                    }
                     info.text="${page+1} / ${keys.size}  ·  $date\n${data.getString("name")}\nPost ${id.substringAfterLast('/')}\n$status  ·  ${bitmap.width} × ${bitmap.height}"
                     image.setImageBitmap(bitmap)
                 }catch(e:CancellationException){throw e}
