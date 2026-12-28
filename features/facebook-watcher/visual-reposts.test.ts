@@ -80,13 +80,13 @@ test("reported shower publications without price or area are visual candidates a
  const before=structuredClone(rows);assert.equal(visualCandidates(rows).length,3);assert.equal(similarPhoto(prints[0],prints[1]),true);const grouped=groupFacebookReposts(rows);assert.equal(grouped.length,1);assert.equal(grouped[0].relatedPostMatch,'possible');assert.equal(grouped[0].relatedPosts?.length,3);assert.deepEqual(rows,before);
  for(const patch of [{rooms:3},{street:'Bałuty'},{workflowStatus:'crm' as const},{lifecycleStatus:'ARCHIVED'},{photoFingerprints:[]},{photoFingerprints:[{...prints[1],assetHash:'c'.repeat(64)}]}])assert.equal(groupFacebookReposts([rows[0],{...rows[1],...patch}]).length,2,JSON.stringify(patch));
  assert.equal(possibleVisualRepost({...rows[0],description:'Pierwszy opis'},{...rows[1],description:'Inna oferta'}),false);
- const unlocated=rows.map(r=>({...r,street:null,district:null,neighborhood:null}));assert.equal(visualCandidates(unlocated).length,3);assert.equal(possibleVisualRepost(unlocated[0],unlocated[1]),false);
- const noRooms=rows.map(r=>({...r,rooms:null}));assert.equal(visualCandidates(noRooms).length,3);
+ const unlocated=rows.map(r=>({...r,street:null,district:null,neighborhood:null}));assert.equal(visualCandidates(unlocated,true).length,3);assert.equal(possibleVisualRepost(unlocated[0],unlocated[1]),false);
+ const noRooms=rows.map(r=>({...r,rooms:null}));assert.equal(visualCandidates(noRooms,true).length,3);
 });
 
 test("poster-only cards compare current images without claiming identical homes",()=>{
  const cards=["a","b"].map((x,i)=>item(String(123456+i),x.repeat(64),{street:null,area:null,rooms:3,photoFingerprints:[proof(x.repeat(64))]}));
- assert.equal(visualCandidates(cards).length,2);
+ assert.equal(visualCandidates(cards,true).length,2);
  assert.equal(groupFacebookReposts(cards).length,2);
  const display=stackFacebookCards(cards);
  assert.deepEqual(display.more.get(cards[0].listingId),[cards[1]]);

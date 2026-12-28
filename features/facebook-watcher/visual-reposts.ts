@@ -76,9 +76,9 @@ export function visualRepostKeys(r:FacebookWatcherListing,displayOnly=false):str
   if(displayOnly&&r.area==null&&r.price==null)keys.push("poster:unpriced");
   return keys;
 }
-export function visualCandidates(records:FacebookWatcherListing[]) {
+export function visualCandidates(records:FacebookWatcherListing[],displayOnly=false) {
   const buckets=new Map<string,FacebookWatcherListing[]>();
   const eligible=records.filter(r=>r.source==='facebook'&&r.workflowStatus!=='rejected'&&r.images.some(mobileImageAsset));
-  for(const r of eligible)for(const key of visualRepostKeys(r,true)){if(!buckets.has(key))buckets.set(key,[]);buckets.get(key)!.push(r);}
-  return eligible.filter(r=>visualRepostKeys(r,true).some(key=>buckets.get(key)!.some(other=>other.listingId!==r.listingId&&visualFactsAgree(r,other,true)))).slice(0,500);
+  for(const r of eligible)for(const key of visualRepostKeys(r,displayOnly)){if(!buckets.has(key))buckets.set(key,[]);buckets.get(key)!.push(r);}
+  return eligible.filter(r=>visualRepostKeys(r,displayOnly).some(key=>buckets.get(key)!.some(other=>other.listingId!==r.listingId&&visualFactsAgree(r,other,displayOnly)))).slice(0,500);
 }
