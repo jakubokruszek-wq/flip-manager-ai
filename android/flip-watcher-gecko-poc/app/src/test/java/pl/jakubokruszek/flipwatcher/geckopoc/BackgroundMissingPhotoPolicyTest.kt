@@ -112,4 +112,11 @@ class BackgroundMissingPhotoPolicyTest {
         val stats=BackgroundMissingPhotoPolicy.run(rows,group,{false},175000,{true},{now}){_,attempt->calls++;now+=15000;attempt.finish(PhotoDetailReason.NO_IMAGE)}
         assertEquals(4,calls);assertEquals(4,stats["photoDetailAttempts"]);assertEquals(60000,stats["photoDetailElapsedMs"])
     }
+
+    @Test fun interiorIsWeakerThanPosterAndIgnoresLowConfidence(){
+        assertEquals(4,LocalInterior.weight(289,0.8f))
+        assertEquals(2,LocalInterior.weight(157,0.6f))
+        assertEquals(0,LocalInterior.weight(289,0.59f))
+        assertEquals(0,LocalInterior.weight(366,0.99f))
+    }
 }

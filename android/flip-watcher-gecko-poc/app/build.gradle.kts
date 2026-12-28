@@ -48,7 +48,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = providers.gradleProperty("GECKO_POC_VERSION_CODE").orElse("8000").get().toInt()
-        versionName = "0.5.166-gecko-poc"
+        versionName = "0.5.167-gecko-poc"
         buildConfigField("String", "COLLECTOR_CORE_SHA256", "\"$collectorCoreSha256\"")
         // Transfers require explicit automation opt-in and paired device credentials.
         buildConfigField("boolean", "LIVE_UPLOAD_ENABLED", "true")
@@ -130,6 +130,7 @@ androidComponents {
 dependencies {
     implementation("org.mozilla.geckoview:geckoview:$geckoviewVersion")
     // Bundled offline Latin OCR; never use play-services model download or a cloud API.
+    implementation("com.google.mlkit:image-labeling:17.0.9")
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("androidx.work:work-runtime-ktx:2.10.5")
     implementation("androidx.work:work-multiprocess:2.10.5")

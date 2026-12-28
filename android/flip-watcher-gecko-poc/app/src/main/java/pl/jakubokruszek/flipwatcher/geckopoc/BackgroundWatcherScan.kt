@@ -165,7 +165,10 @@ class BackgroundWatcherScan(private val context:Context) {
                 // feed renderer before allocating a second full Gecko display.
                 releaseFeed()
                 check(live()){load.reason?:"CANCELLED"}
-                val recovery=BackgroundMissingPhotoScan(context,hints.mapValues{it.value.score})
+                val interior=LocalInterior()
+                val visualDeadline=sourceDeadline-BackgroundMissingPhotoPolicy.SAVE_RESERVE_MS
+                if(!fixture)interior.analyze(feedRows.map{it.postId},::feedCrops,::live,visualDeadline)
+                val recovery=BackgroundMissingPhotoScan(context,interior.scores+hints.mapValues{it.value.score})
                 val detailStats=if(fixture||!rendered)emptyMap()else recovery.run(group.id,feedRows,images,sourceDeadline,::live,progress)
                 val texts=checkNotNull(result.reply).postTexts.toMutableMap()
                 var remaining=64000-texts.values.sumOf{it.length}
@@ -188,6 +191,7 @@ class BackgroundWatcherScan(private val context:Context) {
                         project={id,values->GeckoHost.background.ocrFields(id,values,true,group.id)},
                         now={android.os.SystemClock.elapsedRealtime()},progress=progress)
                 }.orEmpty()
+                if(!fixture)interior.analyze(fresh.map{it.postId},{images.ocrRows(it).ifEmpty{images.rows(it)}},::live,visualDeadline)
                 val byId=projected.associateBy{it.postId}
                 val rows=enriched.map{byId[it.postId]?:it}
                 check(live()){load.reason?:"CANCELLED"}
@@ -211,7 +215,7 @@ class BackgroundWatcherScan(private val context:Context) {
                 val counts=channel.lastViewportCaptureCounts
                 val keys=listOf("groupCaptureAttempts","groupCaptureInactive","groupCaptureAspect","groupCaptureFrame","groupCaptureLate","groupCaptureError","groupCapturePending","groupCaptureCommitted")
                 SavedResult(System.currentTimeMillis(),rows,emptyList(),photos,texts,
-                    checkNotNull(result.reply).stats+detailStats+ocrAudit+mapOf("dataNoText" to rows.count{it.qualification=="NO_TEXT"})+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to frames(),"groupSurfaceResets" to surfaceResets,"groupRenderTextFallback" to if(rendered)0 else 1,"groupReaderErrors" to checkNotNull(surface).acquisitionErrors,"renderRuntimePaused" to (GeckoBackgroundLease.snapshot()["runtimePaused"]?:0))+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
+                    checkNotNull(result.reply).stats+detailStats+interior.stats()+ocrAudit+mapOf("dataNoText" to rows.count{it.qualification=="NO_TEXT"})+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to frames(),"groupSurfaceResets" to surfaceResets,"groupRenderTextFallback" to if(rendered)0 else 1,"groupReaderErrors" to checkNotNull(surface).acquisitionErrors,"renderRuntimePaused" to (GeckoBackgroundLease.snapshot()["runtimePaused"]?:0))+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
             }catch(e:Exception){throw RenderDiagnostics.failure(context,"GROUP",e,observation,surface,surfaceResets)}finally {
                 releaseFeed()
                 images.clear()

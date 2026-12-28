@@ -71,6 +71,13 @@ class OcrInstrumentedTest{
       withTimeout(10000){while(cm.allNetworks.any{cm.getNetworkCapabilities(it)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)==true})delay(100)}
       assertFalse(cm.allNetworks.any{cm.getNetworkCapabilities(it)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)==true})
      }
+     val visual=LocalInterior()
+     val sample=image()
+     try{
+         visual.analyze(listOf("a","a","b"),{listOf(sample)},{true},android.os.SystemClock.elapsedRealtime()+15000)
+         assertEquals(2,visual.checked)
+         assertTrue(!sample.isRecycled)
+     }finally{sample.recycle()}
      val bitmap=image();val text=LocalOcr.readOwned(bitmap);assertTrue(bitmap.isRecycled);assertTrue(text.contains("260"));assertTrue(text.contains("45"))
      GeckoHost.collectorExtension(host!!);assertTrue(GeckoHost.background.awaitPort(15000))
      assertNull(GeckoHost.background.ocrFields(row().postId,listOf(text)))
