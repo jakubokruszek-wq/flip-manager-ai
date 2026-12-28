@@ -992,7 +992,9 @@ open class PocActivity : ComponentActivity() {
                     return@launch
                 }
             }
-            if(!isFinishing&&!isDestroyed&&!busyInBrowser())askConsentAndOpen(true)
+            if(!isFinishing&&!isDestroyed&&!busyInBrowser()){
+                if(session==null)askConsentAndOpen(false) else load(PocPolicy.APPROVED_GROUP_URL,false)
+            }
         }
     }
     private fun askConsentAndOpen(login:Boolean=false) {
@@ -1289,18 +1291,50 @@ open class PocActivity : ComponentActivity() {
 
     private fun chooseFacebookLogin() {
         if (busyInBrowser()) return
-        if (session == null) { loginFromHome(); return }
+        if(session==null){loginFromHome();return}
         val original = session
-        AlertDialog.Builder(this)
-            .setTitle("Logowanie do Facebooka")
-            .setMessage("Jeśli profil się nie wczytuje, spróbuj strony mobilnej. Facebook może przekierować na zwykłą stronę. Po zalogowaniu wybierz „Otwórz grupę”.")
-            .setPositiveButton("Strona mobilna") { _, _ ->
-                if (session === original && !busyInBrowser()) load("https://m.facebook.com/login/", true)
+        val options = arrayOf("Zwykła strona", "Strona mobilna", "Odśwież bez wylogowania", "Zresetuj przeglądarkę…")
+        AlertDialog.Builder(this).setTitle("Logowanie do Facebooka")
+            .setItems(options) { _, choice ->
+                if (session === original && !busyInBrowser()) when(choice) {
+                    0 -> load(PocPolicy.LOGIN_URL,true)
+                    1 -> load("https://m.facebook.com/login/", true)
+                    2 -> repairFacebook(false)
+                    3 -> AlertDialog.Builder(this)
+                        .setTitle("Usunąć dane przeglądarki Watchera?")
+                        .setMessage("Wyloguje Cię ze stron w Watcherze i usunie ciasteczka, pamięć stron, historię przeglądarki oraz pamięć podręczną. Przygotuj hasło i dostęp do kodów logowania. Grupy, harmonogram, oferty i historia skanów pozostaną.")
+                        .setNegativeButton("Anuluj", null)
+                        .setPositiveButton("Wyloguj i zresetuj") { _, _ ->
+                            if (session === original) repairFacebook(true)
+                        }.show()
+                }
+            }.setNegativeButton("Anuluj", null).show()
+    }
+
+    private fun repairFacebook(reset:Boolean) {
+        if (busyInBrowser()) return
+        if (openEngine("LOGIN")) return
+        if (!preferences.getBoolean(KEY_CONSENT, false)) { askConsentAndOpen(true); return }
+        lifecycleScope.launch {
+            if (!WatcherAutomation.lock.tryLock()) {
+                android.widget.Toast.makeText(this@PocActivity,"Skaner jest zajęty. Spróbuj za chwilę.",android.widget.Toast.LENGTH_LONG).show()
+                return@launch
             }
-            .setNegativeButton("Zwykła strona") { _, _ ->
-                if (session === original && !busyInBrowser()) load(PocPolicy.LOGIN_URL, true)
+            watcherBusy=true
+            val ok=try {
+                closeSession()
+                val flags=if(reset) StorageController.ClearFlags.ALL else StorageController.ClearFlags.NETWORK_CACHE
+                GeckoHost.runtime(this@PocActivity).storageController.clearData(flags).await()
+                true
+            } catch(e:kotlinx.coroutines.CancellationException){ throw e }
+            catch(_:Exception){false}
+            finally { WatcherAutomation.lock.unlock(); watcherBusy=false;render() }
+            if (!ok) {
+                android.widget.Toast.makeText(this@PocActivity,"Nie udało się odświeżyć przeglądarki.",android.widget.Toast.LENGTH_LONG).show()
+            } else if(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)){
+                openSession(login=false)
             }
-            .setNeutralButton("Anuluj", null).show()
+        }
     }
 
     private fun load(target: String, login: Boolean) {
