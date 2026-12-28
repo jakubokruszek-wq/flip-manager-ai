@@ -4,7 +4,7 @@ import fs from "node:fs";
 import sharp from "sharp";
 import { fingerprintImage } from "./server/image-fingerprint.ts";
 import { mobileImageAsset,possibleVisualRepost,similarPhoto,createPhotoMatcher,hamming,visualCandidates,type PhotoFingerprint } from "./visual-reposts.ts";
-import { groupFacebookReposts } from "./group-facebook-reposts.ts";
+import { groupFacebookReposts, stackFacebookCards } from "./group-facebook-reposts.ts";
 import type { FacebookWatcherListing } from "./types.ts";
 const url=(hash:string,post="123456")=>`https://p.supabase.co/storage/v1/object/public/facebook-watcher-images/android/11111111-1111-1111-1111-111111111111/${post}/${hash}.jpg`;
 function item(id:string,hash:string,patch:Partial<FacebookWatcherListing>={}) {return {listingId:id,source:"facebook",status:"active",lifecycleStatus:"ACTIVE",workflowStatus:"review",price:null,area:38,rooms:2,floor:null,city:null,district:null,neighborhood:null,street:"Bałuty",description:null,images:[url(hash)],sourcePostUrl:`https://facebook.com/groups/123456/posts/${id}/`,...patch} as FacebookWatcherListing;}
@@ -80,6 +80,18 @@ test("reported shower publications without price or area are visual candidates a
  const before=structuredClone(rows);assert.equal(visualCandidates(rows).length,3);assert.equal(similarPhoto(prints[0],prints[1]),true);const grouped=groupFacebookReposts(rows);assert.equal(grouped.length,1);assert.equal(grouped[0].relatedPostMatch,'possible');assert.equal(grouped[0].relatedPosts?.length,3);assert.deepEqual(rows,before);
  for(const patch of [{rooms:3},{street:'Bałuty'},{workflowStatus:'crm' as const},{lifecycleStatus:'ARCHIVED'},{photoFingerprints:[]},{photoFingerprints:[{...prints[1],assetHash:'c'.repeat(64)}]}])assert.equal(groupFacebookReposts([rows[0],{...rows[1],...patch}]).length,2,JSON.stringify(patch));
  assert.equal(possibleVisualRepost({...rows[0],description:'Pierwszy opis'},{...rows[1],description:'Inna oferta'}),false);
- const unlocated=rows.map(r=>({...r,street:null,district:null,neighborhood:null}));assert.equal(visualCandidates(unlocated).length,0);assert.equal(possibleVisualRepost(unlocated[0],unlocated[1]),false);
- const noRooms=rows.map(r=>({...r,rooms:null}));assert.equal(visualCandidates(noRooms).length,0);
+ const unlocated=rows.map(r=>({...r,street:null,district:null,neighborhood:null}));assert.equal(visualCandidates(unlocated).length,3);assert.equal(possibleVisualRepost(unlocated[0],unlocated[1]),false);
+ const noRooms=rows.map(r=>({...r,rooms:null}));assert.equal(visualCandidates(noRooms).length,3);
+});
+
+test("poster-only cards compare current images without claiming identical homes",()=>{
+ const cards=["a","b"].map((x,i)=>item(String(123456+i),x.repeat(64),{street:null,area:null,rooms:3,photoFingerprints:[proof(x.repeat(64))]}));
+ assert.equal(visualCandidates(cards).length,2);
+ assert.equal(groupFacebookReposts(cards).length,2);
+ const display=stackFacebookCards(cards);
+ assert.deepEqual(display.more.get(cards[0].listingId),[cards[1]]);
+ for(const patch of [{rooms:2},{photoFingerprints:[]},{photoFingerprints:[proof("f".repeat(64))]},{photoFingerprints:[{...proof("b".repeat(64)),detail:0}]}]){
+   assert.equal(stackFacebookCards([cards[0],{...cards[1],...patch}]).leaders.length,2);
+ }
+ assert.equal(stackFacebookCards(cards.map(c=>({...c,rooms:null}))).leaders.length,1);
 });
