@@ -51,3 +51,24 @@ test('context loss while waiting stops before another inspection',async()=>{
  const h=fixture({name:''});const r=await close(h.w,{...h.args,pause:async()=>h.stop()});
  assert.equal(r.status,'CONTEXT');assert.equal(h.queries(),1);assert.equal(h.clicks(),0);
 });
+
+function cornerFixture(extra={}){
+ const h=fixture({name:'',...extra});h.w.location={href:'https://www.facebook.com/groups/123456789/'};return h;
+}
+test('empty corner overlay closes once after settling on a group',async()=>{
+ const h=cornerFixture();assert.equal((await close(h.w,h.args)).status,'CLOSED');
+ assert.equal(h.clicks(),1);assert.equal(h.clock(),4000);
+});
+test('a corner close cannot dismiss other prompts or non-group pages',async()=>{
+ for(const h of [cornerFixture({body:'Zgoda'}),cornerFixture({input:true}),cornerFixture({many:true}),cornerFixture({label:'OK'}),cornerFixture({name:'Prywatność'}),cornerFixture({covered:true})]){
+  assert.equal((await close(h.w,h.args)).status,'BLOCKED');assert.equal(h.clicks(),0);
+ }
+ const login=cornerFixture();login.w.location.href='https://www.facebook.com/login/';
+ assert.equal((await close(login.w,login.args)).status,'BLOCKED');assert.equal(login.clicks(),0);
+ const moved=cornerFixture();moved.button.getBoundingClientRect=()=>({left:300,top:200,width:40,height:20,right:340,bottom:220});
+ assert.equal((await close(moved.w,moved.args)).status,'BLOCKED');assert.equal(moved.clicks(),0);
+});
+test('late content cancels corner close',async()=>{
+ const h=cornerFixture();h.args.onKnown=()=>h.dialog.childNodes.unshift({nodeType:3,data:'Logowanie'});
+ assert.equal((await close(h.w,h.args)).status,'BLOCKED');assert.equal(h.clicks(),0);
+});

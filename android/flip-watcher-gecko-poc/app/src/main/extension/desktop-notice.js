@@ -40,7 +40,7 @@ function accessible(w,n){
  }
  return {name:normalize(raw),source:raw?1:0,invalid:false};
 }
-function inspect(w){
+function inspect(w,settled=false){
  const nodes=Array.from(w.document.querySelectorAll(selector));const base={modals:Math.min(64,nodes.length),visible:0,source:0};
  const reject=(reason,known=false,source=0)=>({...base,blocked:true,known,reason,source});
  if(nodes.length>20)return reject(8);
@@ -55,14 +55,26 @@ function inspect(w){
  if(sensitive.test(named.name+' '+(dialog.getAttribute('aria-label')||'')+' '+body))return reject(3);
  // Standard accessible names and the exact published boilerplate, not a generic Close match.
  const canonical=names.has(named.name),message=normalize(body)===instruction;
- if(!canonical&&!message)return reject(1);
- const source=canonical?named.source:3;
+ const corner=!canonical&&!message;
+ if(corner){
+  // Only after settling on a group page. Do not infer consent from a generic close label.
+  if(!settled||nodes.length!==1||!/^https:\/\/(www\.|m\.)?facebook\.com\/groups\/[^/?#]+(?:\/|$)/.test(w.location?.href||'')||
+     named.name||normalize(body)||dialog.getAttribute('aria-label')||dialog.getAttribute('aria-labelledby')||
+     dialog.getAttribute('aria-describedby')||dialog.querySelector('img,video,canvas,svg,[role="button"],[role="link"],[role="checkbox"],[aria-live],[aria-labelledby],[aria-describedby]'))return reject(1);
+ }
+ const source=corner?0:canonical?named.source:3;
  const buttons=Array.from(dialog.querySelectorAll('button'));
  if(buttons.length!==1)return reject(4,true,source);
  const button=buttons[0];
  if(!['close','zamknij'].includes(normalize(button.textContent))||button.disabled||button.form||button.hasAttribute('formaction'))return reject(5,true,source);
  if(!visible(w,button)||w.getComputedStyle(button).pointerEvents==='none')return reject(6,true,source);
  const r=button.getBoundingClientRect(),hit=w.document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+ if(corner){
+  const label=button.getAttribute?.('aria-label');
+  if(normalize(button.textContent)!=='zamknij'||(label&&normalize(label)!=='zamknij')||
+     button.getAttribute?.('aria-disabled')==='true'||button.getAttribute?.('role')||
+     r.left<0||r.top<0||r.left>16||r.top>16||r.width>120||r.height>52)return reject(1);
+ }
  if(!hit||!(hit===button||button.contains(hit)))return reject(7,true,source);
  return {...base,blocked:true,known:true,reason:0,source,button};
 }
@@ -80,11 +92,12 @@ async function dismiss(w,{safe,pause,deadline,onKnown=()=>{}}){
   found=inspect(w);
   if(!found.blocked)return result('CLEAR',0,0,found);
  }
+ if(!found.button&&found.reason===1&&w.performance.now()>=until&&w.performance.now()<deadline&&safe())found=inspect(w,true);
  const detected=Number(found.known);
  if(!found.button)return result('BLOCKED',detected,0,found);
  if(w.performance.now()>=deadline)return result('BLOCKED',detected,0,found,11);
  onKnown();if(!safe())return result('CONTEXT',detected,0,found,12);
- const checked=inspect(w);if(checked.button!==found.button)return result('BLOCKED',detected,0,found,9);
+ const checked=inspect(w,true);if(checked.button!==found.button||checked.source!==found.source)return result('BLOCKED',detected,0,found,9);
  if(!safe())return result('CONTEXT',detected,0,found,12);
  if(w.performance.now()>=deadline)return result('BLOCKED',detected,0,found,11);
  const audit={modals:found.modals,visible:found.visible,source:found.source};
