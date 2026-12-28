@@ -29,14 +29,14 @@ internal class PhotoDetailAttempt {
 
 /** An optional second pass, never an extension of the source's existing deadline. */
 internal object BackgroundMissingPhotoPolicy {
-    const val MAX_POSTS=3
-    const val TOTAL_MS=40_000L
+    const val MAX_POSTS=6
+    const val TOTAL_MS=60_000L
     const val POST_MS=15_000L
     // Allow slow first paints to borrow time from the third optional attempt.
     // Preserve 15s for a second attempt when a full budget is available.
     fun attemptBudget(remaining:Long)=minOf(22_000L,remaining)
     const val SAVE_RESERVE_MS=15_000L
-    fun candidates(rows:List<DesktopRow>,group:String,offset:Int=0,rank:((String)->Int)?=null,hasPhoto:(String)->Boolean):List<DesktopRow> {
+    fun candidates(rows:List<DesktopRow>,group:String,offset:Int=0,rank:((String)->Int)?=null,scores:Map<String,Int> = emptyMap(),hasPhoto:(String)->Boolean):List<DesktopRow> {
         val own=rows.take(50).filter{ReviewDataGate.matches(it.permalink,group,it.postId)}
         val sales=own.filter{OfferQuality.confirmedSale(it)&&!hasPhoto(it.postId)}
         val unread=own.filter{it.intent=="UNKNOWN"&&it.qualification=="NO_TEXT"&&!it.usable}
@@ -46,7 +46,10 @@ internal object BackgroundMissingPhotoPolicy {
             val pending=sales.sortedBy{rank(it.postId)}
             val queued=unread.distinctBy{it.postId}.sortedBy{rank(it.postId)}
             val media=queued.filter{it.photos>0||hasPhoto(it.postId)}
-            return (pending.take(1)+media.take(1)+queued.take(1)+pending.drop(1)+queued)
+            val posters=media.filter{(scores[it.postId]?:0)>0}
+                .sortedWith(compareBy<DesktopRow>{rank(it.postId)>=0}.thenByDescending{scores[it.postId]?:0}.thenBy{rank(it.postId)})
+            val first=posters.filter{rank(it.postId)<0}.take(1)
+            return (first+pending.take(1)+media.take(1)+posters.take(2)+queued.take(1)+pending.drop(1)+posters+queued)
                 .distinctBy{it.postId}.take(MAX_POSTS)
         }
         // Interleave the front and middle of the feed before advancing on later scans.
@@ -62,8 +65,8 @@ internal object BackgroundMissingPhotoPolicy {
     }
 
     suspend fun run(rows:List<DesktopRow>,group:String,hasPhoto:(String)->Boolean,sourceDeadline:Long,
-                    alive:()->Boolean,now:()->Long,offset:Int=0,rank:((String)->Int)?=null,read:suspend(DesktopRow,PhotoDetailAttempt)->Boolean):Map<String,Int> {
-        val queue=candidates(rows,group,offset,rank,hasPhoto);val started=now()
+                    alive:()->Boolean,now:()->Long,offset:Int=0,rank:((String)->Int)?=null,scores:Map<String,Int> = emptyMap(),read:suspend(DesktopRow,PhotoDetailAttempt)->Boolean):Map<String,Int> {
+        val queue=candidates(rows,group,offset,rank,scores,hasPhoto);val started=now()
         val end=minOf(started+TOTAL_MS,sourceDeadline-SAVE_RESERVE_MS)
         val attempts=mutableListOf<PhotoDetailAttempt>();var completed=0;var failed=0;var unresolved=0
         for(row in queue){
@@ -75,7 +78,7 @@ internal object BackgroundMissingPhotoPolicy {
             else if(result&&attempt.reason==PhotoDetailReason.CAPTURED)completed++
             else {if(attempt.reason==0)attempt.reason=PhotoDetailReason.EXCEPTION;unresolved++}
         }
-        // One-based index into the report's posts array, zero if no attempt.
+        // Only the first three have per-row diagnostics in the 160-field report. One-based index into the report's posts array, zero if no attempt.
         // Feed enrichment maps without sorting, so each reason stays attributable.
         fun position(index:Int)=if(index in attempts.indices)rows.indexOfFirst{it.postId==queue[index].postId}+1 else 0
         // 17 detail fields +126 reader +10 renderer +1 elapsed +2 capture time +4 queue =160.

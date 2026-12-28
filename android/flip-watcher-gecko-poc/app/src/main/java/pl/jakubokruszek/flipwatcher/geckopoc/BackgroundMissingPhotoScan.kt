@@ -11,7 +11,7 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 
 /** One fresh document per exact saved group permalink. Recover only exact, independently confirmed sales. */
-internal class BackgroundMissingPhotoScan(private val context:Context) {
+internal class BackgroundMissingPhotoScan(private val context:Context,private val posterScores:Map<String,Int> = emptyMap()) {
     val recovered=mutableMapOf<String,ReviewPostReply>()
     val captured=mutableSetOf<String>()
 
@@ -33,7 +33,7 @@ internal class BackgroundMissingPhotoScan(private val context:Context) {
         val hashes=mutableMapOf<String,String>()
         fun fingerprint(id:String)=hashes.getOrPut(id){AutomationPolicy.digest("$group/$id".toByteArray())}
         val stats=BackgroundMissingPhotoPolicy.run(rows,group,{images.rows(it).isNotEmpty()},sourceDeadline,alive,
-            {android.os.SystemClock.elapsedRealtime()},rank={recent.indexOf(fingerprint(it))}){row,attempt->
+            {android.os.SystemClock.elapsedRealtime()},rank={recent.indexOf(fingerprint(it))},scores=posterScores){row,attempt->
             val hash=fingerprint(row.postId)
             recent.remove(hash);recent.add(hash)
             rotation?.edit()?.putString(key,recent.takeLast(100).joinToString(","))?.apply()

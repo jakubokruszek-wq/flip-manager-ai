@@ -136,17 +136,27 @@ class BackgroundWatcherScan(private val context:Context) {
                     val key="ocr"+event.replaceFirstChar{it.uppercase()}+(if(index<25)"Low" else "High")
                     ocrAudit[key]=(ocrAudit[key]?:0) or (1 shl (index%25))
                 }
+                val hints=mutableMapOf<String,PosterSignals>()
+                val ambiguous=mutableSetOf<String>()
+                fun note(id:String,text:String):String {
+                    val signal=PosterSignals.read(text)?:return text
+                    val old=hints[id]
+                    if(old!=null&&((old.area!=null&&signal.area!=null&&old.area!=signal.area)||
+                        (old.rooms!=null&&signal.rooms!=null&&old.rooms!=signal.rooms)))ambiguous.add(id)
+                    if(old==null||signal.score>old.score)hints[id]=signal
+                    return text
+                }
                 val firstImages=mutableMapOf<String,Bitmap>()
                 val feedRows=BackgroundPosterOcr.run(sourceRows,::live,{feedCrops(it).size},
                     read={id,slot->feedCrops(id).getOrNull(slot)?.let{crop->
                         val owned=if(crop.width<=192&&crop.height<=144)
                             Bitmap.createScaledBitmap(crop,crop.width*3,crop.height*3,true)
                         else crop.copy(Bitmap.Config.ARGB_8888,false)
-                        owned?.let{if(!fixture&&slot==0)firstImages[id]=crop;LocalOcr.readOwned(it)}
+                        owned?.let{if(!fixture&&slot==0)firstImages[id]=crop;note(id,LocalOcr.readOwned(it))}
                     }},
                     project={id,texts->GeckoHost.background.ocrFields(id,texts,true,group.id)},
                     now={android.os.SystemClock.elapsedRealtime()},progress=progress,
-                    retryPoster={id->feedCrops(id).firstOrNull()?.let{LocalOcr.readOwned(LocalOcr.posterCopy(it))}},audit=::recordOcr)
+                    retryPoster={id->feedCrops(id).firstOrNull()?.let{note(id,LocalOcr.readOwned(LocalOcr.posterCopy(it)))}},audit=::recordOcr)
                 check(live()){load.reason?:"CANCELLED"}
                 channel.viewportBridge?.close()
                 // Reuse the source deadline for exact-permalink recovery and new crops.
@@ -155,7 +165,7 @@ class BackgroundWatcherScan(private val context:Context) {
                 // feed renderer before allocating a second full Gecko display.
                 releaseFeed()
                 check(live()){load.reason?:"CANCELLED"}
-                val recovery=BackgroundMissingPhotoScan(context)
+                val recovery=BackgroundMissingPhotoScan(context,hints.mapValues{it.value.score})
                 val detailStats=if(fixture||!rendered)emptyMap()else recovery.run(group.id,feedRows,images,sourceDeadline,::live,progress)
                 val texts=checkNotNull(result.reply).postTexts.toMutableMap()
                 var remaining=64000-texts.values.sumOf{it.length}
@@ -167,7 +177,7 @@ class BackgroundWatcherScan(private val context:Context) {
                         texts[row.postId]=body
                         remaining-=body.length
                     }
-                    merged
+                    if(row.postId in ambiguous)merged else hints[row.postId]?.completeConfirmed(merged)?:merged
                 }
                 val budget=sourceDeadline-android.os.SystemClock.elapsedRealtime()-BackgroundMissingPhotoPolicy.SAVE_RESERVE_MS
                 val fresh=enriched.filter{it.postId in recovery.captured}
