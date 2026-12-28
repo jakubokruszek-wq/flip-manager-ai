@@ -231,6 +231,7 @@ open class PocActivity : ComponentActivity() {
         if(this is EnginePocActivity)window.decorView.post{
             when(intent.getStringExtra(ENGINE_ACTION)){
                 "OPEN"->askConsentAndOpen()
+                "LOGIN"->{intent.removeExtra(ENGINE_ACTION);loginFromHome()}
                 "OCR"->Unit // Dispatched once the saved archive finishes loading.
                 "CLEAR"->clearSessionData()
                 "NETWORK"->runNetworkControl()
@@ -284,7 +285,8 @@ open class PocActivity : ComponentActivity() {
                 WatcherAutomation.lock.lock()
                 try{runCatching{val events=WatcherUpload.historyChanges(credentials,prefs.getLong("last_cleanup_event",0));SavedCleanup.applyServerEvents(this@PocActivity,events);prefs.edit().putLong("history_sync_at",System.currentTimeMillis()).commit();events.isNotEmpty()}}finally{WatcherAutomation.lock.unlock()}
             }
-            if(!isDestroyed&&result.getOrNull()==true&&!archiveWritePending){clearDesktopDetails();savedResult=null;savedThumbnails.clear();readSavedResult();render()}
+            if(!isDestroyed&&result.getOrNull()==true&&!archiveWritePending){clearDesktopDetails();savedResult=null;savedThumbnails.clear();readSavedResult()}
+            if(!isDestroyed)render()
         }
     }
     override fun onResume(){super.onResume();syncDeletedHistory();if(!WatcherProcess.scanner&&WatcherAutomation.enabled(this))runCatching{WatcherAutomation.scheduleNext(this)};monitorAutomation();WatcherAutomation.uiVisible=true;if(!reviewWorking())runCatching{session?.setActive(true)};window.decorView.post{showSavedResult();showPendingPhotosReport();showPendingReviewReport();showPendingOcrReport();showPendingWatcherResult()}}
@@ -403,9 +405,10 @@ open class PocActivity : ComponentActivity() {
         showSavedResult()
         if(::offersTab.isInitialized)offersTab.text="Oferty (${displayedRows().count{OfferQuality.reason(it,offerPictures(it.postId).count{b->!b.isRecycled},savedResult?.postTexts?.get(it.postId))==null}})"
     }
-    private fun busyForTabs()=WatcherAutomation.lock.isLocked||watcherBusy||deletingResults||ocrBusy||reviewWorking()||desktopBusy||shareBusy||responseBusy||visibleBusy||scanning||inspectingDom||measuringLoad
+    private fun busyForTabs()=WatcherAutomation.lock.isLocked||busyInBrowser()
+    private fun busyInBrowser()=watcherBusy||deletingResults||ocrBusy||reviewWorking()||desktopBusy||shareBusy||responseBusy||visibleBusy||scanning||inspectingDom||measuringLoad
     private fun selectContentTab(offers:Boolean){
-        if(busyForTabs()||!::offersPanel.isInitialized)return
+        if((if(offers)busyForTabs() else busyInBrowser())||!::offersPanel.isInitialized)return
         if(offers&&desktopRows.isEmpty())showSavedResult()
         homeSelected=false;homePanel.visibility=View.GONE;homeTab.isSelected=false
         browserControls.visibility=if(offers)View.GONE else View.VISIBLE
@@ -967,18 +970,43 @@ open class PocActivity : ComponentActivity() {
 
     // ---- session
 
-    private fun askConsentAndOpen() {
-        if (preferences.getBoolean(KEY_CONSENT, false)) { openSession(); return }
+    private var loginWait:Job?=null
+    private fun loginFromHome(){
+        if(busyInBrowser()){
+            android.widget.Toast.makeText(this,"Zakończ bieżącą operację i wybierz logowanie ponownie.",android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        if(openEngine("LOGIN"))return
+        if(loginWait?.isActive==true)return
+        selectContentTab(false)
+        loginWait=lifecycleScope.launch{
+            if(WatcherAutomation.lock.isLocked){
+                banner.text="Czekam na zakończenie pracy skanera…"
+                val ready=kotlinx.coroutines.withTimeoutOrNull(15000L){
+                    while(WatcherAutomation.lock.isLocked)delay(200)
+                    true
+                }
+                if(ready!=true){
+                    render()
+                    android.widget.Toast.makeText(this@PocActivity,"Skaner jest zajęty. Zatrzymaj skan na ekranie Start i ponów logowanie.",android.widget.Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+            }
+            if(!isFinishing&&!isDestroyed&&!busyInBrowser())askConsentAndOpen(true)
+        }
+    }
+    private fun askConsentAndOpen(login:Boolean=false) {
+        if (preferences.getBoolean(KEY_CONSENT, false)) { openSession(login); return }
         AlertDialog.Builder(this)
             .setTitle("Zgoda na sesję Facebooka")
             .setMessage(
-                "Otworzy się zwykła przeglądarka (silnik Firefox/GeckoView) tylko dla zatwierdzonej grupy testowej.\n\n" +
+                "Otworzy się przeglądarka Watchera do logowania na Facebooku i przeglądania zatwierdzonej grupy.\n\n" +
                     "• Logujesz się sam na oficjalnej stronie Facebooka; aplikacja nie czyta haseł ani pól formularzy.\n" +
                     "• Sesja (ciasteczka) zostaje wyłącznie w tej aplikacji na telefonie; możesz ją usunąć przyciskiem „Wyloguj i usuń dane”.\n" +
                     "• Dane sesji zostają lokalnie. Oferty i zdjęcia zapisujemy lokalnie; po osobnym włączeniu automatu wysyłamy je do sparowanego Managera.\n" +
                     "• Przy CAPTCHA, checkpoincie lub utracie dostępu automat staje.",
             )
-            .setPositiveButton("Zgadzam się") { _, _ -> preferences.edit().putBoolean(KEY_CONSENT, true).apply(); openSession() }
+            .setPositiveButton("Zgadzam się") { _, _ -> preferences.edit().putBoolean(KEY_CONSENT, true).apply(); openSession(login) }
             .setNegativeButton("Anuluj", null)
             .show()
     }
@@ -1205,17 +1233,17 @@ open class PocActivity : ComponentActivity() {
         startActivity(Intent(this,EnginePocActivity::class.java).putExtra(ENGINE_ACTION,action))
         return true
     }
-    private fun openSession() {
-        if(openEngine("OPEN"))return
+    private fun openSession(login:Boolean=false) {
+        if(openEngine(if(login)"LOGIN" else "OPEN"))return
         if(WatcherAutomation.lock.isLocked){output.text="Automat kończy pracę w tle. Spróbuj za chwilę.";return}
-        if (session != null) return
+        if (session != null) {if(login)load(PocPolicy.LOGIN_URL,true);return}
         val ext = extension ?: run {
             if(extensionJob?.isActive==true)return
             output.text="Uruchamiam przeglądarkę…"
             extensionJob=lifecycleScope.launch {
                 extension=runCatching{GeckoHost.collectorExtension(this@PocActivity)}
                     .onFailure{extensionError=it.javaClass.simpleName}.getOrNull()
-                if(extension!=null&&lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))openSession()
+                if(extension!=null&&lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))openSession(login)
                 else if(extension==null)output.text="Nie udało się uruchomić przeglądarki. Spróbuj ponownie."
             }
             return
@@ -1234,7 +1262,7 @@ open class PocActivity : ComponentActivity() {
         haltMessage = null
         navTrace.clear()
         lifecycleScope.launch { userAgent = runCatching { newSession.userAgent.await() }.getOrNull(); render() }
-        load(PocPolicy.APPROVED_GROUP_URL, login = false)
+        load(if(login)PocPolicy.LOGIN_URL else PocPolicy.APPROVED_GROUP_URL, login = login)
     }
 
     private fun closeSession() {
@@ -1771,7 +1799,7 @@ open class PocActivity : ComponentActivity() {
         buttons["tools"]?.isEnabled = !watcherBusy && !reviewWorking() && !desktopBusy && !shareBusy && !responseBusy && !visibleBusy && !scanning && !inspectingDom && !measuringLoad
         if(::offersTab.isInitialized){
             val enabled=!busyForTabs()
-            facebookTab.isEnabled=enabled;offersTab.isEnabled=enabled;homeTab.isEnabled=enabled
+            facebookTab.isEnabled=!busyInBrowser();offersTab.isEnabled=enabled;homeTab.isEnabled=enabled
             offersTab.text="Oferty (${displayedRows().count{OfferQuality.reason(it,offerPictures(it.postId).count{b->!b.isRecycled},savedResult?.postTexts?.get(it.postId))==null}})"
         }
         listOf("desktopResult","reviewResult","ocrResult","deleteResults","savedOcr","photoDiagnosis","watcherGroups","watcherConnect").forEach{buttons[it]?.isEnabled=!busyForTabs()}
@@ -1953,7 +1981,7 @@ open class PocActivity : ComponentActivity() {
                     addView(offersPanel)
                     homePanel=WatcherHomePanel(this@PocActivity,::startFromHome,
                         {runCatching{ScanUserControl.stop(this@PocActivity)}.onFailure{android.widget.Toast.makeText(this@PocActivity,"Nie udało się zatrzymać skanu. Spróbuj ponownie.",android.widget.Toast.LENGTH_LONG).show()};monitorAutomation()},
-                        {startActivity(Intent(this@PocActivity,ScanStatusActivity::class.java))},::editAutomationSchedule,::watcherConnection)
+                        {startActivity(Intent(this@PocActivity,ScanStatusActivity::class.java))},::editAutomationSchedule,::watcherConnection,::loginFromHome)
                     addView(homePanel,FrameLayout.LayoutParams(-1,-1))
                 })
             })

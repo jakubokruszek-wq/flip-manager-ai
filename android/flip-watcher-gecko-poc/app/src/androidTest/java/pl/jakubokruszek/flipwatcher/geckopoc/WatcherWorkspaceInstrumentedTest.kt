@@ -20,6 +20,21 @@ class WatcherWorkspaceInstrumentedTest {
         java.io.File(a.getExternalFilesDir(null),"ui-$name.png").outputStream().use{bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}
         bitmap.recycle()
     }
+    @Test fun facebookTabWorksWhileHistoryIsLocked(){
+        assertTrue(WatcherAutomation.lock.tryLock())
+        try{
+            ActivityScenario.launch(PocActivity::class.java).use{scenario->
+                scenario.onActivity{a->
+                    val login=root(a).findViewWithTag<Button>("workspace.facebook.login")
+                    assertTrue(login.isEnabled&&login.isShown)
+                    val tab=root(a).findViewWithTag<Button>("poc.tab.facebook")
+                    assertTrue(tab.isEnabled)
+                    tab.performClick()
+                    assertTrue(root(a).findViewWithTag<View>("poc.browser").isShown)
+                }
+            }
+        }finally{WatcherAutomation.lock.unlock()}
+    }
     @Test fun homeIsDefaultAndSettingsKeepAdvancedToolsCollapsed(){
         ActivityScenario.launch(PocActivity::class.java).use{scenario->
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync()
