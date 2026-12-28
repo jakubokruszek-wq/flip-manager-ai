@@ -27,6 +27,7 @@ internal object RenderDiagnostics {
         // returns the original exception and installs no delegates or counters.
         if(!enabled(context)||observation==null||e is kotlinx.coroutines.CancellationException||e.message?.matches(Regex("[A-Z0-9_]{1,60}"))!=true)return e
         val p=prefix.lowercase();val stats=observation.snapshot().toMutableMap()
+        if(e is RenderObservationFailure)stats.putAll(e.stats)
         stats[p+"RenderedFrames"]=surface?.renderedFrames?:0
         stats[p+"SurfaceResets"]=resets
         stats[p+"SurfaceValid"]=if(surface?.surfaceValid==true)1 else 0

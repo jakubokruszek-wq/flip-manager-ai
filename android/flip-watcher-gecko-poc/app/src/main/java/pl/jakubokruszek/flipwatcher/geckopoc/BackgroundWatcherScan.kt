@@ -122,6 +122,10 @@ class BackgroundWatcherScan(private val context:Context) {
                 observer=launch{var last="";while(true){val phase=if(trial.phase==DesktopTrial.Phase.READING)"READING"else"LOADING";if(phase!=last){last=phase;progress(phase)};delay(500)}}
                 channel.viewportBridge=DesktopViewportBridge(checkNotNull(surface),nonce,images,{live()&&trial.active&&trial.phase==DesktopTrial.Phase.READING},background=true,capturesEnabled=rendered)
                 val result=DesktopSessionPreview.run(browser,channel,trial,nonce,actualTarget,{current},{load.ready&&live()},fastScroll=true,fixture=fixture,groupId=group.id,alive=::live,includePostText=true,windowMs=150_000)
+                if(live()&&result.reason=="NOTICE_BLOCKED"){
+                    val audit=result.reply?.stats.orEmpty().filterKeys{it in setOf("noticeDetected","noticeReason","noticeModals","noticeVisible","noticeNameSource")}
+                    throw RenderObservationFailure("SCAN_NOTICE_BLOCKED",audit,IllegalStateException("SCAN_NOTICE_BLOCKED"))
+                }
                 check(live()&&result.reason=="DONE"){load.reason?:"SCAN_"+result.reason}
                 val sourceRows=checkNotNull(result.reply).rows
                 fun feedCrops(id:String)=images.ocrRows(id).ifEmpty{images.uploadRows(id)}

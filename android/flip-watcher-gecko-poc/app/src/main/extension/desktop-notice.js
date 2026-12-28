@@ -70,6 +70,16 @@ async function dismiss(w,{safe,pause,deadline,onKnown=()=>{}}){
  const result=(status,detected=0,closed=0,info={},reason=info.reason||0)=>({status,detected,closed,reason,modals:info.modals||0,visible:info.visible||0,source:info.source||0});
  if(!safe())return result('CONTEXT',0,0,{},12);
  let found=inspect(w);if(!found.blocked)return result('CLEAR',0,0,found);
+ // Wait for a transient overlay to settle without interacting with unknown dialogs.
+ const until=Math.min(deadline,w.performance.now()+4000);
+ for(let i=0;i<16&&!found.button&&[1,2,4,6,7].includes(found.reason);i++){
+  const left=until-w.performance.now();if(left<=0)break;
+  await pause(Math.min(250,left));
+  if(!safe())return result('CONTEXT',0,0,{},12);
+  if(w.performance.now()>=deadline)return result('BLOCKED',0,0,found,11);
+  found=inspect(w);
+  if(!found.blocked)return result('CLEAR',0,0,found);
+ }
  const detected=Number(found.known);
  if(!found.button)return result('BLOCKED',detected,0,found);
  if(w.performance.now()>=deadline)return result('BLOCKED',detected,0,found,11);
