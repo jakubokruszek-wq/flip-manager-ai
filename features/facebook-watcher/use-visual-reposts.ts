@@ -12,7 +12,7 @@ export function useVisualReposts(raw: FacebookWatcherListing[], priorityIds: rea
   const [canRetry, setCanRetry] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
-  const signature = useMemo(() => {const priority=new Set(priorityIds);return JSON.stringify(visualCandidates(raw).map(r => ({
+  const signature = useMemo(() => {const priority=new Set(priorityIds);return JSON.stringify(visualCandidates(raw,true).map(r => ({
     id: r.listingId, assets: r.images.map(u => mobileImageAsset(u)?.hash ?? ""),
   })).sort((a, b) => Number(priority.has(b.id))-Number(priority.has(a.id))||a.id.localeCompare(b.id)));}, [raw,priorityIds]);
   useEffect(() => {

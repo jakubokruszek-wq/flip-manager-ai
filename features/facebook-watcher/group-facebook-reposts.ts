@@ -167,6 +167,7 @@ function possibleRepost(a:FacebookWatcherListing,b:FacebookWatcherListing):boole
 /** A display stack only. Keep individual cards and source links, including
  * separate galleries, when there is too little evidence to infer identity. */
 export function stackFacebookCards(cards: FacebookWatcherListing[], linked?:string|null) {
+  const similarPoster=createVisualRepostMatcher(true);
   const leaders:FacebookWatcherListing[]=[];
   const more=new Map<string,FacebookWatcherListing[]>();
   const buckets=new Map<string,FacebookWatcherListing[][]>();
@@ -176,7 +177,8 @@ export function stackFacebookCards(cards: FacebookWatcherListing[], linked?:stri
   for(const card of cards){
     const priced=card.price!=null&&card.price>0;
     const precise=card.area!=null&&!Number.isInteger(card.area)&&!!card.rooms&&location.some(k=>normal(card[k]));
-    if(card.source!=="facebook"||!card.area||card.area<=0||(!priced&&!precise)||
+    const poster=card.area==null&&card.price==null&&!!card.photoFingerprints?.length;
+    if(card.source!=="facebook"||(!poster&&(!card.area||card.area<=0||(!priced&&!precise)))||
        (linked&&(card.listingId===linked||card.relatedPosts?.some(p=>p.listingId===linked)))){
       leaders.push(card);
       continue;
@@ -185,7 +187,7 @@ export function stackFacebookCards(cards: FacebookWatcherListing[], linked?:stri
     const choices=buckets.get(key)??[];
     const stack=choices.find(group=>group.every(other=>
       facts.every(k=>other[k]==null||card[k]==null||normal(other[k])===normal(card[k]))&&
-      (priced||location.some(k=>normal(card[k])&&normal(card[k])===normal(other[k])))&&
+      (poster?similarPoster(card,other):priced||location.some(k=>normal(card[k])&&normal(card[k])===normal(other[k])))&&
       (!card.description?.trim()||!other.description?.trim()||normal(card.description)===normal(other.description))
     ));
     if(stack){

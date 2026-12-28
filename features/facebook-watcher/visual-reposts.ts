@@ -32,7 +32,7 @@ export function similarPhoto(a:PhotoFingerprint,b:PhotoFingerprint) { return cre
 
 function normalized(v:string|number) { return typeof v==="string"?v.normalize("NFKC").toLocaleLowerCase("pl").replace(/\s+/gu," ").trim():v; }
 /** A visual fingerprint alone is never property identity: require corroborating property facts. */
-export function visualFactsAgree(a:FacebookWatcherListing,b:FacebookWatcherListing) {
+export function visualFactsAgree(a:FacebookWatcherListing,b:FacebookWatcherListing,displayOnly=false) {
   if(a.source!=="facebook"||b.source!=="facebook"||a.status!==b.status||!visualLifecycleAgree(a.lifecycleStatus,b.lifecycleStatus)||a.workflowStatus!==b.workflowStatus)return false;
   for(const key of ["price","area","rooms","floor","city","district","neighborhood","street"] as const)if(a[key]!=null&&b[key]!=null&&normalized(a[key])!==normalized(b[key]))return false;
   if(a.description?.trim()&&b.description?.trim()&&normalized(a.description)!==normalized(b.description))return false;
@@ -42,10 +42,12 @@ export function visualFactsAgree(a:FacebookWatcherListing,b:FacebookWatcherListi
   // Missing fields do not contradict a detailed matching photograph. Require
   // at least one independently matching property fact, and keep the result
   // reversible. Known conflicting facts above still prohibit grouping.
-  return area||samePrice||rooms&&location;
+  return area||samePrice||rooms&&location||
+    (displayOnly&&a.area==null&&b.area==null&&a.price==null&&b.price==null);
+
 }
 /** A fresh matcher is shared within one grouping pass, never across changed records. */
-export function createVisualRepostMatcher() {
+export function createVisualRepostMatcher(displayOnly=false) {
   const cache=new WeakMap<FacebookWatcherListing,PhotoFingerprint[]>();
   const comparePhotos=createPhotoMatcher();
   const bound=(row:FacebookWatcherListing)=>{
@@ -54,7 +56,7 @@ export function createVisualRepostMatcher() {
     const result=readFingerprints(row.photoFingerprints).filter(f=>allowed.has(f.assetHash));cache.set(row,result);return result;
   };
   return (a:FacebookWatcherListing,b:FacebookWatcherListing)=>{
-    if(!a.photoFingerprints?.length||!b.photoFingerprints?.length||!visualFactsAgree(a,b))return false;
+    if(!a.photoFingerprints?.length||!b.photoFingerprints?.length||!visualFactsAgree(a,b,displayOnly))return false;
     const left=bound(a),right=bound(b);
     return left.some(l=>right.some(r=>comparePhotos(l,r)));
   };
@@ -66,16 +68,17 @@ function visualLifecycleAgree(a:string|null|undefined,b:string|null|undefined) {
   return a===b||[a,b].every(v=>v==='ACTIVE'||v==='STALE');
 }
 /** Shared lookup keys only nominate pairs; they never replace image evidence. */
-export function visualRepostKeys(r:FacebookWatcherListing):string[] {
+export function visualRepostKeys(r:FacebookWatcherListing,displayOnly=false):string[] {
   const keys:string[]=[];
   if(r.area!=null&&r.area>0)keys.push(`area:${r.area}`);
   if(r.price!=null&&r.price>0)keys.push(`price:${r.price}`);
   if(r.rooms!=null&&r.rooms>0)for(const k of ['street','district','neighborhood'] as const)if(r[k])keys.push(`rooms:${r.rooms}:${k}:${normalized(r[k]!)}`);
+  if(displayOnly&&r.area==null&&r.price==null)keys.push("poster:unpriced");
   return keys;
 }
-export function visualCandidates(records:FacebookWatcherListing[]) {
+export function visualCandidates(records:FacebookWatcherListing[],displayOnly=false) {
   const buckets=new Map<string,FacebookWatcherListing[]>();
   const eligible=records.filter(r=>r.source==='facebook'&&r.workflowStatus!=='rejected'&&r.images.some(mobileImageAsset));
-  for(const r of eligible)for(const key of visualRepostKeys(r)){if(!buckets.has(key))buckets.set(key,[]);buckets.get(key)!.push(r);}
-  return eligible.filter(r=>visualRepostKeys(r).some(key=>buckets.get(key)!.some(other=>other.listingId!==r.listingId&&visualFactsAgree(r,other)))).slice(0,500);
+  for(const r of eligible)for(const key of visualRepostKeys(r,displayOnly)){if(!buckets.has(key))buckets.set(key,[]);buckets.get(key)!.push(r);}
+  return eligible.filter(r=>visualRepostKeys(r,displayOnly).some(key=>buckets.get(key)!.some(other=>other.listingId!==r.listingId&&visualFactsAgree(r,other,displayOnly)))).slice(0,500);
 }
