@@ -18,7 +18,7 @@ import { createHistoryClearRunner, runAddToCrm, runGalleryRepairAndRefresh, runU
 import { resolveListingUrl } from "@/features/listing-url";
 import { WATCHER_FILTER_STORAGE_KEY, readSavedInboxFilters, inboxRangeError, subscribeInboxFilters, inboxFilterStorageSnapshot, inboxFilterServerSnapshot } from "../saved-inbox-filters";
 import { useVisualReposts } from "../use-visual-reposts";
-import { groupFacebookReposts } from "../group-facebook-reposts";
+import { groupFacebookReposts, stackFacebookCards } from "../group-facebook-reposts";
 import { potentialOpportunityReasons } from "../potential-opportunities";
 const priceSuspect = (item: FacebookWatcherListing) => isFacebookPriceSuspect(item.priceQuality?.status ?? "LIKELY");
 
@@ -92,15 +92,17 @@ export function FacebookWatcherPanel() {
   },[]);
 
   const visible=useMemo(()=>groupFacebookReposts(sortFacebookInbox(filterFacebookInbox(listings,tab,filters),sort)),[filters,listings,sort,tab]);
+  const renderCard=(item:FacebookWatcherListing)=><InboxItem addToCrm={addToCrm} registerAnalysisButton={registerAnalysisButton} busy={busyId===item.listingId} item={item} key={item.listingId} onAnalyze={openAnalysis} onRepairGallery={repairGallery} onRestoreToFinder={restoreToFinder} updateWorkflow={guardedUpdateWorkflow}/>;
   const pageKey=JSON.stringify([tab,sort,filters]);
-  const linkedIndex=linkedListingId?visible.findIndex(item=>item.listingId===linkedListingId||item.relatedPosts?.some(post=>post.listingId===linkedListingId)):-1;
+  const {leaders,more}=useMemo(()=>stackFacebookCards(visible,linkedListingId),[visible,linkedListingId]);
+  const linkedIndex=linkedListingId?leaders.findIndex(item=>item.listingId===linkedListingId||item.relatedPosts?.some(post=>post.listingId===linkedListingId)):-1;
   const shownCount=Math.max(page.key===pageKey?page.count:24,linkedIndex+1);
-  const rendered=visible.slice(0,shownCount);
+  const rendered=leaders.slice(0,shownCount);
   useEffect(()=>{
     if(handledDeepLink.current||!listings.length||!linkedListingId)return;
-    const target=linkedIndex>=0?visible[linkedIndex].listingId:linkedListingId;
+    const target=linkedIndex>=0?leaders[linkedIndex].listingId:linkedListingId;
     const timeout=window.setTimeout(()=>{const button=analysisButtonsRef.current.get(target);if(button){handledDeepLink.current=true;button.click();}},0);return()=>window.clearTimeout(timeout);
-  },[linkedIndex,linkedListingId,listings,visible]);
+  },[linkedIndex,linkedListingId,listings,leaders]);
   const groupedListings=useMemo(()=>groupFacebookReposts(sortFacebookInbox(listings,"newest")),[listings]);
   const potentialCount=useMemo(()=>groupFacebookReposts(sortFacebookInbox(filterFacebookInbox(listings,"potential",EMPTY_FACEBOOK_INBOX_FILTERS),"newest")).length,[listings]);
   const today=groupedListings.filter(item=>item.isNew).length; const lifecycle=countFacebookWatcherLifecycle(groupedListings); const consistency=useMemo(()=>summarizeCanonicalVisibility(listings.map(item=>canonicalVisibilityDebug({listingId:item.listingId,canonicalBucket:item.currentFilterDecision??"REJECTED",lifecycleStatus:item.lifecycleStatus??null,isCurrentMatch:item.currentFilterDecision==="MATCHED",matchReasons:item.currentFilterReasons??[],visibilityInFinder:item.finderVisible===true,visibilityInWatcher:true,finderStatus:item.finderStatus,reason:item.finderStatus==="HISTORICAL"?"historical_operational_state":"current_evaluation"}))),[listings]);
@@ -197,12 +199,22 @@ export function FacebookWatcherPanel() {
         <Link className="text-sm underline" href="/flip-finder/filters">Zarządzaj filtrami skanowania w Finderze</Link>
       </div>
       {filterError?<p role="alert" className="text-sm text-destructive">{filterError}</p>:null}
-      <div className="text-sm text-muted-foreground">Wyniki: <strong className="text-foreground">{visible.length}</strong></div>
+      <div className="text-sm text-muted-foreground">Wyniki: <strong className="text-foreground">{leaders.length}</strong>{visible.length>leaders.length?` · ${visible.length-leaders.length} dodatkowych kart w grupach „Podobne ogłoszenia”`:null}</div>
       {visible.some(item=>(item.relatedPosts?.length??0)>1)?<p className="text-xs text-muted-foreground">Po zgrupowaniu: {visible.length} kart · {visible.reduce((total,item)=>total+(item.relatedPosts?.length??1),0)} publikacji. „Możliwe duplikaty” oznaczają zgodne parametry bez potwierdzenia zdjęciem lub pełnym opisem. Każdy post pozostaje dostępny w „Powiązane publikacje”.</p>:null}
       {error?<p className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">{error}</p>:null}{loading?<p className="py-12 text-center text-sm text-muted-foreground">Ładowanie Inboxu…</p>:null}
       {!loading&&visible.length===0?<div className="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">Brak ofert spełniających wybrane kryteria.</div>:null}
-      {photoComparisonProgress?<div className="space-y-2"><p role="status" className="text-xs text-muted-foreground">{photoComparisonProgress}</p>{canRetryPhotos?<Button variant="outline" onClick={retryPhotos}>Ponów porównanie zdjęć</Button>:null}</div>:null}<div className="grid gap-5 xl:grid-cols-2">{rendered.map(item=><InboxItem addToCrm={addToCrm} registerAnalysisButton={registerAnalysisButton} busy={busyId===item.listingId} item={item} key={item.listingId} onAnalyze={openAnalysis} onRepairGallery={repairGallery} onRestoreToFinder={restoreToFinder} updateWorkflow={guardedUpdateWorkflow}/>)}</div>
-      {rendered.length<visible.length?<div className="flex flex-wrap items-center justify-center gap-3 py-4"><p className="text-sm text-muted-foreground">Pokazano {rendered.length} z {visible.length} mieszkań</p><Button variant="outline" onClick={()=>setPage({key:pageKey,count:shownCount+24})}>Pokaż kolejne mieszkania</Button></div>:null}
+      {photoComparisonProgress?<div className="space-y-2"><p role="status" className="text-xs text-muted-foreground">{photoComparisonProgress}</p>{canRetryPhotos?<Button variant="outline" onClick={retryPhotos}>Ponów porównanie zdjęć</Button>:null}</div>:null}<div className="grid gap-5 xl:grid-cols-2">{rendered.map(item=>{
+        const extra=more.get(item.listingId);
+        return <div key={item.listingId} className="min-w-0 space-y-3">
+          {renderCard(item)}
+          {extra?.length?<details className="rounded-2xl bg-sky-500/10 p-3">
+            <summary className="cursor-pointer py-2 font-semibold text-foreground">Podobne ogłoszenia ({extra.length})</summary>
+            <p className="mb-3 text-sm text-muted-foreground">Zbliżone dane mogą dotyczyć różnych mieszkań. Każde ogłoszenie możesz ocenić osobno.</p>
+            <div className="space-y-4">{extra.map(renderCard)}</div>
+          </details>:null}
+        </div>;
+      })}</div>
+      {rendered.length<leaders.length?<div className="flex flex-wrap items-center justify-center gap-3 py-4"><p className="text-sm text-muted-foreground">Pokazano {rendered.length} z {leaders.length} pozycji</p><Button variant="outline" onClick={()=>setPage({key:pageKey,count:shownCount+24})}>Pokaż kolejne mieszkania</Button></div>:null}
     </section>
     {toast?<div aria-live="polite" className={`fixed inset-x-0 bottom-5 z-50 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-xl border px-4 py-3 text-sm font-medium shadow-xl ${toast.tone==="success"?"border-emerald-500/30 bg-emerald-500/10 text-emerald-600":"border-destructive/30 bg-destructive/10 text-destructive"}`}>{toast.text}</div>:null}
   </main>;
