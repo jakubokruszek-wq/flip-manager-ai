@@ -11,3 +11,9 @@ test("OCR provides attributed evidence, conflicts remain unresolved",()=>{
  assert.equal(assessCondition("Mieszkanie po remoncie","Lokal do remontu").conflict,true);
  assert.equal(assessCondition("Bez wilgoci. Brak KW.").risks.length,1);
 });
+
+test("partial and building works are not evidence of a complete renovation",()=>{
+  assert.equal(assessCondition("Mieszkanie w bloku. Klatka po remoncie.").index,-1);
+  assert.equal(assessCondition("Mieszkanie po remoncie łazienki").index,-1);
+  assert.equal(assessCondition("Mieszkanie po remoncie, kuchnia do remontu").risks.length,1);
+});

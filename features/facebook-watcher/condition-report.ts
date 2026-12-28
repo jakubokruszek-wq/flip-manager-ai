@@ -24,9 +24,10 @@ export function assessCondition(description:string,ocr=""){
       for(const [index,[,rule]] of states.entries()){
         const match=rule.exec(clause);
         if(!match)continue;
+        if(index<3&&/(?:lazienka|kuchnia|pokoj|balkon) (?:jest |sa )?(?:do remontu|wymaga remontu|do odswiezenia)/.test(clause))risks.add("Sprawdź zakres prac w poszczególnych pomieszczeniach");
         const before=clause.slice(0,match.index);
         if(/\b(?:nie|bez|brak|koszt|ekipa|firma|szukam|kupie)\b[^,]{0,40}$/.test(before))continue;
-        if(/(?:blok|budynek|dach|klatka|elewacja|winda|lazienka|kuchnia|pokoj|balkon|kamienica|instalacja)\b[^,]{0,32}$/.test(before)&&!/mieszkanie\b[^,]{0,20}$/.test(before))continue;
+        if(/(?:blok|budynek|dach|klatka|elewacja|winda|lazienka|kuchnia|pokoj|balkon|kamienica|instalacja)\b[^,]{0,32}$/.test(before))continue;
         if(/^(?: (?:dachu|elewacji|klatki|budynku|lazienki|kuchni|balkonu|okien|windy))\b/.test(clause.slice(match.index+match[0].length)))continue;
         if(!hits.has(index))hits.set(index,{source,quote:quote.slice(Math.max(0,match.index-45),match.index+match[0].length+50)});
       }
