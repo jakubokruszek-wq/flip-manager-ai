@@ -683,7 +683,7 @@ async function run(w,m,core,fields,safe,send,setAbort,notify=()=>{},documentId=n
   const ack=await send({type:'confirmDesktop',nonce:m.nonce,safe:true});if(!ack?.confirmed||invalid||!safe(m))return empty('CONTEXT');
   const active=async()=>{if(invalid||!safe(m)||w.FlipDesktopNotice?.inspect(w).blocked||w.performance.now()>=end)return false;const c=await send({type:'desktopContext',nonce:m.nonce});return !invalid&&safe(m)&&c?.active===true&&c.nonce===m.nonce;};
   if(!w.FlipDesktopNotice)return empty('ERROR');
-  const notice=await w.FlipDesktopNotice.dismiss(w,{safe:()=>!invalid&&safe(m),pause,deadline:end-1500,onKnown:()=>notify({type:'desktopGestureHint',nonce:m.nonce,stage:'NOTICE'})});
+  const notice=await w.FlipDesktopNotice.dismiss(w,{waitForOverlay:automatic&&w.location?.hostname==='www.facebook.com',safe:()=>!invalid&&safe(m),pause,deadline:end-1500,onKnown:()=>notify({type:'desktopGestureHint',nonce:m.nonce,stage:'NOTICE'})});
   model.stats.noticeDetected=notice.detected;model.stats.noticeClosed=notice.closed;
   for(const [from,to] of [['reason','noticeReason'],['modals','noticeModals'],['visible','noticeVisible'],['source','noticeNameSource']])model.stats[to]=notice[from]||0;
   if(invalid||!safe(m)||notice.status==='CONTEXT')return empty('CONTEXT');

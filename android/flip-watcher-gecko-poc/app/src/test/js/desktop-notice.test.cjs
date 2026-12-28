@@ -93,3 +93,42 @@ test('role buttons cannot dismiss prompts with text or extra choices',async()=>{
   assert.equal((await close(h.w,h.args)).status,'BLOCKED');assert.equal(h.clicks(),0);
  }
 });
+
+test('group with one labelled empty overlay and a single Zamknij reproduces report 1/1',async()=>{
+ for(const name of ['Okno dialogowe','Facebook','Powiadomienia z Facebooka','Informacje']){
+  const h=cornerFixture({name});
+  const result=await notice.dismiss(h.w,h.args);
+  assert.deepEqual([result.status,result.source,h.clicks()],['CLOSED',1,1]);
+  assert.equal(notice.inspect(h.w).blocked,false);
+ }
+});
+test('labelled overlay arriving during group startup is handled before scanning',async()=>{
+ const h=cornerFixture({name:'Okno dialogowe',clear:true});
+ const result=await notice.dismiss(h.w,{...h.args,waitForOverlay:true,pause:async ms=>{await h.args.pause(ms);if(h.clock()>=1250&&!h.clicks())h.setNodes([h.dialog]);}});
+ assert.equal(result.status,'CLOSED');assert.equal(h.clicks(),1);
+});
+test('group corner close refuses account, consent and security prompts',async()=>{
+ for(const name of ['Prywatność','Zgoda','Wymagane logowanie','Kod weryfikacyjny','Security','Pliki cookie','Wybierz konto','Uprawnienia','Privacy','Zezwól']){
+  const h=cornerFixture({name});assert.equal((await close(h.w,h.args)).status,'BLOCKED');assert.equal(h.clicks(),0);
+ }
+});
+test('labelled group overlay must stay empty and have only one safe button',async()=>{
+ for(const p of [{label:'Tak'},{body:'Ważna wiadomość'},{input:true},{many:true},{covered:true},{form:true}]){
+  const h=cornerFixture({name:'Okno dialogowe',...p});assert.equal((await close(h.w,h.args)).status,'BLOCKED');assert.equal(h.clicks(),0);
+ }
+});
+test('startup check ends on lost context without clicking or exceeding budget',async()=>{
+ const h=cornerFixture({name:'Okno dialogowe',clear:true});
+ const result=await notice.dismiss(h.w,{...h.args,waitForOverlay:true,pause:async()=>h.stop()});
+ assert.equal(result.status,'CONTEXT');assert.equal(h.clicks(),0);
+});
+test('labelled close tolerates a fading backdrop without a second click',async()=>{
+ const h=cornerFixture({name:'Facebook',stays:true});
+ const result=await notice.dismiss(h.w,{...h.args,pause:async ms=>{await h.args.pause(ms);if(h.clock()>=4400)h.setNodes([])}});
+ assert.equal(result.status,'CLOSED');assert.equal(h.clicks(),1);
+});
+test('clean automatic group proceeds after bounded startup',async()=>{
+ const h=cornerFixture({clear:true});
+ assert.equal((await close(h.w,{...h.args,waitForOverlay:true})).status,'CLEAR');
+ assert.equal(h.clock(),5000);assert.equal(h.clicks(),0);
+});

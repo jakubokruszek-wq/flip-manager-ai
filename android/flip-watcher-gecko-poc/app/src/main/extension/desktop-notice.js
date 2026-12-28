@@ -62,11 +62,14 @@ function inspect(w,settled=false){
  if(corner){
   // Only after settling on a group page. Do not infer consent from a generic close label.
   if(!settled||nodes.length!==1||!/^https:\/\/(www\.|m\.)?facebook\.com\/groups\/[^/?#]+(?:\/|$)/.test(w.location?.href||''))return reject(1);
-  if(named.name||dialog.getAttribute('aria-label')||dialog.getAttribute('aria-labelledby')||
+  // A descriptive dialog name is not an action. Still require one plain corner
+  // close, no other content, and reject security, permissions and consent prompts.
+  if(/privacy|prywatno|cookies?|ciastecz|zgod|consent|permission|uprawnie|zezw|konto|konta|account|wybierz|bezpiecze|akcept|potwierd|confirm|authentic|uwierzytel|płatno|payment|terms|regulamin|decyzj|allow|agree|accept|odrzu|reject|usuń|delete|odwoł|anuluj|cancel/i.test(named.name))return reject(3,false,named.source);
+  if(dialog.getAttribute('aria-labelledby')||
      dialog.getAttribute('aria-describedby'))return reject(1,false,named.source);
   if(dialog.querySelector('img,video,canvas,svg,[role="link"],[role="checkbox"],[aria-live],[aria-labelledby],[aria-describedby]'))return reject(3);
  }
- const source=corner?0:canonical?named.source:3;
+ const source=corner?named.source:canonical?named.source:3;
 
  if(buttons.length!==1)return reject(4,!corner,source);
  if(!corner&&native.length!==1)return reject(4,true,source);
@@ -88,10 +91,20 @@ function inspect(w,settled=false){
  if(!hit||!(hit===button||button.contains(hit)))return reject(7,true,source);
  return {...base,blocked:true,known:true,reason:0,source,button};
 }
-async function dismiss(w,{safe,pause,deadline,onKnown=()=>{}}){
+async function dismiss(w,{safe,pause,deadline,waitForOverlay=false,onKnown=()=>{}}){
  const result=(status,detected=0,closed=0,info={},reason=info.reason||0)=>({status,detected,closed,reason,modals:info.modals||0,visible:info.visible||0,source:info.source||0});
  if(!safe())return result('CONTEXT',0,0,{},12);
- let found=inspect(w);if(!found.blocked)return result('CLEAR',0,0,found);
+ let found=inspect(w);
+ if(waitForOverlay&&!found.blocked){
+  const startupEnd=Math.min(deadline-1500,w.performance.now()+5000);
+  for(let i=0;i<21&&!found.blocked;i++){
+   const left=startupEnd-w.performance.now();if(left<=0)break;
+   await pause(Math.max(1,Math.min(250,Math.ceil(left))));
+   if(!safe())return result('CONTEXT',0,0,{},12);
+   found=inspect(w);
+  }
+ }
+ if(!found.blocked)return result('CLEAR',0,0,found);
  // Wait for a transient overlay to settle without interacting with unknown dialogs.
  const until=Math.min(deadline,w.performance.now()+4000);
  for(let i=0;i<18&&!found.button&&[1,2,4,6,7].includes(found.reason);i++){
@@ -116,7 +129,7 @@ async function dismiss(w,{safe,pause,deadline,onKnown=()=>{}}){
  const end=Math.min(deadline,w.performance.now()+1500);
  while(safe()&&w.performance.now()<end){
   const state=inspect(w);if(!state.blocked)return result('CLOSED',1,1,audit,0);
-  if(!state.known)return result('BLOCKED',1,0,audit,state.reason||1);
+  if(!state.known&&state.reason!==1)return result('BLOCKED',1,0,audit,state.reason||1);
   await pause(Math.min(50,end-w.performance.now()));
  }
  return result(safe()?'BLOCKED':'CONTEXT',1,0,audit,safe()?10:12);
