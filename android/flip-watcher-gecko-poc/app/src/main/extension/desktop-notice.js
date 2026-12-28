@@ -4,6 +4,8 @@ const selector='[role="dialog"][aria-modal="true"],[role="alertdialog"][aria-mod
 const names=new Set(['push notifications request','prośba o powiadomienia push','żądanie powiadomień push','prośba o włączenie powiadomień']);
 const normalize=s=>typeof s==='string'&&s.length<=1024?s.trim().replace(/\s+/g,' ').toLowerCase():'';
 const instruction='to allow or block browser notifications from facebook, go to your browser settings.';
+// Polish variants of the browser-settings instruction. Match the entire message.
+const polishHint=/^aby (?:zezwolić na|umożliwić) (?:wysyłanie |otrzymywanie )?powiadomie(?:nia|ń)(?: push| przeglądarki| w przeglądarce)? (?:z facebooka|od facebooka|z serwisu facebook)(?: w przeglądarce)? (?:lub|albo) (?:je zablokować|zablokować je|je blokować|blokować je),? (?:przejdź do|otwórz) (?:ustawień|ustawienia) (?:(?:swojej|twojej) )?przeglądarki[.!]?$/u;
 const sensitive=/captcha|checkpoint|password|log[ -]?in|sign[ -]?in|verification|two.?factor|security|\bidentity\b|\bcode\b|logowani|zaloguj|hasł|weryfikacj|tożsamoś|\bkod(?:u|y)?\b/i;
 // Fixed reasons only: 0 clear,1 unknown,2 multiple,3 unsafe,4 buttons,5 action,
 // 6 visibility,7 covered,8 limit,9 replaced,10 ineffective,11 deadline,12 context.
@@ -57,7 +59,7 @@ function inspect(w,settled=false){
  if(named.invalid||body===null)return reject(8);
  if(sensitive.test(named.name+' '+(dialog.getAttribute('aria-label')||'')+' '+body))return reject(3);
  // Standard accessible names and the exact published boilerplate, not a generic Close match.
- const canonical=names.has(named.name),message=normalize(body)===instruction;
+ const canonical=names.has(named.name),message=normalize(body)===instruction||polishHint.test(normalize(body));
  const corner=!canonical&&!message;
  if(corner){
   // Only after settling on a group page. Do not infer consent from a generic close label.
@@ -79,7 +81,7 @@ function inspect(w,settled=false){
  const r=button.getBoundingClientRect(),hit=w.document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
  if(corner){
   const rest=text(dialog,1024,button);
-  if(rest===null||normalize(rest))return reject(1);
+  if(rest===null||normalize(rest))return reject(1,false,named.source);
   const label=button.getAttribute?.('aria-label');
   const role=button.getAttribute?.('role');
   if(role&&role!=='button'||!['BUTTON','DIV','SPAN'].includes(button.tagName)||

@@ -132,3 +132,18 @@ test('clean automatic group proceeds after bounded startup',async()=>{
  assert.equal((await close(h.w,{...h.args,waitForOverlay:true})).status,'CLEAR');
  assert.equal(h.clock(),5000);assert.equal(h.clicks(),0);
 });
+
+const polishHint='Aby zezwolić na powiadomienia z Facebooka lub je zablokować, przejdź do ustawień przeglądarki.';
+test('Polish settings explanation reproduces a labelled overlay and closes exactly once',async()=>{
+ for(const body of [polishHint,'Aby zezwolić na powiadomienia przeglądarki z Facebooka lub je zablokować, przejdź do ustawień przeglądarki.', 'Aby zezwolić na wysyłanie powiadomień z Facebooka lub zablokować je, przejdź do ustawień swojej przeglądarki.']){
+  const h=cornerFixture({name:'Powiadomienia z Facebooka',body});
+  const result=await notice.dismiss(h.w,h.args);
+  assert.deepEqual([result.status,h.clicks(),notice.inspect(h.w).blocked],['CLOSED',1,false]);
+ }
+});
+test('settings text cannot authorize a permission, grant, form or second action',async()=>{
+ for(const p of [{label:'Zezwól'},{name:'Logowanie'},{input:true},{many:true},{body:polishHint+' Zaakceptuj zgodę.'},{body:'Włącz powiadomienia z Facebooka'},{covered:true}]){
+  const h=cornerFixture({name:'Powiadomienia z Facebooka',body:polishHint,...p});
+  assert.equal((await close(h.w,h.args)).status,'BLOCKED');assert.equal(h.clicks(),0);
+ }
+});
