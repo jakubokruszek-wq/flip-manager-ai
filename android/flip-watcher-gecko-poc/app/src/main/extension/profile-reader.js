@@ -66,6 +66,15 @@ async function waitIdentity(w,id,fixture=false){
   if(diagnostics.profileIdDialogs){diagnostics.profileIdReason=10;proof=null;return true;}
   return false;
  };
+ // Let transient profile dialogs disappear on their own. Never interact with them.
+ if(!fixture&&blocked()&&diagnostics.profileIdReason===10){
+  for(let i=0;i<10;i++){
+   await new Promise(resolve=>w.setTimeout(resolve,200));
+   if(w.location.href!==href||w.performance.timeOrigin!==origin){diagnostics.profileIdReason=8;return {proof:null,diagnostics};}
+   if(!blocked()){proof=identity(w,id,fixture,diagnostics,null,cache);break;}
+   if(diagnostics.profileIdReason===9)break;
+  }
+ }
  for(let attempt=0;!blocked()&&!proof&&attempt<25&&w.performance.now()-start<5000&&[4,6].includes(diagnostics.profileIdReason);attempt++){
   await new Promise(resolve=>w.setTimeout(resolve,200));
   if(w.location.href!==href||w.performance.timeOrigin!==origin){diagnostics.profileIdReason=8;break;}
@@ -478,7 +487,11 @@ async function run(w,m,fields,preview,send,network=async()=>null){
  const start=w.performance.now(),end=start+90000;
  for(let step=0;step<120&&w.performance.now()<end&&rows.size<50;step++){
   if(!live())return stop('PROFILE_CONTEXT_REJECTED');
-  const modal=Array.from(w.document.querySelectorAll('[role="dialog"],[role="alertdialog"]')).some(n=>n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0);if(modal)return stop('PROFILE_MODAL_BLOCKED');
+  const modal=()=>Array.from(w.document.querySelectorAll('[role="dialog"],[role="alertdialog"]')).some(n=>n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0);if(modal()){
+    for(let i=0;i<10&&modal()&&live()&&w.performance.now()<end;i++)await new Promise(resolve=>w.setTimeout(resolve,200));
+    if(!live())return stop('PROFILE_CONTEXT_REJECTED');
+    if(modal())return stop('PROFILE_MODAL_BLOCKED');
+  }
   stats.pageVisible=Math.max(stats.pageVisible,Number(w.document.visibilityState==='visible'&&!w.document.hidden));stats.pageFocused=Math.max(stats.pageFocused,Number(w.document.hasFocus()));
   let bytes=0;
   for(const {node,text} of [...pendingScripts.take(),...Array.from(w.document.querySelectorAll('script:not([src])')).slice(0,120).map(node=>({node,text:node.textContent||''}))]){if(!text||text.length>2097152||bytes+text.length>4194304)continue;bytes+=text.length;

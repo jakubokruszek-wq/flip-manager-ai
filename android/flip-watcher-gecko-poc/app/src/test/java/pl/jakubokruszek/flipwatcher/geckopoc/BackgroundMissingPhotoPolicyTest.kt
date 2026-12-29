@@ -119,4 +119,12 @@ class BackgroundMissingPhotoPolicyTest {
         assertEquals(0,LocalInterior.weight(289,0.59f))
         assertEquals(0,LocalInterior.weight(366,0.99f))
     }
+
+    @Test fun picturedSalesWithoutBodyGetRotatingSlotsOnlyForExactPosts(){
+        val all=(1..5).map{row("165510348294682$it").copy(photos=1)}
+        val rows=all+row().copy(intent="RENT_OFFER")
+        val missing=rows.drop(1).map{it.postId}.toSet()
+        val picked=BackgroundMissingPhotoPolicy.candidates(rows,group,rank={if(it==all[1].postId)0 else -1},needsText=missing){true}
+        assertEquals(listOf(all[2],all[3],all[4],all[1]),picked)
+    }
 }

@@ -168,15 +168,17 @@ class BackgroundWatcherScan(private val context:Context) {
                 val interior=LocalInterior()
                 val visualDeadline=sourceDeadline-BackgroundMissingPhotoPolicy.SAVE_RESERVE_MS
                 if(!fixture)interior.analyze(feedRows.map{it.postId},::feedCrops,::live,visualDeadline)
-                val recovery=BackgroundMissingPhotoScan(context,interior.scores+hints.mapValues{it.value.score})
+                val feedText=checkNotNull(result.reply).postTexts
+                val missing=feedRows.filter{feedText[it.postId].isNullOrBlank()}.map{it.postId}.toSet()
+                val recovery=BackgroundMissingPhotoScan(context,interior.scores+hints.mapValues{it.value.score},missing)
                 val detailStats=if(fixture||!rendered)emptyMap()else recovery.run(group.id,feedRows,images,sourceDeadline,::live,progress)
-                val texts=checkNotNull(result.reply).postTexts.toMutableMap()
+                val texts=feedText.toMutableMap()
                 var remaining=64000-texts.values.sumOf{it.length}
                 val enriched=feedRows.map{row->
                     val detail=recovery.recovered[row.postId]?:return@map row
                     val merged=BackgroundPosterOcr.merge(row,detail.row)
                     val body=detail.ownText
-                    if(OfferQuality.confirmedSale(merged)&&body!=null&&body.length in 25..remaining&&row.postId !in texts){
+                    if(OfferQuality.confirmedSale(merged)&&body!=null&&body.length in 25..minOf(12000,remaining)&&row.postId !in texts){
                         texts[row.postId]=body
                         remaining-=body.length
                     }
@@ -215,7 +217,7 @@ class BackgroundWatcherScan(private val context:Context) {
                 val counts=channel.lastViewportCaptureCounts
                 val keys=listOf("groupCaptureAttempts","groupCaptureInactive","groupCaptureAspect","groupCaptureFrame","groupCaptureLate","groupCaptureError","groupCapturePending","groupCaptureCommitted")
                 SavedResult(System.currentTimeMillis(),rows,emptyList(),photos,texts,
-                    checkNotNull(result.reply).stats+detailStats+interior.stats()+ocrAudit+mapOf("dataNoText" to rows.count{it.qualification=="NO_TEXT"})+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to frames(),"groupSurfaceResets" to surfaceResets,"groupRenderTextFallback" to if(rendered)0 else 1,"groupReaderErrors" to checkNotNull(surface).acquisitionErrors,"renderRuntimePaused" to (GeckoBackgroundLease.snapshot()["runtimePaused"]?:0))+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
+                    checkNotNull(result.reply).stats+detailStats+interior.stats()+mapOf("saleTextsRecovered" to (texts.size-feedText.size),"saleTextsMissing" to rows.count{OfferQuality.confirmedSale(it)&&it.postId !in texts})+ocrAudit+mapOf("dataNoText" to rows.count{it.qualification=="NO_TEXT"})+keys.mapIndexed{i,key->key to counts.getOrElse(i){0}}.toMap()+mapOf("groupRenderedFrames" to frames(),"groupSurfaceResets" to surfaceResets,"groupRenderTextFallback" to if(rendered)0 else 1,"groupReaderErrors" to checkNotNull(surface).acquisitionErrors,"renderRuntimePaused" to (GeckoBackgroundLease.snapshot()["runtimePaused"]?:0))+(if(fixture&&observation!=null&&RenderDiagnostics.enabled(context))observation.snapshot()else emptyMap()))
             }catch(e:Exception){throw RenderDiagnostics.failure(context,"GROUP",e,observation,surface,surfaceResets)}finally {
                 releaseFeed()
                 images.clear()

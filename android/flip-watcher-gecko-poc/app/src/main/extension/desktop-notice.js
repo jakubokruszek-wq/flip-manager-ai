@@ -93,13 +93,13 @@ function inspect(w,settled=false){
  if(!hit||!(hit===button||button.contains(hit)))return reject(7,true,source);
  return {...base,blocked:true,known:true,reason:0,source,button};
 }
-async function dismiss(w,{safe,pause,deadline,waitForOverlay=false,onKnown=()=>{}}){
+async function dismiss(w,{safe,pause,deadline,waitForOverlay=false,extendedStartup=false,onKnown=()=>{}}){
  const result=(status,detected=0,closed=0,info={},reason=info.reason||0)=>({status,detected,closed,reason,modals:info.modals||0,visible:info.visible||0,source:info.source||0});
  if(!safe())return result('CONTEXT',0,0,{},12);
  let found=inspect(w);
  if(waitForOverlay&&!found.blocked){
-  const startupEnd=Math.min(deadline-1500,w.performance.now()+5000);
-  for(let i=0;i<21&&!found.blocked;i++){
+  const startupEnd=Math.min(deadline-1500,w.performance.now()+(extendedStartup?9000:5000));
+  for(let i=0;i<37&&!found.blocked;i++){
    const left=startupEnd-w.performance.now();if(left<=0)break;
    await pause(Math.max(1,Math.min(250,Math.ceil(left))));
    if(!safe())return result('CONTEXT',0,0,{},12);

@@ -147,3 +147,9 @@ test('settings text cannot authorize a permission, grant, form or second action'
   assert.equal((await close(h.w,h.args)).status,'BLOCKED');assert.equal(h.clicks(),0);
  }
 });
+
+test('automatic scan catches a late notice after the old five second cutoff',async()=>{
+ const h=cornerFixture({name:'Okno dialogowe',clear:true});
+ const result=await notice.dismiss(h.w,{...h.args,deadline:14000,waitForOverlay:true,extendedStartup:true,pause:async ms=>{await h.args.pause(ms);if(h.clock()>=6500&&!h.clicks())h.setNodes([h.dialog]);}});
+ assert.equal(result.status,'CLOSED');assert.equal(h.clicks(),1);
+});

@@ -36,20 +36,22 @@ internal object BackgroundMissingPhotoPolicy {
     // Preserve 15s for a second attempt when a full budget is available.
     fun attemptBudget(remaining:Long)=minOf(22_000L,remaining)
     const val SAVE_RESERVE_MS=15_000L
-    fun candidates(rows:List<DesktopRow>,group:String,offset:Int=0,rank:((String)->Int)?=null,scores:Map<String,Int> = emptyMap(),hasPhoto:(String)->Boolean):List<DesktopRow> {
+    fun candidates(rows:List<DesktopRow>,group:String,offset:Int=0,rank:((String)->Int)?=null,scores:Map<String,Int> = emptyMap(),needsText:Set<String> = emptySet(),hasPhoto:(String)->Boolean):List<DesktopRow> {
         val own=rows.take(50).filter{ReviewDataGate.matches(it.permalink,group,it.postId)}
         val sales=own.filter{OfferQuality.confirmedSale(it)&&!hasPhoto(it.postId)}
         val unread=own.filter{it.intent=="UNKNOWN"&&it.qualification=="NO_TEXT"&&!it.usable}
             .sortedByDescending{it.photos>0||hasPhoto(it.postId)}
         if(rank!=null){
             // Reserve a slot for a missing caption even in a feed full of sales without photos.
+            val captions=own.filter{it.postId in needsText&&OfferQuality.confirmedSale(it)&&hasPhoto(it.postId)}
+                .distinctBy{it.postId}.sortedBy{rank(it.postId)}
             val pending=sales.sortedBy{rank(it.postId)}
             val queued=unread.distinctBy{it.postId}.sortedBy{rank(it.postId)}
             val media=queued.filter{it.photos>0||hasPhoto(it.postId)}
             val posters=media.filter{(scores[it.postId]?:0)>0}
                 .sortedWith(compareBy<DesktopRow>{rank(it.postId)>=0}.thenByDescending{scores[it.postId]?:0}.thenBy{rank(it.postId)})
             val first=posters.filter{rank(it.postId)<0}.take(1)
-            return (first+pending.take(1)+media.take(1)+posters.take(2)+queued.take(1)+pending.drop(1)+posters+queued)
+            return (first+pending.take(1)+captions.take(1)+media.take(1)+captions.drop(1).take(1)+posters.take(2)+queued.take(1)+pending.drop(1)+captions.drop(2)+posters+queued)
                 .distinctBy{it.postId}.take(MAX_POSTS)
         }
         // Interleave the front and middle of the feed before advancing on later scans.
@@ -65,8 +67,8 @@ internal object BackgroundMissingPhotoPolicy {
     }
 
     suspend fun run(rows:List<DesktopRow>,group:String,hasPhoto:(String)->Boolean,sourceDeadline:Long,
-                    alive:()->Boolean,now:()->Long,offset:Int=0,rank:((String)->Int)?=null,scores:Map<String,Int> = emptyMap(),read:suspend(DesktopRow,PhotoDetailAttempt)->Boolean):Map<String,Int> {
-        val queue=candidates(rows,group,offset,rank,scores,hasPhoto);val started=now()
+                    alive:()->Boolean,now:()->Long,offset:Int=0,rank:((String)->Int)?=null,scores:Map<String,Int> = emptyMap(),needsText:Set<String> = emptySet(),read:suspend(DesktopRow,PhotoDetailAttempt)->Boolean):Map<String,Int> {
+        val queue=candidates(rows,group,offset,rank,scores,needsText,hasPhoto);val started=now()
         val end=minOf(started+TOTAL_MS,sourceDeadline-SAVE_RESERVE_MS)
         val attempts=mutableListOf<PhotoDetailAttempt>();var completed=0;var failed=0;var unresolved=0
         for(row in queue){
