@@ -545,3 +545,12 @@ export const androidZip167 = {
   "source": "https://github.com/jakubokruszek-wq/flip-manager-ai/releases/download/gecko-poc-0.5.167/flip-watcher-0.5.167-arm64.zip",
   "path": "/api/android/flip-watcher-0.5.167.zip"
 } as const;
+
+export const androidZip168 = {
+  "version": "0.5.168",
+  "filename": "flip-watcher-0.5.168-arm64.zip",
+  "bytes": 120048257,
+  "sha256": "b627233b8512cd99e3317d05c94b995d535f3e2ad02d5727f94e87ef1e85c74c",
+  "source": "https://github.com/jakubokruszek-wq/flip-manager-ai/releases/download/gecko-poc-0.5.168/flip-watcher-0.5.168-arm64.zip",
+  "path": "/api/android/flip-watcher-0.5.168.zip"
+} as const;
