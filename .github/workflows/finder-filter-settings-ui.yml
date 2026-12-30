@@ -42,6 +42,7 @@ jobs:
         run: npx eslint .
       - name: Finder page source tests
         run: node --test features/flip-finder/components/flip-finder-page.test.cjs
+      - run: node --import ./scripts/test-alias-loader.mjs --experimental-test-module-mocks --test features/flip-finder/filter-evaluation.test.ts features/flip-finder/server/search-filters-year-built.test.ts
       - run: npx playwright install --with-deps chromium
       - name: Filter settings on phones and desktop (Playwright)
         run: node --test --test-concurrency=1 features/flip-finder/components/filter-settings-mobile.browser.test.cjs

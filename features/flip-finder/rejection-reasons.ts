@@ -35,6 +35,8 @@ function m2(value: number | null): string {
 /** A reason that genuinely failed a criterion (REJECTED-bucket reason codes). */
 export function describeRejectionReason(reason: string, context: RejectionReasonContext, filter: SearchFilter): string {
   switch (reason) {
+    case "min_price_per_sqm":
+      return `Cena za m² poniżej minimum (${zl(filter.minPricePerSqm ?? null)})`;
     case "max_price_per_sqm":
       return `Cena za m²: ${zl(context.pricePerSqm)} > limit ${zl(filter.maxPricePerSqm)}`;
     case "price_min":

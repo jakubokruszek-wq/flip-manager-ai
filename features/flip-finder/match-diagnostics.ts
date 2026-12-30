@@ -66,8 +66,8 @@ export function createMatchDiagnostic(
         listing.price,
       ),
       pricePerSqm: condition(
-        !rejected.has("max_price_per_sqm"),
-        filter.maxPricePerSqm === null ? "any" : `<=${filter.maxPricePerSqm}`,
+        !hasAny(rejected, ["min_price_per_sqm", "max_price_per_sqm"]),
+        filter.minPricePerSqm != null ? range(filter.minPricePerSqm, filter.maxPricePerSqm) : filter.maxPricePerSqm === null ? "any" : `<=${filter.maxPricePerSqm}`,
         calculatedPricePerSqm,
       ),
       area: condition(
