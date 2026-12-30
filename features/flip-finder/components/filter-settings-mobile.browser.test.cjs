@@ -35,7 +35,7 @@ const filter = {
   districts: ["Bałuty", "Teofilów", "Widzew-Wschód", "Śródmieście-Wschód", "Polesie", "Górna", "Retkinia-Zachód-Smulsko"],
   priceMin: null, priceMax: 450_000, areaMin: 31, areaMax: 75, rooms: [1, 2, 3, 4], floorMin: null, floorMax: null,
   excludeGroundFloor: false, excludeTopFloor: false, buildingTypes: [], ownershipTypes: [], marketType: null, privateOnly: false,
-  maxPricePerSqm: 6_500, requiredKeywords: [], excludedKeywords: [], minFlipScore: null, minEstimatedProfit: null, maxEstimatedRenovationCost: null,
+  minPricePerSqm: 4_800, maxPricePerSqm: 6_500, requiredKeywords: [], excludedKeywords: [], minFlipScore: null, minEstimatedProfit: null, maxEstimatedRenovationCost: null,
   scanIntervalMinutes: 60, finderScanIntervalMinutes: 300, isActive: true, lastScannedAt: now, createdAt: now, updatedAt: now,
   totalMatches: 0, newMatches: 0, lastScan: null,
 };
@@ -161,7 +161,7 @@ test("Ustawienia filtra: centred, scrollable dialog with every action visible on
     });
   }
   const ACTIONS = ["Edytuj filtr", "Wstrzymaj", "Duplikuj", "Usuń"];
-  const LABELS = ["Lokalizacja", "Maks. cena za m²", "Powierzchnia", "Liczba pokoi", "Aktywne źródła ogłoszeń"];
+  const LABELS = ["Lokalizacja", "Min. cena za m²", "Maks. cena za m²", "Powierzchnia", "Liczba pokoi", "Aktywne źródła ogłoszeń"];
 
   for (const [width, height] of [[320, 568], [360, 740], [390, 844], [430, 932], [1280, 800]]) {
     await t.test(`${width}px: dialog centred within the screen, all information and four direct actions, no horizontal scroll`, async () => {
@@ -178,6 +178,7 @@ test("Ustawienia filtra: centred, scrollable dialog with every action visible on
       for (const label of LABELS) await dialog.locator("dt", { hasText: label }).first().waitFor({ state: "attached" });
       const text = await dialog.innerText();
       assert.match(text, /Łódź · Bałuty, Teofilów/);
+      assert.match(text, /4\s?800\s?zł/);
       assert.match(text, /6\s?500\s?zł/);
       assert.match(text, /31–75 m²/);
       assert.match(text, /1, 2, 3, 4/);

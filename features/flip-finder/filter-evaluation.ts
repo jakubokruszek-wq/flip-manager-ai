@@ -88,7 +88,7 @@ export function evaluateListingAgainstFilter(
   const hasValidPrice = isPositiveFinite(price);
   const hasValidArea = isPositiveFinite(area);
 
-  if (filter.priceMin !== null || filter.priceMax !== null || filter.maxPricePerSqm !== null) {
+  if (filter.priceMin !== null || filter.priceMax !== null || filter.minPricePerSqm != null || filter.maxPricePerSqm !== null) {
     if (candidate.price === null) {
       markUnknown("price");
     } else if (!hasValidPrice) {
@@ -96,7 +96,7 @@ export function evaluateListingAgainstFilter(
     }
   }
 
-  if (filter.areaMin !== null || filter.areaMax !== null || filter.maxPricePerSqm !== null) {
+  if (filter.areaMin !== null || filter.areaMax !== null || filter.minPricePerSqm != null || filter.maxPricePerSqm !== null) {
     if (candidate.area === null) {
       markUnknown("area");
     } else if (!hasValidArea) {
@@ -116,6 +116,10 @@ export function evaluateListingAgainstFilter(
   if (hasValidArea) {
     reject(filter.areaMin !== null && area < filter.areaMin, "area_min");
     reject(filter.areaMax !== null && area > filter.areaMax, "area_max");
+  }
+
+  if (filter.minPricePerSqm != null && hasValidPrice && hasValidArea) {
+    reject(price / area < filter.minPricePerSqm, "min_price_per_sqm");
   }
 
   if (filter.maxPricePerSqm !== null && hasValidPrice && hasValidArea) {

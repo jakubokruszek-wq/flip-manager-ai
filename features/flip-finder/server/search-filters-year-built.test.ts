@@ -68,7 +68,7 @@ function fakeAdminClient() {
 }
 
 mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: fakeAdminClient } });
-const { createSearchFilter } = await import("./search-filters.ts");
+const { createSearchFilter, parseSearchFilterInput } = await import("./search-filters.ts");
 
 test("saving a filter with yearBuiltMin sends year_built_min in the insert payload", async () => {
   mode = "normal";
@@ -95,4 +95,16 @@ test("a real database error unrelated to year_built_min is never swallowed by th
   insertCalls = [];
   await assert.rejects(() => createSearchFilter({ ...baseInput, yearBuiltMin: 1950 }), /duplicate key/);
   assert.equal(insertCalls.length, 1, "a genuine, unrelated database error must never trigger the missing-column retry");
+});
+
+test("optional square metre minimum round trips and rejects invalid ranges",async()=>{
+  mode="normal";
+  insertCalls=[];
+  const data={...baseInput,yearBuiltMin:null,maxPricePerSqm:6500};
+  assert.equal(parseSearchFilterInput(data).minPricePerSqm,null);
+  assert.throws(()=>parseSearchFilterInput({...data,minPricePerSqm:-1}),/ujemne/);
+  assert.throws(()=>parseSearchFilterInput({...data,minPricePerSqm:6501}),/Minimalna cena za m²/);
+  const saved=await createSearchFilter(parseSearchFilterInput({...data,minPricePerSqm:4800}));
+  assert.equal(insertCalls[0]?.min_price_per_sqm,4800);
+  assert.equal(saved.minPricePerSqm,4800);
 });

@@ -638,6 +638,7 @@ export function FlipFinderPage() {
                         {filter.priceMax !== null ? (
                           <span>Maks. cena: {formatCurrency(filter.priceMax)}</span>
                         ) : null}
+                        {filter.minPricePerSqm != null ? <span>Min. cena/m²: {formatCurrency(filter.minPricePerSqm)}</span> : null}
                         {filter.maxPricePerSqm !== null ? (
                           <span>Maks. cena/m²: {formatCurrency(filter.maxPricePerSqm)}</span>
                         ) : null}
@@ -729,7 +730,7 @@ function ScanDiagnosticsPanel({ filter, response }: { filter: SearchFilterListIt
       {restrictiveReason ? (
         <div className="mt-5 rounded-xl border border-warning/25 bg-warning/10 p-4 text-sm">
           <p className="font-semibold text-warning">Ten filtr jest bardzo restrykcyjny.</p>
-          {restrictiveReason.key === "pricePerSqm" && filter.maxPricePerSqm !== null ? (
+          {restrictiveReason.key === "pricePerSqm" && filter.minPricePerSqm == null && filter.maxPricePerSqm !== null ? (
             <p className="mt-1 text-muted-foreground">{restrictiveReason.count} z {analyzed} ofert odpadło przez limit {formatNumber(filter.maxPricePerSqm)} zł/m².</p>
           ) : (
             <p className="mt-1 text-muted-foreground">Warunek „{restrictiveReason.label}” odrzucił {formatPercent(restrictiveReason.count, analyzed)} analizowanych ofert.</p>
@@ -1043,6 +1044,7 @@ function FilterSettingsDialog({ filter, onAction, open, onOpenChange }: { filter
         </div>
         <dl className="grid gap-3 px-5 py-5 sm:grid-cols-2">
           <FilterSetting className="sm:col-span-2" icon={<MapPin />} label="Lokalizacja">{formatFilterLocation(filter)}</FilterSetting>
+          <FilterSetting icon={<Coins />} label="Min. cena za m²">{filter.minPricePerSqm != null ? formatCurrency(filter.minPricePerSqm) : "Nie ustawiono"}</FilterSetting>
           <FilterSetting icon={<Coins />} label="Maks. cena za m²">{filter.maxPricePerSqm !== null ? formatCurrency(filter.maxPricePerSqm) : "Nie ustawiono"}</FilterSetting>
           <FilterSetting icon={<Ruler />} label="Powierzchnia">{formatAreaRange(filter)}</FilterSetting>
           <FilterSetting icon={<DoorOpen />} label="Liczba pokoi">{filter.rooms.length ? filter.rooms.join(", ") : "Nie ustawiono"}</FilterSetting>

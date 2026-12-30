@@ -112,6 +112,7 @@ export function createEmptySearchFilter(): SearchFilterInput {
     ownershipTypes: [],
     marketType: null,
     privateOnly: false,
+    minPricePerSqm: null,
     maxPricePerSqm: null,
     requiredKeywords: [],
     excludedKeywords: [],

@@ -92,6 +92,7 @@ export type SearchFilter = {
   ownershipTypes: string[];
   marketType: MarketType | null;
   privateOnly: boolean;
+  minPricePerSqm?: number | null;
   maxPricePerSqm: number | null;
   requiredKeywords: string[];
   excludedKeywords: string[];

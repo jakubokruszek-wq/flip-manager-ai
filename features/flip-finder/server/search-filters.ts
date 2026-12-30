@@ -292,6 +292,7 @@ export function parseSearchFilterInput(value: unknown): SearchFilterInput {
     ownershipTypes: stringArray(value.ownershipTypes, "Formy własności"),
     marketType: nullableMarketType(value.marketType),
     privateOnly: booleanValue(value.privateOnly, "Oferty prywatne"),
+    minPricePerSqm: nullableNumber(value.minPricePerSqm ?? null, "Minimalna cena za m²"),
     maxPricePerSqm: nullableNumber(value.maxPricePerSqm, "Maksymalna cena za m²"),
     requiredKeywords: stringArray(value.requiredKeywords, "Wymagane słowa"),
     excludedKeywords: stringArray(value.excludedKeywords, "Wykluczone słowa"),
@@ -317,11 +318,16 @@ export function parseSearchFilterInput(value: unknown): SearchFilterInput {
   if (
     (input.priceMin !== null && input.priceMin < 0) ||
     (input.priceMax !== null && input.priceMax < 0) ||
+    (input.minPricePerSqm != null && input.minPricePerSqm < 0) ||
     (input.maxPricePerSqm !== null && input.maxPricePerSqm < 0) ||
     (input.minEstimatedProfit !== null && input.minEstimatedProfit < 0) ||
     (input.maxEstimatedRenovationCost !== null && input.maxEstimatedRenovationCost < 0)
   ) {
     throw new Error("Wartości finansowe nie mogą być ujemne.");
+  }
+
+  if (input.minPricePerSqm != null && input.maxPricePerSqm != null && input.minPricePerSqm > input.maxPricePerSqm) {
+    throw new Error("Minimalna cena za m² nie może być większa od maksymalnej.");
   }
 
   if (input.priceMin !== null && input.priceMax !== null && input.priceMin > input.priceMax) {
@@ -424,6 +430,7 @@ function toDatabasePayload(input: SearchFilterInput) {
     ownership_types: input.ownershipTypes,
     market_type: input.marketType,
     private_only: input.privateOnly,
+    min_price_per_sqm: input.minPricePerSqm ?? null,
     max_price_per_sqm: input.maxPricePerSqm,
     required_keywords: input.requiredKeywords,
     excluded_keywords: input.excludedKeywords,
@@ -463,6 +470,7 @@ function toSearchFilter(row: Row): SearchFilter {
     ownershipTypes: stringArray(row.ownership_types, "Formy własności"),
     marketType: nullableMarketType(row.market_type),
     privateOnly: booleanValue(row.private_only, "private_only"),
+    minPricePerSqm: nullableNumberOrMissingColumn(row.min_price_per_sqm),
     maxPricePerSqm: nullableNumber(row.max_price_per_sqm, "max_price_per_sqm"),
     requiredKeywords: stringArray(row.required_keywords, "Wymagane słowa"),
     excludedKeywords: stringArray(row.excluded_keywords, "Wykluczone słowa"),

@@ -287,3 +287,13 @@ test("a filter's own yearBuiltMin being absent (not just null) behaves identical
   const result = evaluateListingAgainstFilter({ ...candidate, yearBuilt: null }, legacyFilter);
   assert.equal(result.bucket, "MATCHED");
 });
+
+test("minimum and maximum per square metre are inclusive and use unrounded totals",()=>{
+  const bounded={...filter,minPricePerSqm:4800,maxPricePerSqm:6500};
+  const check=(price:number)=>evaluateListingAgainstFilter({...candidate,area:50,price},bounded);
+  assert.ok(check(239999).reasons.includes("min_price_per_sqm"));
+  assert.equal(check(240000).matches,true);
+  assert.equal(check(325000).matches,true);
+  assert.ok(check(325001).reasons.includes("max_price_per_sqm"));
+  assert.equal(evaluateListingAgainstFilter({...candidate,area:50,price:239999},filter).matches,true);
+});
